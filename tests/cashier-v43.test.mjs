@@ -26,7 +26,7 @@ test("transactions retain real commands and a bounded table with filters", async
 
 test("booking views keep branch-scoped source and real statuses", async () => {
   const [html, js] = await Promise.all([read("admin/index.html"), read("src/admin.js")]);
-  assert.match(html, /id="bookingListSummary"[\s\S]*?id="bookingDateFilter"[\s\S]*?id="bookingSearch"[\s\S]*?id="bookingPaymentFilter"[\s\S]*?id="bookingStatusFilter"/);
+  assert.match(html, /id="bookingListSummary"[\s\S]*?id="bookingDateFilter"[\s\S]*?id="bookingSearch"[\s\S]*?id="bookingStatusFilter"[\s\S]*?id="bookingPaymentFilter"/);
   assert.match(js, /\["confirmed", "arrived"\]/);
   assert.match(js, /\["cancelled", "rejected"\]/);
   assert.match(js, /const groups = \[\{ key: "pending"[\s\S]*?\{ key: "no_show"/);
@@ -39,14 +39,16 @@ test("notifications show active follow-up count without inventing unread state",
   const [html, js] = await Promise.all([read("admin/index.html"), read("src/admin.js")]);
   assert.match(html, /id="pushButton"[\s\S]*?id="adminAlertsDialog"[\s\S]*?id="adminAlertsList"/);
   assert.match(js, /\["pending", "confirmed"\]\.includes\(item\.status\)/);
-  assert.match(js, /حجوزات للمتابعة/);
+  assert.match(js, /غير مقروء · ".*للمتابعة/);
+  assert.match(js, /const unread = .*\.filter\(row => row\.unread\)\.length/);
+  assert.match(html, /id="markAdminAlertsRead"/);
   assert.match(js, /pushButton"\)\.addEventListener\("click", event => handlePushButton/);
 });
 
 test("session persistence is awaited and callable auth is retried without signing out a valid user", async () => {
   const api = await read("src/admin-api.js");
   const session = await read("src/admin-session.js");
-  assert.match(api, /await setPersistence\(auth, browserSessionPersistence\);\s*return signInWithEmailAndPassword/);
+  assert.match(api, /try\s*\{\s*await setPersistence\(auth, browserSessionPersistence\);\s*return await signInWithEmailAndPassword\(auth,/);
   assert.match(api, /retryAuthenticatedCall\(invoke, data, auth, signOut/);
   assert.match(session, /error\?\.code !== "functions\/unauthenticated"[\s\S]*?getIdToken\(true\)/);
   assert.match(session, /if \(isInvalidAuthSession\(refreshError\) && auth\.currentUser === user\) await signOutSession\(auth\)/);

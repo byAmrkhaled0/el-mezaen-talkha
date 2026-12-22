@@ -49,10 +49,14 @@ async function denied(name, actor, data, expected = "PERMISSION_DENIED") {
   const result = await callable(name, actor, data);
   assert.equal(result.error?.status, expected, `${actor} ${name}: ${JSON.stringify(result)}`);
 }
-async function user(key, role, branchIds, permissions, phoneNumber) {
+async function user(key, role, branchIds, permissions, phoneNumber, staffId) {
   const email = `${key}@emulator.invalid`;
   await auth.createUser({ uid: key, email, password, ...(phoneNumber ? { phoneNumber: `+2${phoneNumber}` } : {}) });
-  if (role) await auth.setCustomUserClaims(key, { role, branchIds, permissions });
+  if (role) {
+    const claims = { role, branchIds, permissions, ...(role === "worker" ? { staffId } : {}) };
+    await auth.setCustomUserClaims(key, claims);
+    await db.doc(`users/${key}`).set({ role, branchIds, permissions, active: true, accountStatus: "ACTIVE", ...(role === "worker" ? { staffId } : {}) });
+  }
   const response = await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=local-emulator`, {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ email, password, returnSecureToken: true })
@@ -71,21 +75,21 @@ before(async () => {
     user("cashierTalkha", "cashier", ["talkha"], ["dashboard", "bookings", "pos", "expenses"]),
     user("cashierMashaya", "cashier", ["mashaya"], ["dashboard", "bookings", "pos", "expenses"]),
     user("cashierRefundMashaya", "cashier", ["mashaya"], ["dashboard", "bookings", "pos", "refundTransactions"]),
-    user("cashierOld", "cashier", ["mashaya"], ["dashboard", "bookings", "pos", "customers", "attendance", "tasks", "users", "settings", "campaigns"]),
+    user("cashierOld", "cashier", ["mashaya"], ["dashboard", "bookings", "pos", "customers", "attendance", "tasks", "users", "settings"]),
     user("cashierMarketingMashaya", "cashier", ["mashaya"], ["pos", "bookings", "offers", "campaigns"]),
     user("managerMarketingTalkha", "manager", ["talkha"], ["offers", "campaigns"]),
-    user("workerTalkha", "worker", ["talkha"], ["attendance", "tasks"]),
-    user("workerMashaya", "worker", ["mashaya"], ["attendance", "tasks"]),
+    user("workerTalkha", "worker", ["talkha"], ["attendance", "tasks"], undefined, "talkha-staff"),
+    user("workerMashaya", "worker", ["mashaya"], ["attendance", "tasks"], undefined, "mashaya-staff"),
     user("customerA", null, [], [], phone.A),
     user("customerB", null, [], [], phone.B)
   ]);
   const timestamp = Timestamp.now();
   const batch = db.batch();
-  batch.set(db.doc("users/cashierMarketingMashaya"), { role: "cashier", branchIds: ["mashaya"], permissions: ["pos", "bookings", "offers", "campaigns"] });
-  batch.set(db.doc("users/managerMarketingTalkha"), { role: "manager", branchIds: ["talkha"], permissions: ["offers", "campaigns"] });
+  batch.set(db.doc("users/cashierMarketingMashaya"), { role: "cashier", branchIds: ["mashaya"], permissions: ["pos", "bookings", "offers", "campaigns"], active: true, accountStatus: "ACTIVE" });
+  batch.set(db.doc("users/managerMarketingTalkha"), { role: "manager", branchIds: ["talkha"], permissions: ["offers", "campaigns"], active: true, accountStatus: "ACTIVE" });
   for (const branchId of ["talkha", "mashaya"]) {
     batch.set(db.doc(`branches/${branchId}`), { active: true, code: branchId.slice(0, 3).toUpperCase(), nameAr: branchId, nameEn: branchId, phone: "01000000000", whatsapp: "01000000000", openingTime: "09:00", closingTime: "21:00", monthlyRevenueTargets: { [month]: { targetAmount: branchId === "talkha" ? 1000 : 2000 } } });
-    batch.set(db.doc(`staff/${branchId}-staff`), { active: true, available: true, nameAr: branchId, nameEn: branchId, branchIds: [branchId], serviceIds: [`${branchId}-service`, "shared-service"], workDays: [0, 1, 2, 3, 4, 5, 6], shiftStart: "09:00", shiftEnd: "21:00" });
+    batch.set(db.doc(`staff/${branchId}-staff`), { active: true, available: true, nameAr: branchId, nameEn: branchId, branchIds: [branchId], ...(branchId === "talkha" ? { userUid: "workerTalkha" } : { userUid: "workerMashaya" }), serviceIds: [`${branchId}-service`, "shared-service"], workDays: [0, 1, 2, 3, 4, 5, 6], shiftStart: "09:00", shiftEnd: "21:00" });
     for (const kind of ["service", "package", "offer"]) {
       const collection = `${kind}s`;
       batch.set(db.doc(`${collection}/${branchId}-${kind}`), { active: true, catalogVisible: true, branchIds: [branchId], nameAr: kind, nameEn: kind, price: 100, duration: 30, ...(kind === "service" ? {} : { includedServiceIds: [`${branchId}-service`] }) });
@@ -394,7 +398,7 @@ test("V7.1 refund belongs to execution shift, cross-branch and stale client shif
 });
 
 test("V7.1 invoice payment after an unpaid POS order uses the current shift", async () => {
-  const opened = await allowed("openCashShift", "managerMashaya", { branchId: "mashaya", openingCash: 0, idempotencyKey: "v71_invoice_open_123456789" });
+  const opened = await allowed("openCashShift", "cashierMashaya", { branchId: "mashaya", openingCash: 0, idempotencyKey: "v71_invoice_open_123456789" });
   const unpaid = await allowed("createPosOrder", "cashierMashaya", {
     branchId: "mashaya", customer: { firstName: "Invoice", phone: "01012345610" },
     items: [{ kind: "service", id: "mashaya-service", workerId: "mashaya-staff" }],
@@ -660,6 +664,8 @@ test("V9.2 addendum password audit acknowledges only the authenticated self", as
   const event = events.docs.map(item => item.data()).find(item => item.action === "password-change-client-confirmed");
   assert.equal(event.entityId, "cashierTalkha");
   assert.equal(event.branchId, "talkha");
+  const branchAudit = await allowed("getAuditEvents", "admin", { branchId: "talkha", action: "password-change-client-confirmed" });
+  assert.ok(branchAudit.items.some(item => item.actorUid === "cashierTalkha" && item.entityId === "cashierTalkha"));
   assert.equal(JSON.stringify(event).includes(password), false);
   await denied("getAuditEvents", "cashierTalkha", { actorUid: "cashierMashaya" });
 });
@@ -698,11 +704,317 @@ test('cashier creates an approved internal booking in own branch; server price, 
 });
 
 
-test('POS price preview applies server price and manual discount with no order, stock, ledger or target mutation; finalization rejects a changed expected total',async()=>{
+test('POS price preview remains read-only; audited paid finalization checks shift and authoritative price',async()=>{
+ const settingsRef=db.doc('settings/public'),previousSettings=await settingsRef.get(),stockRef=db.doc('inventoryItems/v6-price-preview-stock');
  const payload={branchId:'talkha',staffId:'talkha-staff',customer:{firstName:'معاينة فقط',phone:'01012345994'},items:[{kind:'service',id:'shared-service',qty:1,workerId:'talkha-staff',unitPrice:1}],discountAmount:5,paymentMethod:'card',paid:false,idempotencyKey:'server_price_preview_request_123456'};
- const collections=['bookings','revenueLedger','workerMonthlyRevenue','serviceMonthlyTargets','cashMovements'];const before=await Promise.all(collections.map(async name=>(await db.collection(name).get()).size));
- const preview=await allowed('createPosOrder','managerTalkha',{...payload,previewOnly:true});assert.equal(preview.previewOnly,true);assert.equal(preview.subtotal,75);assert.equal(preview.manualDiscountAmount,5);assert.equal(preview.total,70);assert.equal(preview.items[0].lineTotal,75);
- assert.deepEqual(await Promise.all(collections.map(async name=>(await db.collection(name).get()).size)),before);
- await denied('createPosOrder','managerTalkha',{...payload,expectedTotal:1},'FAILED_PRECONDITION');
- const actual=await allowed('createPosOrder','managerTalkha',{...payload,expectedTotal:preview.total});assert.equal(actual.total,70);assert.equal(actual.receipt.total,preview.total);assert.equal(actual.paymentStatus,'unpaid');
+ const cashPreviewPayload={...payload,items:[...payload.items,{kind:'inventory',id:stockRef.id,qty:1}],paymentMethod:'cash',paid:true,previewOnly:true,idempotencyKey:'cash_price_preview_request_123456'};
+ const collections=['bookings','revenueLedger','workerMonthlyRevenue','serviceMonthlyTargets','cashMovements','stockMovements','posOrderGuards'];
+ const readCounts=async()=>Promise.all(collections.map(async name=>(await db.collection(name).get()).size));
+ let opened=null,closed=false,primaryError=null,stockFixtureCreated=false;
+ try {
+  assert.equal((await stockRef.get()).exists,false,'preview stock fixture must start absent');
+  await settingsRef.set({cashDrawerEnabled:true},{merge:true});
+  await stockRef.set({active:true,branchId:'talkha',category:'retail',stockQty:4,sellingPrice:20,nameAr:'QA preview stock',nameEn:'QA preview stock'});stockFixtureCreated=true;
+  const before=await readCounts(),initialShiftState=await db.doc('cashShiftState/talkha').get();
+  assert.notEqual(initialShiftState.data()?.status,'OPEN','no-shift previews require a closed Talkha drawer');
+  const preview=await allowed('createPosOrder','managerTalkha',{...payload,previewOnly:true});assert.equal(preview.previewOnly,true);assert.equal(preview.subtotal,75);assert.equal(preview.manualDiscountAmount,5);assert.equal(preview.total,70);assert.equal(preview.items[0].lineTotal,75);
+  assert.deepEqual(await readCounts(),before,'unpaid preview must not write financial or order records');
+
+  const noShiftCashPreview=await allowed('createPosOrder','managerTalkha',cashPreviewPayload);assert.equal(noShiftCashPreview.previewOnly,true);assert.equal(noShiftCashPreview.subtotal,95);assert.equal(noShiftCashPreview.manualDiscountAmount,5);assert.equal(noShiftCashPreview.total,90);
+  assert.deepEqual(await readCounts(),before,'cash preview must not create orders, stock movements, ledger, targets, guards or cash movements');
+  assert.equal((await stockRef.get()).data().stockQty,4,'cash preview must not deduct inventory');
+  assert.equal((await db.doc('cashShiftState/talkha').get()).exists,initialShiftState.exists,'cash preview must not create or change shift state');
+
+  opened=await allowed('openCashShift','managerTalkha',{branchId:'talkha',openingCash:0,idempotencyKey:'price_preview_shift_open_123456789'});
+  const prior=new Date(`${today}T12:00:00Z`);prior.setUTCDate(prior.getUTCDate()-1);const priorDate=prior.toISOString().slice(0,10);
+  await db.doc(`cashShifts/${opened.shiftId}`).update({businessDate:priorDate});
+  await db.doc('cashShiftState/talkha').update({businessDate:priorDate});
+  const staleShiftBefore=(await db.doc(`cashShifts/${opened.shiftId}`).get()).data(),staleStateBefore=(await db.doc('cashShiftState/talkha').get()).data();
+  const priorDayCashPreview=await allowed('createPosOrder','managerTalkha',cashPreviewPayload);assert.equal(priorDayCashPreview.previewOnly,true);assert.equal(priorDayCashPreview.total,90);
+  assert.deepEqual((await db.doc(`cashShifts/${opened.shiftId}`).get()).data(),staleShiftBefore,'preview must not alter a previous-day shift');
+  assert.deepEqual((await db.doc('cashShiftState/talkha').get()).data(),staleStateBefore,'preview must not alter previous-day shift state');
+  assert.deepEqual(await readCounts(),before,'preview against a previous-day shift must remain read-only');
+  assert.equal((await stockRef.get()).data().stockQty,4);
+
+  await db.doc(`cashShifts/${opened.shiftId}`).update({businessDate:today});
+  await db.doc('cashShiftState/talkha').update({businessDate:today});
+  const wrongTotal=await callable('createPosOrder','managerTalkha',{...payload,expectedTotal:1});
+  assert.equal(wrongTotal.error?.status,'FAILED_PRECONDITION',JSON.stringify(wrongTotal));
+  assert.match(wrongTotal.error?.message||'',/السعر اتغير/,'stale total must be rejected by authoritative price validation after shift validation succeeds');
+  assert.deepEqual(await readCounts(),before,'a rejected changed total must not write order or financial records');
+
+  for (const reason of [undefined, '   ', { text: 'spoofed' }]) {
+    const rejected=await callable('createPosOrder','managerTalkha',{...payload,expectedTotal:70,discountReason:reason});
+    assert.equal(rejected.error?.status,'INVALID_ARGUMENT','a committed positive manual discount requires a non-empty reason');
+  }
+  assert.deepEqual(await readCounts(),before,'missing discount reasons must not write financial records');
+  const auditRef=db.doc(`activityLogs/pos_discount_${hash(`managerTalkha|${payload.idempotencyKey}`)}`);
+  await denied('createPosOrderAudited',null,{...payload,expectedTotal:70,discountReason:'خصم مراجعة الجودة'},'PERMISSION_DENIED');
+  await denied('createPosOrderAudited','customerA',{...payload,expectedTotal:70,discountReason:'خصم مراجعة الجودة'},'PERMISSION_DENIED');
+  await denied('createPosOrderAudited','managerMashaya',{...payload,expectedTotal:70,discountReason:'خصم مراجعة الجودة'},'PERMISSION_DENIED');
+  const staffRef=db.doc('staff/talkha-staff'),staffBefore=await staffRef.get();
+  await staffRef.update({active:false});
+  await denied('createPosOrderAudited','managerTalkha',{...payload,expectedTotal:70,discountReason:'خصم مراجعة الجودة'},'FAILED_PRECONDITION');
+  await staffRef.set(staffBefore.data());
+  assert.deepEqual(await readCounts(),before,'unauthorized audited-call attempts must not write financial records');
+  assert.equal((await auditRef.get()).exists,false,'unauthorized attempts must not write a discount audit');
+  const committedPayload={...payload,paid:true,expectedTotal:70,discountReason:'خصم مراجعة الجودة',actorUid:'spoofed-user',actorRole:'admin'};
+  const actual=await allowed('createPosOrderAudited','managerTalkha',committedPayload);assert.equal(actual.total,70);assert.equal(actual.receipt.total,70);assert.equal(actual.paymentStatus,'paid');
+  const audit=(await auditRef.get()).data();
+  assert.equal(audit.action,'pos-manual-discount');assert.equal(audit.actorUid,'managerTalkha');assert.equal(audit.actorRole,'manager');
+  assert.equal(audit.branchId,'talkha');assert.equal(audit.amount,5);assert.equal(audit.originalSubtotal,75);assert.equal(audit.finalTotal,70);
+  assert.equal(audit.invoiceReference,actual.bookingCode);assert.equal(audit.reason,'خصم مراجعة الجودة');assert.ok(audit.createdAt?.toMillis()>0);
+  const replay=await allowed('createPosOrder','managerTalkha',committedPayload);
+  const replayAgain=await allowed('createPosOrderAudited','managerTalkha',committedPayload);
+  assert.equal(replay.idempotent,true);assert.equal(replayAgain.idempotent,true);assert.equal(replay.bookingCode,actual.bookingCode);assert.equal(replayAgain.bookingCode,actual.bookingCode);assert.equal((await auditRef.get()).exists,true);
+  assert.equal((await db.collection('bookings').where('phone','==',payload.customer.phone).get()).size,1,'cross-endpoint replay must keep exactly one invoice');
+  assert.equal((await db.collection('activityLogs').where('action','==','pos-manual-discount').where('entityId','==',actual.bookingCode).get()).size,1);
+  const paymentRef=db.doc(`revenueLedger/payment_${actual.bookingCode}`),payment=(await paymentRef.get()).data();
+  assert.equal(payment.amount,70);assert.equal(payment.branchId,'talkha');assert.equal(payment.paymentMethod,'card');
+  assert.equal((await db.collection('revenueLedger').where('bookingId','==',actual.bookingCode).get()).size,1);
+  assert.equal((await db.doc(`cashMovements/sale_${actual.bookingCode}`).get()).exists,false,'card payment must not create a cash movement');
+  const standardPayload={...payload,customer:{...payload.customer,phone:'01012345995'},discountAmount:0,discountReason:'',paid:true,idempotencyKey:'standard_no_discount_sale_123456789'};
+  const standardSale=await allowed('createPosOrder','managerTalkha',standardPayload);
+  assert.equal(standardSale.total,75);assert.equal(standardSale.paymentStatus,'paid');
+  assert.equal((await db.doc(`revenueLedger/payment_${standardSale.bookingCode}`).get()).data().amount,75);
+  assert.equal((await db.doc(`activityLogs/pos_discount_${hash(`managerTalkha|${standardPayload.idempotencyKey}`)}`).get()).exists,false,'ordinary sales must not create discount audit records');
+  assert.equal((await db.collection('revenueLedger').where('bookingId','==',standardSale.bookingCode).get()).size,1);
+  const closedResult=await allowed('closeCashShift','managerTalkha',{branchId:'talkha',actualCash:0,idempotencyKey:'price_preview_shift_close_123456789'});
+  assert.equal(closedResult.report.shiftId,opened.shiftId);closed=true;
+ } catch(error) {
+  primaryError=error;
+  throw error;
+ } finally {
+  const cleanupErrors=[];
+  if(opened&&!closed)try {
+   const shiftRef=db.doc(`cashShifts/${opened.shiftId}`),shift=await shiftRef.get();
+   if(shift.exists&&shift.data()?.status==='OPEN'){
+    await shiftRef.update({businessDate:today});
+    await db.doc('cashShiftState/talkha').update({businessDate:today});
+    const cleanup=await callable('closeCashShift','managerTalkha',{branchId:'talkha',actualCash:0,idempotencyKey:'price_preview_shift_cleanup_123456789'});
+    if(cleanup.status!==200)throw new Error(`Fixture shift cleanup failed: ${cleanup.error?.status||cleanup.status}`);
+   }
+  }catch(error){cleanupErrors.push(error);}
+  try{if(previousSettings.exists)await settingsRef.set(previousSettings.data());else await settingsRef.delete();}catch(error){cleanupErrors.push(error);}
+  if(stockFixtureCreated)try{await stockRef.delete();}catch(error){cleanupErrors.push(error);}
+  if(cleanupErrors.length){if(primaryError)primaryError.fixtureCleanupErrors=cleanupErrors.map(error=>error.message);else throw cleanupErrors[0];}
+ }
 });
+
+async function verifyDeferredCashCollection(branchId, manager, cashier, otherManager, worker, customerPhone) {
+  const settingsRef = db.doc("settings/public");
+  const previousSettings = await settingsRef.get();
+
+  try {
+    await settingsRef.set(
+      { cashDrawerEnabled: true },
+      { merge: true }
+    );
+
+    const opened = await allowed(
+      "openCashShift",
+      cashier,
+      {
+        branchId,
+        openingCash: 300,
+        idempotencyKey: `p0_deferred_open_${branchId}_123456789`
+      }
+    );
+
+    const invoice = await allowed(
+      "createPosOrder",
+      cashier,
+      {
+        branchId,
+        customer: {
+          firstName: "DeferredQA",
+          phone: customerPhone
+        },
+        items: [{
+          kind: "service",
+          id: `${branchId}-service`,
+          workerId: `${branchId}-staff`
+        }],
+        paid: false,
+        idempotencyKey: `p0_deferred_invoice_${branchId}_123456789`
+      }
+    );
+
+    const id = invoice.bookingCode;
+    const ledgerRef = db.doc(`revenueLedger/payment_${id}`);
+    const movementRef = db.doc(`cashMovements/sale_${id}`);
+    const bookingRef = db.doc(`bookings/${id}`);
+
+    assert.equal((await ledgerRef.get()).exists, false);
+    assert.equal((await movementRef.get()).exists, false);
+
+    const payload = {
+      id,
+      action: "markPaid",
+      paymentMethod: "cash"
+    };
+
+    await denied("updateBooking", otherManager, payload);
+    await denied("updateBooking", worker, payload);
+
+    const results = await Promise.all([
+      allowed("updateBooking", manager, payload),
+      allowed("updateBooking", manager, payload)
+    ]);
+
+    assert.equal(
+      results.filter(x => x.idempotent === true).length,
+      1
+    );
+
+    const replay = await allowed(
+      "updateBooking", manager, payload
+    );
+
+    assert.equal(replay.idempotent, true);
+
+    const shiftRef = db.doc(`cashShifts/${opened.shiftId}`);
+    const persistedShift = (await shiftRef.get()).data();
+    assert.equal(persistedShift.cashSales, 100);
+    assert.equal(persistedShift.expectedCash, 400);
+
+    const ledger = (await ledgerRef.get()).data();
+    const movement = (await movementRef.get()).data();
+    const booking = (await bookingRef.get()).data();
+
+    assert.equal(ledger.amount, 100);
+    assert.equal(ledger.shiftId, opened.shiftId);
+    assert.equal(movement.type, "CASH_SALE");
+    assert.equal(movement.amount, 100);
+    assert.equal(movement.shiftId, opened.shiftId);
+    assert.equal(movement.branchId, branchId);
+    assert.equal(booking.paymentStatus, "paid");
+    assert.equal(booking.cashPosted, true);
+
+    assert.equal(
+      (await db.collection("revenueLedger")
+        .where("bookingId", "==", id).get()).size,
+      1
+    );
+
+    assert.equal(
+      (await db.collection("cashMovements")
+        .where("bookingId", "==", id).get()).size,
+      1
+    );
+
+    const { snapshot } = await allowed(
+      "getCashOperations", manager,
+      { branchId }
+    );
+
+    assert.equal(snapshot.cashSales, 100);
+    assert.equal(snapshot.expectedCash, 400);
+
+    await allowed(
+      "updateBooking", manager,
+      {
+        id,
+        action: "refund",
+        reason: "Synthetic QA refund",
+        idempotencyKey: `p0_deferred_refund_${branchId}_123456789`
+      }
+    );
+
+    const refund = (
+      await db.doc(`cashMovements/refund_${id}`).get()
+    ).data();
+
+    assert.equal(refund.type, "CASH_REFUND");
+    assert.equal(refund.amount, 100);
+    assert.equal(refund.shiftId, opened.shiftId);
+    const persistedAfterRefund = (await shiftRef.get()).data();
+    assert.equal(persistedAfterRefund.cashRefunds, 100);
+    assert.equal(persistedAfterRefund.expectedCash, 300);
+
+    const afterRefund = await allowed(
+      "getCashOperations", manager,
+      { branchId }
+    );
+
+    assert.equal(afterRefund.snapshot.expectedCash, 300);
+
+    await allowed(
+      "closeCashShift", manager,
+      {
+        branchId,
+        actualCash: 300,
+        idempotencyKey: `p0_deferred_close_${branchId}_123456789`
+      }
+    );
+  } finally {
+    if (previousSettings.exists) {
+      await settingsRef.set(previousSettings.data());
+    } else {
+      await settingsRef.delete();
+    }
+  }
+}
+
+test("P0 deferred cash collection is atomic and idempotent in Mashaya", () =>
+  verifyDeferredCashCollection("mashaya", "managerMashaya", "cashierMashaya", "managerTalkha", "workerMashaya", "01012345881"));
+
+test("P0 deferred cash collection is atomic and idempotent in Talkha", () =>
+  verifyDeferredCashCollection("talkha", "managerTalkha", "cashierTalkha", "managerMashaya", "workerTalkha", "01012345882"));
+
+async function verifyCurrentBusinessDayPosShift(branchId, cashier, suffix) {
+  const itemId = `${branchId}-service`;
+  const staffId = `${branchId}-staff`;
+  const payload = (tag, paid) => ({
+    branchId,
+    customer: { firstName: "اختبار وردية اليوم", lastName: `${branchId} ${tag}`, phone: `01055557${suffix}${tag === "paid" ? "1" : "2"}` },
+    items: [{ kind: "service", id: itemId, workerId: staffId }],
+    paymentMethod: "card",
+    paid,
+    idempotencyKey: `daily_shift_${branchId}_${tag}_123456789`
+  });
+
+  await denied("createPosOrder", cashier, payload("without", false), "FAILED_PRECONDITION");
+  const openKey = `daily_shift_open_${branchId}_123456789`;
+  const opened = await allowed("openCashShift", cashier, {
+    branchId, openingCash: 0, idempotencyKey: openKey
+  });
+  assert.equal(opened.shift.businessDate, today, "shift date must use the current Africa/Cairo business day");
+
+  const prior = new Date(`${today}T12:00:00Z`);
+  prior.setUTCDate(prior.getUTCDate() - 1);
+  const priorDate = prior.toISOString().slice(0, 10);
+  await db.doc(`cashShifts/${opened.shiftId}`).update({ businessDate: priorDate });
+  await db.doc(`cashShiftState/${branchId}`).update({ businessDate: priorDate });
+  await denied("openCashShift", cashier, { branchId, openingCash: 0, idempotencyKey: openKey }, "FAILED_PRECONDITION");
+  await denied("openCashShift", cashier, {
+    branchId, openingCash: 0, idempotencyKey: `daily_shift_reopen_${branchId}_123456789`
+  }, "FAILED_PRECONDITION");
+  await denied("createPosOrder", cashier, payload("paid", true), "FAILED_PRECONDITION");
+  await denied("createPosOrder", cashier, payload("unpaid", false), "FAILED_PRECONDITION");
+  assert.equal((await db.collection("bookings").where("phone", "==", payload("paid", true).customer.phone).get()).size, 0);
+
+  await db.doc(`cashShifts/${opened.shiftId}`).update({ businessDate: today });
+  await db.doc(`cashShiftState/${branchId}`).update({ businessDate: today });
+  const paidPayload = payload("paid", true);
+  const paid = await allowed("createPosOrder", cashier, paidPayload);
+  const ledger = (await db.doc(`revenueLedger/payment_${paid.bookingCode}`).get()).data();
+  assert.equal(ledger.branchId, branchId);
+  assert.equal(ledger.shiftId, opened.shiftId);
+  const unpaid = await allowed("createPosOrder", cashier, payload("unpaid", false));
+  assert.equal((await db.doc(`revenueLedger/payment_${unpaid.bookingCode}`).get()).exists, false);
+  assert.ok((await db.doc(`bookings/${unpaid.bookingCode}`).get()).data().creationShiftKey);
+
+  const closed = await allowed("closeCashShift", cashier, {
+    branchId, actualCash: 0, idempotencyKey: `daily_shift_close_${branchId}_123456789`
+  });
+  assert.equal(closed.report.shiftId, opened.shiftId);
+  assert.equal((await allowed("createPosOrder", cashier, paidPayload)).idempotent, true,
+    "a retry of the previously committed sale remains idempotent after close");
+  assert.equal((await db.collection("revenueLedger").where("bookingId", "==", paid.bookingCode).get()).size, 1);
+}
+
+test("P0 new POS sales require today's Cairo shift in Talkha", () =>
+  verifyCurrentBusinessDayPosShift("talkha", "cashierTalkha", "01"));
+test("P0 new POS sales require today's Cairo shift in El Mashaya", () =>
+  verifyCurrentBusinessDayPosShift("mashaya", "cashierMashaya", "02"));

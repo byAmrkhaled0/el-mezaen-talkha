@@ -14,6 +14,13 @@ test('worker sections keep direct links, history and private section loaders in 
  context.view('bookings');assert.equal(location.hash,'#bookings');assert.deepEqual(calls.slice(-2),[['push','#bookings'],['bookings']]);
  context.view('attendance',{fromHistory:true});assert.deepEqual(calls.slice(-2),[['replace','#attendance'],['attendance']]);
  context.view('requests');assert.deepEqual(calls.slice(-2),[['push','#requests'],['requests']]);
+ const attendance=screens.find(n=>n.dataset.screen==='attendance');
+ const hiddenHeading={getClientRects:()=>[],focus:()=>assert.fail('Hidden heading must not receive focus')};
+ const visibleHeading={getClientRects:()=>[{}],setAttribute:(key,value)=>calls.push([key,value]),focus:()=>calls.push(['focus'])};
+ attendance.querySelectorAll=()=>[hiddenHeading,visibleHeading];
+ attendance.scrollIntoView=()=>calls.push(['scroll']);
+ context.view('attendance',{focus:true});assert.deepEqual(calls.slice(-4),[['tabindex','-1'],['focus'],['scroll'],['attendance']]);
+
  context.view('../admin');assert.equal(location.hash,'#home');assert.equal(screens.filter(n=>!n.hidden).length,1);assert.equal(screens.find(n=>n.dataset.screen==='home').hidden,false);
  for(const name of names){context.view(name);assert.equal(screens.filter(n=>!n.hidden)[0].dataset.screen,name);}
 });

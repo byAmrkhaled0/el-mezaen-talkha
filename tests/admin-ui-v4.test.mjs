@@ -28,18 +28,18 @@ test("admin shell keeps access gating and existing delegated actions", async () 
   assert.match(admin, /adminMenu.*addEventListener\("click"/);
 });
 
-test("dashboard shows only existing server values and loaded bookings or attendance", async () => {
+test("dashboard shows existing server values and loads attendance from its existing route", async () => {
   const [html, admin, backend] = await Promise.all([read("admin/index.html"), read("src/admin.js"), read("functions/src/index.js")]);
-  for (const id of ["statTodayBookings", "statCompletedToday", "statUpcomingBookings", "dashboardUpcomingList", "dashboardAttendanceSummary", "dashboardAlertsPreview"]) assert.ok(attrValues(html, "id").includes(id));
+  for (const id of ["statTodayBookings", "statCompletedToday", "statUpcomingBookings", "dashboardUpcomingList"]) assert.ok(attrValues(html, "id").includes(id));
   for (const stat of ["todayBookings", "completedToday", "upcomingBookings"]) {
     assert.match(admin, new RegExp(`s\\.${stat}`));
     assert.match(backend, new RegExp(`${stat}:`));
   }
   assert.match(admin, /state\.dashboard\.bookings[^;]*\.filter\(item => item\.source !== "pos"/);
-  assert.match(admin, /state\.loadedAt\.attendance/);
-  assert.match(admin, /attendance\.dateKey !== cairoDateKey\(\)/);
-  assert.match(admin, /renderDashboardAttendanceSummary\(\)/);
-  assert.match(html, /data-dashboard-attendance/);
+  assert.match(admin, /if \(\["attendance", "tasks"\]\.includes\(id\)\) await loadAttendance/);
+  assert.doesNotMatch(admin, /loadDashboardAttendance|renderDashboardAttendanceSummary/);
+  assert.doesNotMatch(html, /dashboardAttendanceSummary|dashboardAlertsPreview/);
+  assert.match(html, /id="adminAlertsList"/);
 });
 
 test("admin restores a selectable theme and preserves responsive navigation", async () => {
@@ -68,4 +68,25 @@ test("v4.2 primary menu and footer retain existing section permissions and logou
   assert.match(html, /class="sidebar-footer"[\s\S]*?data-go="cash"[\s\S]*?id="logoutButton"/);
   assert.equal((html.match(/id="logoutButton"/g) || []).length, 1);
   assert.match(admin, /shiftShortcut[\s\S]*?canOpenSection\("cash"\)[\s\S]*?showSection\("cash"\)/);
+});
+
+test("bookings list readiness is independent from attendance while assignment waits for scoped data", async () => {
+  const [admin, api, backend] = await Promise.all([read("src/admin.js"), read("src/admin-api.js"), read("functions/src/index.js")]);
+  const navigation = admin.slice(admin.indexOf('async function showSection('), admin.indexOf('\nlet campaignOptions'));
+  const renderer = admin.slice(admin.indexOf('function renderBookings()'), admin.indexOf('\nfunction renderPosReceipts'));
+  assert.match(navigation, /const attendanceTask = id === "bookings"\s*\? loadAttendance\(false, \{ includeTasks: false \}\)\s*: loadAttendance\(true\);\s*if \(id === "bookings"\) void attendanceTask;\s*else tasks\.push\(attendanceTask\);/);
+  assert.match(navigation, /!\(id === "bookings" && state\.role === "cashier"\)/);
+  const assignment = admin.slice(admin.indexOf('function renderBookingAssignmentControls('), admin.indexOf('\nfunction openBookingAssignmentDialog('));
+  assert.match(renderer, /data-open-booking-assignment="\$\{escapeAttr\(item\.id\)\}"/);
+  assert.doesNotMatch(renderer, /data-assign-worker-select|data-assign-booking|data-suggest-worker/);
+  assert.match(assignment, /state\.attendance\.dateKey===cairoDateKey\(\)[\s\S]*?Date\.now\(\)-state\.loadedAt\.attendance<=45_000/);
+  assert.match(assignment, /data-assign-worker-select=.*ready\?'':'disabled'/);
+  assert.match(assignment, /data-assign-booking=.*ready\?'':'disabled'/);
+  assert.match(admin, /getWorkerAvailability\(\{branchId:item\.branchId,dateKey:item\.bookingDate,bookingId:item\.id\}\)/);
+  assert.match(api, /getAttendanceDashboard = \(dateKey, branchId = "all", options = \{\}\) => readCall\("getAttendanceDashboard"/);
+  assert.match(api, /options\.includeTasks === false \? \{ includeTasks: false \} : \{\}/);
+  const endpoint = backend.slice(backend.indexOf("export const getAttendanceDashboard ="), backend.indexOf("\nasync function sendAttendanceShiftPush"));
+  assert.match(endpoint, /includeTasks !== undefined && typeof includeTasks !== "boolean"/);
+  assert.match(endpoint, /includeTasks === false \? Promise\.resolve\(\[\]\) : Promise\.all\(branchIds\.map\(branchId => db\.collection\("workerTasks"\)/);
+  assert.match(admin, /if \(includeTasks\)\s*\{\s*state\.loadedAt\.attendanceTasks = Date\.now\(\);\s*renderAttendance\(\);\s*renderAdminTasks\(\);/);
 });

@@ -4,7 +4,7 @@ export async function replaceClaimsAndRevoke(auth, uid, claims) {
   await auth.revokeRefreshTokens(uid);
 }
 
-export async function isCurrentAdmin(auth, uid) {
-  const user = await auth.getUser(uid);
+export async function isCurrentAdmin(auth, uid, verifiedUser = null) {
+  const user = verifiedUser || await auth.getUser(uid);
   return user.disabled !== true && user.customClaims?.role === "admin";
 }

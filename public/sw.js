@@ -80,6 +80,24 @@ self.addEventListener("fetch", event => {
     return;
   }
 
+  if (OFFLINE_CORE.includes(url.pathname)) {
+    // Static build files are identical for every session. Ignore Vary on the
+    // offline cache lookup because preview/CDN servers may add Vary: Origin,
+    // while module requests and cache.addAll use different request headers.
+    event.respondWith(caches.open(STATIC_CACHE).then(async cache => {
+      const cached = await cache.match(request, { ignoreVary: true });
+      if (cached && compatibleResponse(request, cached)) return cached;
+      try {
+        const response = await fetch(request);
+        await put(STATIC_CACHE, request, response);
+        return response;
+      } catch {
+        return new Response("", { status: 503, statusText: "Offline", headers: { "Cache-Control": "no-store" } });
+      }
+    }));
+    return;
+  }
+
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).then(async response => {
       await put(RUNTIME_CACHE, request, response);
@@ -133,7 +151,11 @@ self.addEventListener('message',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(STATIC_CACHE);
     try{if(adminClient(event.source))await warmAdminOffline(cache);}catch{/* Readiness stays false until all required files are cached. */}
-    const present=await Promise.all(OFFLINE_CORE.map(url=>cache.match(url)));
+    const present=await Promise.all(OFFLINE_CORE.map(async url=>{
+      const response=await cache.match(url,{ignoreVary:true});
+      const request={url:new URL(url,self.location.origin).href,destination:/\.(?:js|mjs)$/.test(url)?"script":url.endsWith(".css")?"style":""};
+      return compatibleResponse(request,response);
+    }));
     event.ports[0]?.postMessage({ready:OFFLINE_CORE.length>0&&present.every(Boolean),version:VERSION});
   })());
 });

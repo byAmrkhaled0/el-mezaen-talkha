@@ -14,9 +14,9 @@
 #adminApp [data-booking-icon=whatsapp]{color:#168153!important;background:transparent!important;border-color:var(--line)!important}
 #adminApp .booking-quick-icons{display:flex!important;flex-wrap:wrap;gap:7px;align-items:center;margin-block:6px}
 #adminApp .booking-quick-icons .receipt-print{display:none}
-#adminApp #bookings .booking-primary-actions{display:flex!important;flex-direction:row!important;flex-wrap:nowrap;align-items:center;gap:6px;min-width:max-content}
+#adminApp #bookings .booking-primary-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:5px;min-width:0}#adminApp #bookings .booking-primary-actions>.booking-row-menu{grid-column:1/-1}#adminApp #bookings .booking-primary-actions>.booking-row-menu>summary{display:block;width:100%;box-sizing:border-box;text-align:center}
 #adminApp #bookings .booking-primary-actions>.booking-quick-icons{display:contents!important}
-#adminApp #bookings .booking-primary-actions>:is(button,.admin-disclosure-button,details){width:auto!important;flex:0 0 auto;grid-column:auto;margin:0;white-space:nowrap}
+#adminApp #bookings .booking-primary-actions>:is(button,.admin-disclosure-button,details){width:auto!important;flex:0 0 auto;grid-column:auto;margin:0;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 #adminApp #bookings .booking-primary-actions .booking-icon-action{width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;flex-basis:36px!important;padding:8px!important;border-radius:8px!important}
 #adminApp #bookings .booking-primary-actions>.booking-menu-body{flex-basis:100%}
 @media(max-width:720px){#adminApp #bookings .booking-primary-actions{flex-wrap:wrap;min-width:0;justify-content:flex-start}#adminApp #bookings .booking-primary-actions .booking-icon-action{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;flex-basis:44px!important}#adminApp #bookings .booking-primary-actions>.admin-disclosure-panel{flex-basis:100%}}

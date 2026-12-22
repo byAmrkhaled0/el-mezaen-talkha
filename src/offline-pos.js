@@ -44,16 +44,28 @@ export function createOfflinePos({store, identity, invoke, online = () => global
         if(uid()!==owner||!online())break;
         if(sale.status!=='pending'||(!force&&sale.nextAttempt>now()))continue;
         if(needsLease&&!await store.lease(owner,leaseToken))break;
+        if(uid()!==owner||!online())break;
+        let result, failure, confirmed=false;
         try {
-          const result=await invoke(sale.payload);
-          if(!result?.ok||!result.bookingCode||result.offlineVersion!==1||result.offlineOperationId!==sale.id)throw new Error('السيرفر لم يؤكد رقم الشيك؛ راجع المزامنة');
-          sale.status='confirmed';sale.result=result;sale.confirmedAt=now();sale.error='';
+          result=await invoke(sale.payload);
+          if(!result?.ok||!result.bookingCode||result.offlineVersion!==1||result.offlineOperationId!==sale.id)throw new Error('رد مزامنة غير مؤكد، راجع التعارض');
+          confirmed=true;
         } catch(error) {
-          sale.attempts++;
-          if(transientFailure(error)||!online()){sale.nextAttempt=now()+Math.min(300000,5000*2**Math.min(sale.attempts,6));sale.error='الاتصال لم يؤكد الحفظ؛ ستتم إعادة المحاولة بنفس معرّف الشيك';}
-          else {sale.status='conflict';sale.error=error.message||'الشيك يحتاج مراجعة الإدارة';}
+          if(String(error?.code||error?.cause?.code).endsWith("/session-changed"))break;
+          failure=error;
         }
-        await store.put(owner,'sale',sale.id,sale);changed();if(sale.status==='confirmed')globalThis.window?.dispatchEvent(new Event('offline-pos-confirmed'));
+        const written=await store.updateSale(owner,sale.id,current=>{
+          if(current.status==='confirmed')return null;
+          if(confirmed)return {...current,status:'confirmed',result,confirmedAt:now(),error:''};
+          if(current.status!=='pending')return null;
+          const attempts=current.attempts+1;
+          if(transientFailure(failure)||!online())return {...current,attempts,nextAttempt:now()+Math.min(300000,5000*2**Math.min(attempts,6)),error:'الاتصال غير مؤكد. احتفظنا بالعملية بنفس المفتاح'};
+          return {...current,attempts,status:'conflict',error:failure?.message||'تعارض يحتاج مراجعة الإدارة'};
+        });
+        if(written&&uid()===owner){
+          changed();
+          if(confirmed)globalThis.window?.dispatchEvent(new Event('offline-pos-confirmed'));
+        }
       }
     };
     try {
@@ -64,8 +76,11 @@ export function createOfflinePos({store, identity, invoke, online = () => global
     }finally{busy=false;if(leaseToken)await store.lease(owner,leaseToken,true);await store.prune?.(owner);}
   }
   async function retry(id) {
-    const sale=await store.get(uid(),'sale',id);if(!sale||sale.status==='confirmed')return;
-    sale.status='pending';sale.nextAttempt=0;sale.error='';await store.put(uid(),'sale',id,sale);changed();await sync();
+    const owner=uid();
+    if(!owner)return;
+    const written=await store.updateSale(owner,id,sale=>
+      uid()===owner&&sale.status!=='confirmed'?{...sale,status:'pending',nextAttempt:0,error:''}:null);
+    if(written&&uid()===owner){changed();await sync();}
   }
   return {context,readiness,enqueue,list,sync,retry};
 }

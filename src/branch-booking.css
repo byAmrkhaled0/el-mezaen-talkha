@@ -8,11 +8,11 @@ body:has(#branchBookingDialog[open]){overflow:hidden}
 #branchBookingDialog h3{font-size:14px;margin:0 0 10px;line-height:1.6}
 #branchBookingDialog small{color:var(--muted,#617b8d);font-size:11px;line-height:1.6}
 #branchBookingDialog form{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;margin:0;overflow:hidden}
-#branchBookingDialog .branch-booking-body{box-sizing:border-box;padding:16px 18px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;flex:1;min-height:0;min-width:0;display:grid;gap:18px;align-content:start}
+#branchBookingDialog .branch-booking-body{box-sizing:border-box;padding:16px 18px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;flex:1;min-height:0;min-width:0;display:grid;gap:14px;align-content:start}
 #branchBookingDialog .branch-booking-body>p{font-size:12px;line-height:1.8;margin:0;color:var(--muted,#617b8d)}
 #branchBookingDialog .branch-booking-body>section{min-width:0}
 #branchBookingDialog .branch-booking-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-#branchBookingDialog .branch-booking-fields .full{grid-column:1/-1}
+#branchBookingDialog .branch-booking-fields .full{grid-column:1/-1;min-width:0}
 #branchBookingDialog label{display:grid;gap:6px;min-width:0;font-size:12px;line-height:1.6}
 #branchBookingDialog :is(input,select,textarea){box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:38px;padding:8px 10px;border:1px solid var(--line,#dce6ee);border-radius:9px;background:var(--panel,#fff);color:inherit;font:inherit;line-height:1.5}
 #branchBookingDialog textarea{min-height:64px;resize:vertical}
@@ -21,15 +21,34 @@ body:has(#branchBookingDialog[open]){overflow:hidden}
 #branchBookingDialog button:disabled{opacity:.55;cursor:not-allowed}
 #branchBookingDialog :is(button,input,select,textarea):focus-visible{outline:2px solid var(--cyan,#087e99);outline-offset:2px}
 #branchBookingDialog [data-close]{width:36px;height:36px;padding:0;font-size:21px;flex:none}
-#branchBookingDialog :is(.branch-booking-phone,.branch-booking-time,.branch-booking-picker){display:flex;align-items:end;gap:8px;min-width:0}
-#branchBookingDialog .branch-booking-time{margin-top:12px}
-#branchBookingDialog .branch-booking-time label{flex:1;min-width:0}
+#branchBookingDialog :is(.branch-booking-phone,.branch-booking-picker){display:flex;align-items:end;gap:8px;min-width:0}
+#branchBookingDialog .branch-booking-time{display:grid;gap:8px;min-width:0;margin-top:12px}
+#branchBookingDialog .branch-booking-time h4{margin:0;font-size:13px}
+#branchBookingDialog [data-slot-status]{display:flex;align-items:center;gap:8px;margin:0;color:var(--muted,#617b8d);font-size:12px;line-height:1.6}
+#branchBookingDialog [data-slot-grid]{display:grid;gap:6px;min-inline-size:0}
+#branchBookingDialog [data-slot-period]{min-inline-size:0;border:1px solid var(--line,#dce6ee);border-radius:10px}
+#branchBookingDialog [data-period-toggle]{display:grid;grid-template-columns:1.2rem minmax(0,1fr) auto .65rem;align-items:center;gap:6px;inline-size:100%;min-block-size:44px;padding:4px 9px;text-align:start;background:var(--panel,#fff);color:var(--text,#18394d);border:0;font-size:13px}
+#branchBookingDialog [data-period-toggle][aria-expanded=true]{background:var(--bg2,#edf5f8)}
+#branchBookingDialog [data-period-toggle] small{white-space:nowrap}
+#branchBookingDialog [data-period-chevron]{inline-size:7px;block-size:7px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);justify-self:center}
+#branchBookingDialog [data-period-toggle][aria-expanded=true] [data-period-chevron]{transform:rotate(225deg)}
+#branchBookingDialog [data-period-slots]{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:5px;padding:6px}
+#branchBookingDialog [data-period-slots][hidden]{display:none}
+#branchBookingDialog [data-period-slots]>button{min-block-size:44px;padding:3px 4px;border-radius:8px;background:var(--bg2,#edf5f8);color:var(--text,#18394d);border-color:transparent;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#branchBookingDialog [data-period-slots]>button[aria-pressed=true]{background:var(--ui-action,#245b7b);color:#fff;border-color:var(--ui-action,#245b7b)}
+#branchBookingDialog [data-selected-appointment]{color:var(--text,#18394d);font-variant-numeric:tabular-nums;white-space:nowrap}
+#branchBookingDialog [data-slot-retry]{justify-self:start}
+#branchBookingDialog [data-appointments]:has([aria-busy=true]) [data-slot-status]::before{content:"";inline-size:12px;block-size:12px;flex:none;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+ #branchBookingDialog [data-appointments]:has([aria-busy=true]) [data-slot-status]::before{animation:branch-booking-spin .7s linear infinite}
+}
+@keyframes branch-booking-spin{to{transform:rotate(1turn)}}
 #branchBookingDialog .branch-booking-phone input,#branchBookingDialog .branch-booking-picker input{flex:1;width:0}
-#branchBookingDialog :is(.branch-booking-phone,.branch-booking-time,.branch-booking-picker) button{white-space:nowrap;flex:none}
+#branchBookingDialog :is(.branch-booking-phone,.branch-booking-picker) button{white-space:nowrap;flex:none}
 #branchBookingDialog .branch-booking-picker select{width:100px;flex:none}
 #branchBookingDialog [data-catalog]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:none;overflow:visible;margin-block:12px}
-#branchBookingDialog [data-catalog]>button{display:grid;gap:4px;text-align:start;min-width:0;align-content:start;padding:10px;overflow-wrap:anywhere}
-#branchBookingDialog [data-catalog]>button[aria-pressed=true]{background:var(--bg2,#edf5f8);border-color:var(--ui-action,#245b7b)}
+#branchBookingDialog [data-catalog]>button{display:grid;gap:4px;text-align:start;min-width:0;align-content:start;padding:8px;overflow-wrap:anywhere}
+#branchBookingDialog [data-catalog]>button[aria-pressed=true]{background:var(--bg2,#edf5f8);color:var(--text,#18394d);border-color:var(--ui-action,#245b7b)}
 #branchBookingDialog [data-catalog-more]{display:block;margin:0 0 14px auto}
 #branchBookingDialog [data-catalog-more][hidden]{display:none}
 #branchBookingDialog .branch-booking-cart-title{margin-block:14px 8px;font-size:12px;color:var(--muted,#617b8d)}
@@ -38,14 +57,15 @@ body:has(#branchBookingDialog[open]){overflow:hidden}
 #branchBookingDialog [data-cart]>article{border:1px solid var(--line,#dce6ee);padding:8px 10px;border-radius:10px;display:grid;gap:8px;min-width:0}
 #branchBookingDialog [data-cart]>article>div{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px}
 #branchBookingDialog [data-cart]>article>div>div{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
-#branchBookingDialog [data-cart] button{flex:none;padding:5px 9px;font-size:11px}
+#branchBookingDialog [data-cart] button{flex:none}
 #branchBookingDialog [data-estimate]{font-size:11px;color:var(--muted,#617b8d);line-height:1.8;margin:10px 0 0}
 #branchBookingDialog [data-status]:empty{display:none}
 #branchBookingDialog [data-status]:not(:empty){padding:10px 12px;border-radius:10px;background:var(--bg2,#f2f6f9);border:1px solid var(--line,#dce6ee);color:var(--text,#18394d)}
-#branchBookingDialog footer{padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line,#dce6ee);display:flex;align-items:center;gap:12px;justify-content:space-between;background:var(--panel,#fff);flex:none}
+#branchBookingDialog footer{padding:8px 18px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line,#dce6ee);display:flex;align-items:center;gap:12px;justify-content:space-between;background:var(--panel,#fff);flex:none}
 #branchBookingDialog .branch-booking-total{display:grid;gap:3px;min-width:0}
 #branchBookingDialog .branch-booking-total strong{font-size:17px;font-variant-numeric:tabular-nums}
-#branchBookingDialog .branch-booking-footer-actions{display:flex;gap:8px}
+#branchBookingDialog .branch-booking-footer-actions{display:flex;flex-wrap:wrap;justify-content:end;gap:8px}
+#branchBookingDialog .branch-booking-footer-actions button{min-block-size:44px;padding-inline:10px}
 #branchBookingDialog [data-save]{background:var(--ui-action,#245b7b);color:#fff;border-color:var(--ui-action,#245b7b)}
 @media(pointer:coarse),(max-width:600px){#branchBookingDialog :is(input,select,button){min-height:44px}#branchBookingDialog :is(input,select,textarea){font-size:16px}}
 @media(max-width:420px){#branchBookingDialog .branch-booking-body{padding:14px 12px}#branchBookingDialog .branch-booking-picker{display:grid;grid-template-columns:minmax(0,1fr) auto}#branchBookingDialog .branch-booking-picker select{grid-column:1/-1;width:100%}#branchBookingDialog .branch-booking-picker input{width:100%}#branchBookingDialog footer{padding-inline:12px;gap:8px}#branchBookingDialog .branch-booking-footer-actions{gap:6px}#branchBookingDialog .branch-booking-total strong{font-size:15px}}

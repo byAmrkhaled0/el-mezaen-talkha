@@ -1,0 +1,539 @@
+/* Keep this pilot inside the four existing routes and its own dialog. */
+#adminApp #users #userAccountsList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+#adminApp #users .ux-account-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: var(--admin-surface);
+}
+#adminApp #users .ux-account-row h3 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#adminApp #users .ux-account-row small {
+  display: block;
+  color: var(--admin-muted);
+  overflow-wrap: anywhere;
+}
+#adminApp #users .ux-account-row button { min-height: 44px; }
+#adminApp #users .ux-account-status { font-size: 11px; }
+#uxAccountDrawer .customer-drawer-shell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  margin: 0 0 0 auto;
+  width: min(450px, 100%);
+  overflow: hidden;
+  background: var(--admin-surface);
+  color: var(--admin-text);
+}
+#uxAccountDrawer .customer-drawer-shell > header { position: static; background: var(--admin-surface); }
+#uxAccountDrawer header h2 { color: var(--admin-text); }
+#uxAccountDrawerContent { overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
+#uxAccountDrawerContent .permission-tags { margin-block: 13px; }
+#uxAccountDrawerContent .entity-actions { padding-block-start: 10px; border-block-start: 1px solid var(--admin-border); }
+#uxAccountDrawer footer {
+  padding: 10px 15px;
+  border-block-start: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+}
+#adminApp #bookings #bookingListSummary {
+  gap: 10px;
+  margin-block-end: 14px;
+}
+#adminApp #bookings #bookingListSummary .metric-card {
+  border-radius: 15px;
+  min-height: 78px;
+  padding: 10px 13px;
+}
+#adminApp #bookings #bookingListSummary .primary-metric { background: var(--control-primary, #245b7b); color: #fff; }
+#adminApp #bookings #bookingListSummary .primary-metric :is(span,strong) { color: #fff; }
+#adminApp #bookings article.admin-panel,
+#adminApp #calendar article.admin-panel { min-width: 0; }
+#adminApp #bookings .table-scroll { border-radius: 13px; overflow-x: auto; }
+#adminApp #bookings .wide-table :is(th, td) { overflow-wrap: anywhere; }
+#adminApp #bookings .wide-table th { background: var(--admin-surface-soft); }
+#adminApp #calendar #bookingCalendar { min-width: 0; }
+#adminApp #calendar #bookingCalendar .booking-board-card { min-width: 0; border-radius: 13px; }
+#adminApp #calendar #bookingCalendar .booking-board-card-main { overflow-wrap: anywhere; }
+#adminApp :is(#bookings,#calendar) .panel-head .toolbar { gap: 6px; }
+@media (min-width: 1280px) {
+  #adminApp #bookings #bookingListSummary { grid-template-columns: repeat(7,minmax(0,1fr)); }
+}
+@media (max-width: 720px) {
+  #adminApp #users .ux-account-row { grid-template-columns: minmax(0,1fr) auto; }
+  #adminApp #users .ux-account-status { grid-column: 1; grid-row: 2; justify-self: start; }
+  #adminApp #users .ux-account-row button { grid-column: 2; grid-row: 1 / span 2; }
+  #adminApp :is(#bookings,#calendar) .panel-head .toolbar { min-width: 0; max-width: 100%; }
+  #adminApp :is(#bookings,#calendar) .panel-head .toolbar :is(input,select) { max-width: 100%; }
+}
+
+/* Reference-density overrides confined to these pilot routes. */
+#adminApp #users .account-center-heading,
+#adminApp :is(#calendar,#bookings) .panel-head .visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#adminApp #users .access-panels > .admin-panel,
+#adminApp #bookings > .admin-panel {
+  padding: 13px;
+}
+#adminApp #users .access-panels .panel-head { margin-block-end: 7px; }
+#adminApp #users .access-panels .panel-head h2 { font-size: 16px; line-height: 1.45; }
+#adminApp #users .account-category-tabs { padding-block: 6px; gap: 5px; }
+#adminApp #users .account-search {
+  align-items: end;
+  gap: 6px;
+  margin-block: 8px;
+}
+#adminApp #users :is(.account-category-tabs,.account-search,.account-pages)
+  :is(button,input,select) {
+  block-size: auto;
+  min-block-size: 36px;
+  border-radius: 10px;
+  padding: 5px 9px;
+  font-size: 12px;
+  line-height: 1.45;
+  box-shadow: none;
+}
+#adminApp #users .account-category-tabs button[aria-selected="true"] {
+  background: var(--control-primary);
+  border-color: var(--control-primary);
+  color: var(--control-primary-ink);
+}
+#adminApp #users #userAccountsList { gap: 4px; }
+#adminApp #users .ux-account-row {
+  grid-template-columns: minmax(0,1fr) minmax(65px,14%) minmax(80px,17%) minmax(55px,10%) auto;
+  gap: 7px;
+  min-height: 45px;
+  padding: 4px 9px;
+  border-radius: 9px;
+}
+#adminApp #users .ux-account-row h3 { font-size: 13px; }
+#adminApp #users .ux-account-row small { font-size: 12px; }
+#adminApp #users .ux-account-row button { min-height: 35px; padding: 4px 8px; box-shadow: none; }
+#adminApp #users .ux-account-status { justify-self: start; min-width: 0; }
+#uxAccountDrawerContent .user-access-card { padding: 12px; }
+#uxAccountDrawerContent .entity-actions { gap: 6px; }
+#uxAccountDrawerContent .entity-actions .danger { flex-grow: 0; margin-inline-start: auto; }
+#adminApp #calendar > .admin-panel:first-child {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#adminApp :is(#calendar,#bookings) .panel-head {
+  gap: 6px;
+  padding: 7px 9px;
+  margin-block-end: 10px;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  background: var(--admin-surface);
+  box-shadow: none;
+}
+#adminApp :is(#calendar,#bookings) .panel-head p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+#adminApp #calendar .panel-head p {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#adminApp :is(#calendar,#bookings) .panel-head .toolbar { gap: 5px; min-width: 0; }
+#adminApp #calendar .panel-head .toolbar > :is(button,input,select),
+#adminApp #bookings .panel-head .toolbar > :is(button,input,select) {
+  min-width: 0;
+  min-height: 38px;
+  height: auto;
+  padding: 5px 9px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.4;
+  box-shadow: none;
+}
+#adminApp #calendar .panel-head .toolbar input[type="search"] { flex: 2 1 155px; }
+#adminApp #calendar #bookingCalendar:not(.booking-calendar-list) {
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: 8px;
+  padding: 0;
+}
+#adminApp #calendar .booking-board-column { min-width: 0; gap: 6px; }
+#adminApp #calendar .booking-board-column > header {
+  min-height: 32px;
+  padding: 3px 5px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#adminApp #calendar .booking-board-items { padding: 0; gap: 6px; }
+#adminApp #calendar #bookingCalendar .booking-board-card { padding: 8px; gap: 6px; border-radius: 10px; }
+#adminApp #calendar .booking-board-card-main {
+  padding: 1px 2px;
+  gap: 2px;
+  text-align: start;
+  min-height: 38px;
+  border: 0;
+  box-shadow: none;
+  font-size: 12px;
+}
+#adminApp #calendar .booking-board-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 0 0;
+  background: transparent;
+}
+#adminApp #calendar :is(.booking-board-actions button,.ux-calendar-more summary) {
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  font-size: 11px;
+  box-shadow: none;
+}
+#adminApp #calendar .ux-calendar-more { min-width: 0; }
+#adminApp #calendar .ux-calendar-more[open] { flex-basis: 100%; }
+#adminApp #calendar .ux-calendar-more > summary { cursor: pointer; }
+#adminApp #calendar .ux-calendar-more > div { display: flex; flex-wrap: wrap; gap: 5px; }
+#adminApp #bookings #bookingListSummary .metric-card {
+  min-height: 60px;
+  height: auto;
+  padding: 7px 10px;
+  gap: 3px;
+  border-radius: 12px;
+}
+#adminApp #bookings #bookingListSummary strong { font-size: 18px; line-height: 1.25; }
+#adminApp #bookings #bookingListSummary .metric-card { position: relative; padding-inline-end: 34px; }
+#adminApp #bookings #bookingListSummary > .metric-card > span:not(.ux-booking-kpi-icon) { font-size: 11px; line-height: 1.45; }
+#adminApp #bookings .ux-booking-kpi-icon {
+  position: absolute;
+  inset-inline-end: 8px;
+  inset-block-start: 8px;
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--admin-primary-soft);
+  color: var(--control-ink);
+}
+#adminApp #bookings #bookingListSummary .primary-metric .ux-booking-kpi-icon {
+  background: #ffffff26;
+  color: #fff;
+}
+#adminApp #bookings .ux-booking-kpi-icon svg { width: 12px; height: 12px; stroke-width: 1.8; }
+#adminApp #bookings :is(.booking-primary-actions,.payment-controls,.booking-worker-controls) { gap: 4px; min-width: 0; }
+#adminApp #bookings td :is(button,select,.admin-disclosure-button) {
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 6px;
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#adminApp #bookings .booking-primary-actions .booking-quick-icons { gap: 4px; }
+#adminApp #bookings td .row-actions button { flex: 0 1 auto; width: 100%; }
+#adminApp #bookings td .payment-controls select { width: 100%; }
+#adminApp #bookings .booking-row-menu.admin-disclosure-content { margin-block: 0; }
+#adminApp #bookings .booking-row-menu.admin-disclosure-content[open] { padding: 5px; }
+#adminApp #bookings td .status-pill { min-width: 0; white-space: normal; }
+#adminApp #bookings td :is(.branch-pill,small,b) { overflow-wrap: anywhere; }
+@media (min-width: 721px) {
+  #adminApp #bookings .table-scroll .wide-table { table-layout: fixed; width: 100%; min-width: 0; }
+  #adminApp #bookings .wide-table :is(td,th) {
+    min-width: 0;
+    max-width: none;
+    padding: 6px 5px;
+    vertical-align: top;
+    white-space: normal;
+  }
+  #adminApp #bookings .wide-table th { font-size: 11px; }
+  #adminApp #bookings .wide-table td { font-size: 12px; line-height: 1.45; }
+  #adminApp #bookings .wide-table th:nth-child(1) { width: 10%; }
+  #adminApp #bookings .wide-table th:nth-child(2) { width: 7%; }
+  #adminApp #bookings .wide-table th:nth-child(3) { width: 12%; }
+  #adminApp #bookings .wide-table th:nth-child(4) { width: 13%; }
+  #adminApp #bookings .wide-table th:nth-child(5) { width: 13%; }
+  #adminApp #bookings .wide-table th:nth-child(6) { width: 10%; }
+  #adminApp #bookings .wide-table th:nth-child(7) { width: 8%; }
+  #adminApp #bookings .wide-table th:nth-child(8) { width: 12%; }
+  #adminApp #bookings .wide-table th:nth-child(9) { width: 15%; }
+  #adminApp #bookings .wide-table td:nth-child(6) { font-variant-numeric: tabular-nums; }
+}
+@media (max-width: 1000px) {
+  #adminApp #users :is(.account-category-tabs,.account-search,.account-pages) :is(button,input,select),
+  #adminApp #users .ux-account-row button,
+  #adminApp :is(#calendar,#bookings) .panel-head .toolbar > :is(button,input,select),
+  #adminApp #calendar :is(.booking-board-actions button,.ux-calendar-more summary),
+  #adminApp #bookings td :is(button,select,.admin-disclosure-button) { min-height: 44px; }
+}
+@media (max-width: 720px) {
+  #adminApp #users .account-search { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #adminApp #users #accountSearch { grid-column: 1/-1; }
+  #adminApp #users .ux-account-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; }
+  #adminApp #users .ux-account-row h3 { grid-column: 1/3; }
+  #adminApp #users .ux-account-row button { grid-column: 3; grid-row: 1/4; }
+  #adminApp #users .ux-account-status { grid-column: 1/3; grid-row: 3; }
+  #adminApp #bookings .table-scroll { overflow: visible; }
+  #adminApp #bookings .wide-table td .row-actions button { width: auto; flex: 1 1 120px; }
+}
+
+
+/* Shared shell. Keep its layout boxes fixed so POS has the same workspace. */
+#adminApp {
+  --shell-accent: #215673;
+  --shell-icon-surface: var(--bg2);
+  --shell-control-border: var(--line);
+}
+#adminApp #sidebar nav :is([data-section], [data-go], [data-cashier-target], [data-staff-settings]) {
+  min-height: 36px;
+  padding: 5px 9px;
+  border-radius: 12px;
+  border-color: transparent;
+  gap: 8px;
+  line-height: 1.35;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#adminApp #sidebar nav .nav-icon {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border-radius: 50%;
+  color: var(--text);
+  background: var(--shell-icon-surface);
+}
+#adminApp #sidebar nav .nav-icon svg { width: 15px; height: 15px; }
+#adminApp #sidebar nav :is([data-section], [data-go], [data-cashier-target]).active {
+  background: var(--shell-accent);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 2px 7px #21567338;
+}
+#adminApp #sidebar nav button.active::after { content: none; }
+#adminApp #sidebar nav .active :is(.nav-icon, .cashier-reference-icon) {
+  color: #fff;
+  background: #ffffff26;
+}
+#adminApp #sidebar .admin-workspace-group > summary {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 5px 9px;
+  margin: 0;
+  border-radius: 10px;
+  color: var(--text);
+  cursor: pointer;
+  list-style: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+#adminApp #sidebar .admin-workspace-group > summary::-webkit-details-marker { display: none; }
+#adminApp #sidebar .admin-workspace-group > summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  margin-inline-start: auto;
+  margin-inline-end: 3px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+#adminApp #sidebar .admin-workspace-group[open] > summary::after {
+  transform: rotate(225deg);
+}
+#adminApp #sidebar .admin-workspace-group { padding-block: 2px; }
+#adminApp #sidebar .sidebar-footer button { border-radius: 12px; }
+#adminApp #sidebar .sidebar-footer .sidebar-end-shift { background: #af2140; color: #fff; }
+#adminApp #sidebar .sidebar-footer #logoutButton {
+  background: var(--shell-icon-surface);
+  color: var(--text);
+  border-color: var(--shell-control-border);
+}
+#adminApp :is(.admin-header, #cashierHeader) :is(.square-button, select, input) {
+  border-color: var(--shell-control-border);
+  border-radius: 11px;
+  box-shadow: none;
+}
+#adminApp :is(.admin-header, #cashierHeader) :is(.header-icon-button, .mobile-menu, .workspace-back) {
+  background: var(--shell-icon-surface);
+}
+#adminApp :is(.admin-header, #cashierHeader) :is(h1, small, #welcomeText) {
+  overflow-wrap: anywhere;
+}
+#adminApp :is(#sidebar, .admin-header, #cashierHeader) :is(button, summary, input, select):focus-visible {
+  outline: 2px solid var(--shell-accent);
+  outline-offset: 2px;
+}
+html[data-theme="dark"] #adminApp { --shell-accent: #32739a; }
+@media (max-width: 1100px) {
+  #adminApp #sidebar :is(nav button, summary) { min-height: 44px; }
+}
+
+
+/* Muzain booking list and shared shell. Desktop measurements use the content viewport. */
+#adminApp #sidebar .admin-brand .muzain-shell-wordmark { display: none; }
+#adminApp #bookings .panel-head > .booking-reference-toolbar { display: grid; grid-template-columns: minmax(0,1fr); }
+#adminApp #bookings :is(.booking-reference-primary,.booking-reference-dates) { display: flex; align-items: center; gap: 6px; }
+#adminApp #bookings .booking-reference-dates > span { font-size: 11px; color: var(--muted); }
+#adminApp #bookings .booking-reference-tools { position: relative; }
+#adminApp #bookings .booking-reference-tools summary { cursor: pointer; color: var(--text); border: 1px solid var(--line); background: var(--panel); }
+#adminApp #bookings .booking-reference-tools-panel {
+  position: absolute;
+  z-index: 5;
+  inset-inline-start: 0;
+  inset-block-start: calc(100% + 5px);
+  min-width: 184px;
+  display: grid;
+  gap: 5px;
+  padding: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 6px 18px #18384d26;
+}
+#adminApp #bookings .booking-reference-filters { display: grid; grid-template-columns: minmax(0,3fr) repeat(2,minmax(0,1fr)); gap: 6px; }
+#adminApp #bookings .booking-reference-search { position: relative; min-width: 0; }
+#adminApp #bookings .booking-reference-search svg {
+  position: absolute;
+  inset-inline-start: 8px;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  width: 13px;
+  height: 13px;
+  pointer-events: none;
+}
+#adminApp #bookings .booking-reference-search #bookingSearch { width: 100%; max-width: none; padding-inline-start: 27px; }
+#adminApp #bookings .booking-reference-empty td { height: 150px; text-align: center; vertical-align: middle; }
+#adminApp #bookings .booking-reference-empty :is(strong,small) { display: block; }
+#adminApp #bookings .booking-reference-empty span {
+  display: grid;
+  place-items: center;
+  margin: 0 auto 6px;
+  width: 32px;
+  height: 32px;
+  border-radius: 12px;
+  background: var(--bg2);
+  color: var(--muted);
+}
+@media (max-width: 720px) {
+  #adminApp #bookings .booking-reference-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #adminApp #bookings .booking-reference-search { grid-column: 1/-1; }
+  #adminApp #bookings .booking-reference-dates { flex-wrap: wrap; }
+}
+@media (max-width: 1100px) {
+  #adminApp #bookings .booking-reference-toolbar :is(input,button,select,summary) { min-height: 44px; }
+  #adminApp #bookings .booking-reference-tools summary { align-content: center; }
+}
+@media (min-width: 1101px) {
+  #adminApp #sidebar { padding-block-start: 0; }
+  html[data-admin-layout="cashier"] #adminApp:not(.sidebar-collapsed) { grid-template-columns: 182px minmax(0,1fr); }
+  html[data-admin-layout="cashier"] #adminApp #sidebar { width: 182px; padding-block: 0 10px; padding-inline: 9px; }
+  #adminApp #sidebar .admin-brand {
+    min-height: 49px;
+    margin: 0 -9px;
+    padding: 6px 34px 6px 10px;
+    padding-inline: 10px 34px;
+    justify-content: start;
+    border-block-end: 1px solid var(--line);
+  }
+  #adminApp #sidebarDismiss { inset-block-start: 11px; width: 25px; min-width: 25px; height: 25px; font-size: 16px; }
+  #adminApp #sidebar nav :is([data-section],[data-go],[data-cashier-target],[data-staff-settings]),
+  html[data-admin-layout="cashier"] #adminApp[data-cashier-reference] #sidebar .cashier-sidebar-nav button {
+    min-height: 37px;
+    padding: 5px 8px;
+    border-radius: 14px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  #adminApp #sidebar nav :is(.cashier-reference-icon,.nav-icon) { width: 23px; height: 23px; min-width: 23px; flex-basis: 23px; border-radius: 50%; }
+  #adminApp #sidebar nav :is(.cashier-reference-icon,.nav-icon) svg { width: 13px; height: 13px; }
+  #adminApp #sidebar nav .sidebar-menu-label { font-size: 9px; }
+  #adminApp #sidebar .sidebar-footer { gap: 6px; }
+  #adminApp #sidebar .sidebar-footer button { height: 30px; min-height: 30px; padding: 3px 8px; font-size: 11px; }
+  #adminApp #sidebar .sidebar-footer .sidebar-end-shift { background: #fc2631; border-color: #fc2631; }
+  #adminApp #sidebar .sidebar-footer #logoutButton { background: var(--panel); }
+  #adminApp .admin-header { min-height: 46px; padding-block: 3px; }
+  #adminApp #cashierHeader { min-height: 46px; margin: -15px -12px 16px; padding: 3px 22px; }
+  #adminApp #cashierHeader .cashier-role-badge { order: 2; }
+  #adminApp #cashierHeader .cashier-header-title { margin-inline-end: auto; }
+  #adminApp :is(#cashierPageTitle,#pageTitle) { font-size: 14px; line-height: 1.25; }
+  #adminApp .cashier-header-title small { display: block; font-size: 9px; line-height: 1.3; }
+  #adminApp :is(.admin-header,#cashierHeader) :is(.header-icon-button,#adminMenu,.workspace-back) {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    min-height: 28px;
+    padding: 4px;
+    border-radius: 50%;
+  }
+  #adminApp :is(.admin-header,#cashierHeader) #adminMenu { width: 28px; min-width: 28px; height: 28px; padding: 4px; }
+  html[data-admin-layout="cashier"] #adminApp #cashierHeader .cashier-header-tools button { min-height: 26px; padding-block: 3px; }
+  #adminApp #bookings { margin-inline: 10px; }
+  #adminApp #bookings #bookingListSummary { margin: 0 0 16px; gap: 10px; }
+  #adminApp #bookings #bookingListSummary .metric-card { min-height: 78px; border-radius: 16px; padding: 10px 13px; justify-content: space-between; }
+  #adminApp #bookings #bookingListSummary strong { font-size: 16px; align-self: start; }
+  #adminApp #bookings #bookingListSummary .ux-booking-kpi-icon { width: 21px; height: 21px; inset: 12px auto auto 12px; }
+  #adminApp #bookings > .admin-panel { padding: 0; border: 0; background: transparent; box-shadow: none; }
+  #adminApp #bookings .panel-head { border: 0; border-radius: 0; padding: 0; margin: 0 0 10px; background: transparent; box-shadow: none; }
+  #adminApp #bookings .panel-head { display: block; }
+  #adminApp #bookings .panel-head > .booking-reference-toolbar { width: 100%; gap: 15px; }
+  #adminApp #bookings .booking-reference-toolbar :is(input,select,button,summary) {
+    width: auto;
+    min-width: 0;
+    min-height: 29px;
+    height: 29px;
+    padding: 3px 9px;
+    font-size: 11px;
+    line-height: 1.35;
+    border-radius: 10px;
+    box-shadow: none;
+  }
+  #adminApp #bookings .booking-reference-filters :is(input,select) { width: 100%; border-color: var(--line); }
+  #adminApp #bookings .booking-reference-toolbar .booking-reference-primary button { gap: 4px; min-height: 26px; height: 26px; border-radius: 14px; padding-inline: 7px; font-size: 10px; }
+  #adminApp #bookings .booking-reference-primary svg { width: 12px; height: 12px; }
+  #adminApp #bookings .booking-reference-dates :is(button,summary) { min-height: 22px; height: auto; border-radius: 11px; }
+  #adminApp #bookings .table-scroll { margin: 0; border-radius: 16px; box-shadow: 0 5px 15px #19394b0b; }
+  #adminApp #bookings .wide-table thead th { height: 30px; vertical-align: middle; font-size: 10px; }
+  #adminApp #bookings .wide-table td { padding: 6px; }
+  #adminApp #bookings .wide-table .booking-reference-empty td { padding: 12px; }
+}
+@media (min-width: 1101px) {
+  html:not([data-theme="dark"]) #adminApp .admin-main:has(> #bookings.active) {
+    background: linear-gradient(#edf2f7,#f5f7fa);
+  }
+  html:not([data-theme="dark"]) #adminApp #bookings #bookingListSummary .primary-metric,
+  html:not([data-theme="dark"]) #adminApp #bookings .booking-reference-primary button { background: #215673; border-color: #215673; }
+}
+

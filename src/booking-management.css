@@ -1,0 +1,174 @@
+#adminApp #bookings #bookingListSummary {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));
+  gap:8px;
+  margin-block-end:12px;
+}
+#adminApp #bookings #bookingListSummary .metric-card {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-content:center;
+  align-items:center;
+  gap:3px 8px;
+  min-block-size:56px;
+  height:auto;
+  padding:8px 10px;
+  border-radius:11px;
+  box-shadow:none;
+}
+#adminApp #bookings #bookingListSummary .metric-card > span:first-child {
+  grid-column:1;
+  font-size:12px;
+  line-height:1.45;
+}
+#adminApp #bookings #bookingListSummary .metric-card > strong {
+  grid-column:1;
+  font-size:17px;
+  line-height:1.2;
+}
+#adminApp #bookings #bookingListSummary .ux-booking-kpi-icon {
+  position:static;
+  grid-column:2;
+  grid-row:1 / span 2;
+  inline-size:22px;
+  block-size:22px;
+}
+#adminApp #bookings #bookingListSummary .ux-booking-kpi-icon svg {inline-size:14px;block-size:14px}
+
+#adminApp :is(#bookings,#calendar) .panel-head > .booking-reference-toolbar,
+#adminApp #calendar .booking-calendar-panel > .panel-head > .toolbar {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  inline-size:100%;
+}
+#adminApp #bookings .booking-reference-dates {flex:1 1 360px;flex-wrap:wrap}
+#adminApp #bookings .booking-reference-filters {flex:1 1 100%;gap:8px}
+#adminApp #bookings .booking-reference-tools-panel {position:static;min-inline-size:0;box-shadow:none;margin-block-start:4px}
+#adminApp #bookings .panel-head .booking-reference-toolbar :is(input,select,button,summary),
+#adminApp #calendar .booking-calendar-panel .toolbar :is(input,select,button) {
+  min-block-size:44px;
+  height:auto;
+  max-inline-size:100%;
+  padding:6px 9px;
+  border-radius:9px;
+  font-size:13px;
+  line-height:1.45;
+}
+#adminApp #bookings .panel-head .booking-reference-toolbar .booking-reference-primary button {
+  min-block-size:44px;
+  height:auto;
+  font-size:13px;
+}
+#adminApp #bookings .booking-reference-search #bookingSearch {padding-inline-start:28px}
+#adminApp #calendar .booking-calendar-panel .toolbar #calendarSearch {flex:1 1 180px}
+#adminApp #calendar .booking-calendar-panel .toolbar [data-open-public-booking]{order:-1}
+#adminApp :is(#bookings,#calendar) :is(.booking-management-table,.booking-calendar) :is(button,summary,select) {
+  min-block-size:44px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+
+#adminApp #bookings .booking-table-shell {container:booking-management / inline-size;position:relative}
+#adminApp #bookings .booking-management-table {
+  min-width:0;
+  width:100%;
+  table-layout:fixed;
+}
+#adminApp #bookings .booking-management-table :is(th,td) {
+  padding:7px;
+  overflow-wrap:anywhere;
+  vertical-align:top;
+}
+#adminApp #bookings .booking-management-table :is(th,td):nth-child(4) {width:16%}
+#adminApp #bookings .booking-management-table :is(th,td):nth-child(7) {width:8%}
+#adminApp #bookings .booking-management-table :is(th,td):nth-child(8) {width:13%}
+#adminApp #bookings .booking-management-table :is(th,td):nth-child(9) {width:15%}
+#adminApp #bookings .booking-management-table :is(.booking-worker-controls,.payment-controls,.booking-primary-actions,.booking-menu-body) {min-width:0}
+#adminApp #bookings .booking-management-table select {inline-size:100%;min-inline-size:0}
+#adminApp #bookings .booking-management-table .booking-reference-empty td {height:auto;padding:20px 8px}
+#adminApp #bookings .booking-mobile-label {display:none}
+
+@container booking-management (max-width: 860px) {
+  #adminApp #bookings .booking-management-table {display:block}
+  #adminApp #bookings .booking-management-table thead {
+    position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden;
+  }
+  #adminApp #bookings .booking-management-table tbody {display:grid;gap:8px;padding:5px}
+  #adminApp #bookings .booking-management-table tbody tr {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    min-inline-size:0;
+    gap:4px 8px;
+    padding:8px;
+    border:1px solid var(--line);
+    border-radius:10px;
+  }
+  #adminApp #bookings .booking-management-table tbody td {
+    display:block;width:auto;min-width:0;border:0;padding:3px;
+  }
+  #adminApp #bookings .booking-management-table .booking-mobile-label {
+    display:block;color:var(--muted);font-size:11px;line-height:1.35;margin-block-end:3px;
+  }
+  #adminApp #bookings .booking-management-table tbody td:is(:nth-child(4),:nth-child(5),:nth-child(9),[colspan]) {grid-column:1/-1}
+  #adminApp #bookings .booking-management-table .booking-primary-actions {grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr))}
+  #adminApp #bookings .booking-management-table .booking-primary-actions > details {grid-column:1/-1}
+}
+
+#adminApp #calendar #bookingCalendar.booking-calendar-list { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:6px; min-height:0; overflow:visible; padding:0; }
+#adminApp #calendar #bookingCalendar.booking-calendar-list .booking-board-card { width:100%; min-height:0; }
+#adminApp #calendar #bookingCalendar:not(.booking-calendar-list) {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,168px),1fr));
+  min-height:0;
+  align-items:start;
+  gap:8px;
+}
+#adminApp #calendar #bookingCalendar .booking-board-card {
+  min-inline-size:0;
+  padding:8px;
+  box-shadow:none;
+}
+#adminApp #calendar #bookingCalendar :is(button,summary) {min-block-size:44px;height:auto}
+#adminApp #calendar .booking-board-card-main {
+  inline-size:100%;
+  min-inline-size:0;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+#adminApp #calendar .booking-board-card-main > :is(time,b,span,small) {
+  white-space:normal;
+  overflow:visible;
+  text-overflow:clip;
+}
+@media(max-width:600px) {
+  #adminApp #bookings .booking-reference-toolbar input,
+  #adminApp #calendar .booking-calendar-panel .toolbar input {font-size:16px}
+  #adminApp #calendar .booking-calendar-panel .toolbar #calendarSearch {flex-basis:100%}
+}
+
+/* Booking assignment dialog stays outside table layout and uses one scoped operation spinner. */
+#adminApp #bookingAssignmentDialog.booking-assignment-dialog { inline-size:min(560px,calc(100vw - 24px)); max-inline-size:calc(100vw - 24px); max-block-size:calc(100dvh - 24px); padding:0; overflow:visible; }
+#adminApp #bookingAssignmentDialog .booking-assignment-shell { inline-size:100%; max-block-size:calc(100dvh - 24px); overflow:auto; margin:0; }
+#adminApp #bookingAssignmentDialog .booking-assignment-shell > header { align-items:flex-start; }
+#adminApp #bookingAssignmentDialog #bookingAssignmentContext { display:block; margin-block-start:4px; color:var(--muted); font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+#adminApp #bookingAssignmentDialog .booking-assignment-body { padding:14px 18px 18px; }
+#adminApp #bookingAssignmentDialog .booking-assignment-controls { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-inline-size:0; }
+#adminApp #bookingAssignmentDialog .booking-assignment-controls label { display:grid; gap:6px; min-inline-size:0; }
+#adminApp #bookingAssignmentDialog .booking-assignment-controls select { inline-size:100%; min-inline-size:0; }
+#adminApp #bookingAssignmentDialog .booking-assignment-availability { margin:0; padding:8px 10px; border-inline-start:3px solid var(--cyan); border-radius:7px; background:color-mix(in srgb,var(--cyan),var(--panel) 91%); color:var(--text); font-size:12px; line-height:1.55; overflow-wrap:anywhere; }
+#adminApp #bookingAssignmentDialog .booking-assignment-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+#adminApp #bookingAssignmentDialog .booking-assignment-actions > button { flex:1 1 150px; min-inline-size:0; white-space:normal; }
+#adminApp #bookingAssignmentDialog button[aria-busy="true"] { min-inline-size:44px; }
+#adminApp #bookingAssignmentDialog button[aria-busy="true"]::before { margin-inline:2px; }
+#adminApp #bookings .booking-management-table .booking-assignment-open { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-block-size:32px; block-size:auto; max-inline-size:100%; margin-block-start:5px; padding:4px 8px; border:1px solid var(--ui-control-border); border-radius:8px; background:var(--ui-control-bg); color:var(--ui-action); font-size:12px; line-height:1.35; white-space:nowrap; }
+#adminApp #bookings .booking-management-table .booking-assignment-open svg { inline-size:15px; block-size:15px; flex:0 0 15px; }
+html:not([data-theme="dark"]) #adminApp #bookings .booking-reference-primary .booking-reference-compact-actions .icon-button { color:#16445c; background:#f4fafc; border:1px solid #476b80; box-shadow:none; }
+html:not([data-theme="dark"]) #adminApp #bookings .booking-reference-primary .booking-reference-compact-actions .icon-button:hover { color:#0c344b; background:#e4f1f6; }
+html[data-theme="dark"] #adminApp #bookings .booking-reference-primary .booking-reference-compact-actions .icon-button { color:#d5f4fa; background:#142b3b; border:1px solid #8aaebe; box-shadow:none; }
+html[data-theme="dark"] #adminApp #bookings .booking-reference-primary .booking-reference-compact-actions .icon-button:hover { color:#fff; background:#1d4055; }
+@media(max-width:600px) {
+  #adminApp #bookingAssignmentDialog.booking-assignment-dialog { inline-size:calc(100vw - 16px); max-inline-size:calc(100vw - 16px); max-block-size:calc(100dvh - 16px); }
+  #adminApp #bookingAssignmentDialog .booking-assignment-shell { max-block-size:calc(100dvh - 16px); }
+  #adminApp #bookingAssignmentDialog .booking-assignment-body { padding:12px; }
+  #adminApp #bookingAssignmentDialog .booking-assignment-actions > button { flex-basis:100%; }
+}

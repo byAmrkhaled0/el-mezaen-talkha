@@ -9,9 +9,9 @@ const css = fs.readFileSync(new URL('../src/admin.css', import.meta.url), 'utf8'
 const shell = source.slice(source.indexOf('function renderRoleShell()'), source.indexOf('const adminMobileViewport'));
 function render(role) {
   const nodes = new Map();
-  const element = () => ({ dataset:{}, hidden: false, innerHTML: '', children: [], append() {}, replaceChildren(...items) { this.children = items; }, cloneNode() { return element(); }, querySelector() { return element(); } });
+  const element = () => ({ dataset:{}, hidden: false, innerHTML: '', children: [], append() {}, prepend() {}, before() {}, replaceChildren(...items) { this.children = items; }, cloneNode() { return element(); }, querySelector() { return element(); } });
   const $ = key => { if (!nodes.has(key)) nodes.set(key, element()); return nodes.get(key); };
-  vm.runInNewContext(shell + ';renderRoleShell();', { $, extraWorkspaceEntries, mountOwnerExtraNavigation:()=>{}, decorateCashierMenu:()=>{}, document:{documentElement:{dataset:{}},createElement:()=>({...element(),append(...items){this.children.push(...items);}})}, canOpenSection:()=>true, state: { role, permissions: new Set(['dashboard']) }, cashierHeaderHomes: { menu: element(), bell: element(), branch: element() } });
+  vm.runInNewContext(shell + ';renderRoleShell();', { $, mountUnifiedWorkspaceNavigation:()=>{}, syncUnifiedWorkspaceNavigation:()=>{}, decorateCashierMenu:()=>{}, document:{documentElement:{dataset:{}},createElement:()=>({...element(),append(...items){this.children.push(...items);}})}, canOpenSection:()=>true, sectionTitles:{}, themeHome:element(), headerSearch:element(), headerBranchScope:element(), state: { role, branchIds:['talkha'], permissions: new Set(['dashboard']) }, cashierHeaderHomes: { menu: element(), bell: element(), branch: element() } });
   return nodes;
 }
 test('actual role-shell function builds five cashier operational destinations and preserves shift More route', () => {

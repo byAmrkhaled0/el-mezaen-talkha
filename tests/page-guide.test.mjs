@@ -17,7 +17,7 @@ function fixture({hidden=false,blockedStorage=false}={}){
  proto.scrollIntoView=function(){};proto.matches=function(selector){return !!this.closest(selector)&&this.closest(selector)===this;};
  proto.removeEventListener=function(type,listener){this.listeners[type]=(this.listeners[type]||[]).filter(l=>l!==listener);};
  proto.after=function(...nodes){let at=this;for(const node of nodes){const parent=at.parentElement;if(!parent)continue;const i=parent.childNodes.indexOf(at);node.remove();parent.childNodes.splice(i+1,0,node);node.parentElement=parent;at=node;}};
- Object.defineProperty(proto,'style',{get(){return this._style||={};},configurable:true});
+ Object.defineProperty(proto,'style',{get(){return this._style||={};},set(value){this._style=value;},configurable:true});
  Object.defineProperty(proto,'offsetHeight',{get(){return 240;},configurable:true});
  document.documentElement=document.querySelector('html');document.body=document.querySelector('body');document.documentElement.lang='ar';document.hidden=false;
  const win={getComputedStyle:()=>({display:'block',visibility:'visible'}),addEventListener:(t,f)=>{if(!events.has(t))events.set(t,new Set());events.get(t).add(f);},removeEventListener:(t,f)=>events.get(t)?.delete(f)};
@@ -37,6 +37,20 @@ test('first use waits for an authenticated visible workspace; navigation stays r
   f.$('.mz-guide-skip').dispatchEvent({type:'click'});assert.equal(d.open,false);assert.equal(f.storage.get(guideStorageKey({uid:'one',role:'cashier'})),'done');
   ui.refresh();f.tick();assert.equal(d.open,false);assert.equal(ui.start(),true);
   ui.refresh({uid:'two'});assert.equal(d.open,false);f.tick();assert.equal(d.open,true);assert.equal(f.mutations,0);
+ }finally{ui?.dispose();f.restore();}
+});
+test('launcher-free onboarding records its first display before dismissal or reload',()=>{
+ const f=fixture();
+ const options={role:'cashier',uid:'one',section:'pos',showLauncher:false};
+ let ui;
+ try{
+  ui=mountPageGuide(options);f.tick();
+  assert.equal(f.$('.mz-guide-launch'),null);
+  assert.equal(f.$('.mz-guide-dialog').open,true);
+  assert.equal(f.storage.get(guideStorageKey(options)),'done');
+  ui.dispose();
+  ui=mountPageGuide(options);f.tick();
+  assert.equal(f.$('.mz-guide-dialog').open,false);
  }finally{ui?.dispose();f.restore();}
 });
 test('blocked storage, Escape and focus return work without causing another automatic popup in the same session',()=>{

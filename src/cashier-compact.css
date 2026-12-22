@@ -244,11 +244,11 @@ html[data-admin-layout=cashier] #cashierSidebarItems>.admin-workspace-group butt
 #adminApp #bookings :is(.booking-worker-controls button,.booking-menu-body button,.booking-primary-actions>button,.payment-controls button){min-height:34px;height:auto;min-width:0;max-width:100%;padding:6px 9px;font-size:11px;line-height:1.5;white-space:nowrap;word-break:normal;border-radius:8px;box-shadow:none}
 #adminApp #bookings .booking-menu-body{min-width:0;width:100%;box-sizing:border-box;gap:6px;padding:8px;grid-template-columns:minmax(0,1fr)}
 #adminApp #bookings .booking-menu-body>button[data-notify-worker]{width:100%;overflow:hidden;text-overflow:ellipsis}
-#adminApp #bookings .payment-controls{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:0}
-#adminApp #bookings .payment-controls :is(b,select,button){white-space:nowrap;width:100%;min-width:0}
+#adminApp #bookings .payment-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;min-width:0}
+#adminApp #bookings .payment-controls :is(b,select,button){white-space:nowrap;width:auto;min-width:0}#adminApp #bookings .payment-controls select{grid-column:1/-1;width:100%}
 #adminApp #bookings .payment-controls select{min-height:34px;padding:5px 7px;font-size:11px;border-radius:8px}
-#adminApp #bookings .payment-controls .row-actions{display:flex;flex-direction:column;align-items:stretch;gap:6px}
-#adminApp #bookings .booking-primary-actions{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+#adminApp #bookings .payment-controls .row-actions{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+#adminApp #bookings .booking-primary-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:5px}#adminApp #bookings .booking-primary-actions .booking-row-menu{grid-column:1/-1;margin-top:0}
 #adminApp #bookings .booking-row-menu summary{min-height:32px;height:auto;font-size:11px;padding:6px 8px;box-sizing:border-box}
 @media(min-width:721px){#adminApp #bookings #bookingMobileFilters,#adminApp #bookings #bookingMobileFilters>.booking-mobile-filter-body{display:contents}#adminApp #bookings #bookingMobileFilters>summary{display:none}}
 @media(max-width:1100px){#adminApp #calendar .booking-calendar{grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}#adminApp #calendar .booking-board-items{max-height:480px}}

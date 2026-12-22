@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "node scripts/clean-dist.mjs && node scripts/generate-seo.mjs && vite build",
+    "build": "node scripts/clean-dist.mjs && node scripts/generate-seo.mjs && vite build && node scripts/finalize-font-preloads.mjs",
+    "build:manifest": "node scripts/clean-dist.mjs && node scripts/generate-seo.mjs && vite build --manifest && node scripts/finalize-font-preloads.mjs",
     "verify:build": "node scripts/verify-build.mjs && node scripts/verify-client-secrets.mjs",
     "audit:links": "node scripts/link-audit.mjs",
     "smoke": "node scripts/smoke-test.mjs",

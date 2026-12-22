@@ -38,10 +38,25 @@ test('manager has isolated personal record and appears in existing attendance da
   await call('recordOwnStaffAttendance','manager',data);
   actors.manager.token.permissions=['attendance'];
   await auth.setCustomUserClaims(actors.manager.uid,{role:'manager',branchIds:['talkha'],permissions:['attendance']});
+  await db.doc(`users/${actors.manager.uid}`).update({permissions:['attendance']});
   const result=await call('getAttendanceDashboard','manager',{branchId:'talkha'});
   assert.ok(result.rows.some(x=>x.accountRole==='manager'&&x.status==='PRESENT'));
   assert.ok(result.rows.some(x=>x.accountRole==='cashier'&&x.status==='CHECKED_OUT'));
   assert.equal(result.presentCount,1);
+});
+test('bookings may omit worker tasks while default attendance consumers retain them',async()=>{
+  const taskId='attendance-include-task-'+Date.now();
+  const taskRef=db.doc('workerTasks/'+taskId);
+  await taskRef.set({branchId:'talkha',status:'OPEN',createdAt:new Date().toISOString()});
+  try{
+    const standard=await call('getAttendanceDashboard','manager',{branchId:'talkha'});
+    const bookings=await call('getAttendanceDashboard','manager',{branchId:'talkha',includeTasks:false});
+    assert.ok(standard.tasks.some(task=>task.id===taskId),'omitted includeTasks keeps the existing task result');
+    assert.deepEqual(bookings.tasks,[]);
+    assert.deepEqual(bookings.rows,standard.rows);
+    assert.equal(bookings.presentCount,standard.presentCount);
+    await assert.rejects(call('getAttendanceDashboard','manager',{branchId:'talkha',includeTasks:'false'}),error=>error.code==='invalid-argument');
+  }finally{await taskRef.delete();}
 });
 test('GPS/branch tampering and disabled account fail without changing attendance',async()=>{
   await assert.rejects(call('recordOwnStaffAttendance','manager',{...data,branchId:'mashaya'}));

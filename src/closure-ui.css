@@ -65,7 +65,17 @@
 .admin-app .receipt-drawer-summary>div{min-width:0;overflow-wrap:anywhere}
 .admin-app .receipt-drawer-summary>div:last-child b{font-size:24px}
 #adminAlertsDialog,#adminAlertsDialog .customer-drawer-shell,#adminAlertsDialog .customer-drawer-body{background:var(--panel);color:var(--text)}
-#adminAlertsDialog .admin-alert-item.booking-notice{background:var(--bg2);color:var(--text);border-color:var(--line)}
+#adminAlertsDialog .admin-alerts-list{display:grid;gap:14px}
+#adminAlertsDialog .admin-alert-group{display:grid;gap:6px}
+#adminAlertsDialog .admin-alert-group h3{font-size:13px;margin:0 0 3px;color:var(--muted)}
+#adminAlertsDialog .admin-alert-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-block:8px}
+#adminAlertsDialog #adminAlertsLoadState{margin:0;color:var(--muted);font-size:12px}
+#adminAlertsDialog .admin-alert-item{display:grid;grid-template-columns:28px minmax(0,1fr);gap:3px 9px;align-items:start;inline-size:100%;min-block-size:64px;padding:10px 12px;border:1px solid var(--line);border-radius:13px;text-align:start;color:var(--text);background:var(--panel);text-decoration:none}
+#adminAlertsDialog .admin-alert-item>:not(.admin-alert-icon){grid-column:2;overflow-wrap:anywhere}
+#adminAlertsDialog .admin-alert-item .admin-alert-icon{grid-row:span 3;display:grid;place-items:center;inline-size:26px;block-size:26px;border-radius:8px;background:var(--control-hover);color:var(--control-focus);font-weight:800}
+#adminAlertsDialog .admin-alert-item[data-tone=warning] .admin-alert-icon{background:#f9e8c1;color:#624309}
+#adminAlertsDialog .admin-alert-item[data-tone=danger] .admin-alert-icon{background:#fbe0e5;color:#921e3a}
+#adminAlertsDialog .admin-alert-item[data-tone=success] .admin-alert-icon{background:#daf0e6;color:#12634b}
 #adminAlertsDialog .admin-alert-item :is(span,small){color:var(--muted)}
 #adminAlertsDialog .push-health{background:var(--bg2);color:var(--text);border-color:var(--line)}
 #adminAlertsDialog :is(button,.small-button){min-height:44px}
@@ -107,7 +117,6 @@ body:has(.firebase-emulator-warning) :is(.worker-nav,.cashier-mobile-nav,.owner-
 .admin-app .cashier-header{gap:10px}
 .admin-app .cashier-header-tools{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .admin-app .cashier-header-title{min-width:0;flex:1}
-.admin-app #cashierThemeToggle{width:44px;min-width:44px;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text)}
 .monthly-target-controls label:has([type=month]){flex:1 1 165px;min-width:150px;max-width:220px}
 .monthly-target-controls input[type=month]{width:100%;font-size:13px}
 @media(max-width:1100px){
@@ -124,4 +133,17 @@ body:has(.firebase-emulator-warning) :is(.worker-nav,.cashier-mobile-nav,.owner-
  .admin-app .cashier-header-tools{gap:5px}
  .admin-app #cashierHeaderBranchSlot{font-size:11px;max-width:60px;overflow-wrap:anywhere}
  .admin-app #cashierAccountButton{padding:6px;font-size:12px;min-width:44px;min-height:44px}
+}
+
+#adminApp .workspace-request[data-request-state="pending"] {
+  border-inline-start: 3px solid var(--control-primary);
+}
+
+#adminApp .workspace-request[data-request-state="closed"] {
+  color: var(--muted);
+}
+
+#adminApp .workspace-request[data-request-state] h3 {
+  margin: 0;
+  font-size: 14px;
 }

@@ -23,16 +23,16 @@ test('package display requires a fully eligible active branch; checkout never bo
 function openingHarness(){
  let release,pickerOpens=0;const state={catalog:{},cart:[],branchId:'talkha',lang:'ar'};
  const dialog={open:false,setAttribute(){},removeAttribute(){},close(){this.open=false;}},branchDialog={open:false};const button={disabled:false,setAttribute(){},removeAttribute(){}};
- const context=vm.createContext({state,catalogReady:true,bookingOpening:false,firebaseConfigured:true,currentBranch:()=>({id:'talkha'}),$:id=>id==='#bookingDialog'?dialog:branchDialog,trackEvent(){},refreshCatalog:()=>new Promise(resolve=>release=resolve),prefillCustomer:async()=>{},openBranchDialog:()=>{pickerOpens++;branchDialog.open=true;},showToast(){},t:x=>x,console});
+ const context=vm.createContext({state,catalogReady:true,bookingOpening:false,firebaseConfigured:true,currentBranch:()=>({id:'talkha'}),$:id=>id==='#bookingDialog'?dialog:branchDialog,trackEvent(){},refreshCatalog:()=>new Promise(resolve=>release=resolve),prefillCustomer:async()=>{},showBookingDialog:()=>{pickerOpens++;dialog.open=true;},showToast(){},t:x=>x,console});
  vm.runInContext(source.slice(source.indexOf('async function openBooking('),source.indexOf('function openBranchDialog(')),context);
  return {context,dialog,branchDialog,button,release:()=>release(true),pickerOpens:()=>pickerOpens};
 }
-test('booking opens branch choice immediately even with a saved branch; duplicate clicks share opening lock',async()=>{
- const h=openingHarness();const first=h.context.openBooking(h.button);assert.equal(h.pickerOpens(),1);assert(h.button.disabled);
+test('booking opens selections immediately and retains the saved branch; duplicate clicks share opening lock',async()=>{
+ const h=openingHarness();const first=h.context.openBooking(h.button);assert.equal(h.pickerOpens(),1);assert(h.dialog.open);assert(!h.branchDialog.open);assert.equal(h.context.state.branchId,"talkha");assert(h.button.disabled);
  await h.context.openBooking(h.button);assert.equal(h.pickerOpens(),1);h.release();await first;assert(!h.button.disabled);
 });
-test('closing branch choice while refresh is pending does not reopen it unexpectedly',async()=>{
- const h=openingHarness();const pending=h.context.openBooking(h.button);h.branchDialog.open=false;h.release();await pending;assert.equal(h.pickerOpens(),1);assert(!h.branchDialog.open);
+test('closing booking while refresh is pending does not reopen it unexpectedly',async()=>{
+ const h=openingHarness();const pending=h.context.openBooking(h.button);h.dialog.close();h.release();await pending;assert.equal(h.pickerOpens(),1);assert(!h.dialog.open);
 });
 test('catalog, results and branch information pages never save a checkout branch during browsing',()=>{
  assert.doesNotMatch(read('src/catalog-page.js'),/localStorage\.setItem\("mz-branch"|catalogBranchDialog|openBranchDialog/);
@@ -44,9 +44,10 @@ test('catalog, results and branch information pages never save a checkout branch
 test('actual branch selection updates checkout only, retains same-branch worker and cancellation preserves the cart',()=>{
  const state={catalog:{branches,services},cart:[{id:'t'}],branchId:'talkha',staffId:'worker-t',lang:'ar'};
  let accept=false,opened=0;const calls=[];const fields=new Map();
- const context=vm.createContext({state,bookingSubmitting:false,availabilityRequestId:0,reconcileBranchCart,confirm:()=>accept,branchName:branch=>branch.id,$:id=>{if(!fields.has(id))fields.set(id,{});return fields.get(id);},localStorage:{setItem(){}},trackEvent(){},saveCart(){},closeBranchDialog(){},renderSettings:()=>calls.push('settings'),renderCart:()=>calls.push('cart'),updateSummary:()=>calls.push('summary'),showBookingDialog:()=>opened++,showToast(){}});
+ const context=vm.createContext({state,bookingSubmitting:false,availabilityRequestId:0,availabilityLoading:true,itemIndex:()=>new Map(services.map(item=>[item.id,item])),localized:item=>item.id,renderReviews(){},renderBookingAvailability(){},reconcileBranchCart,confirm:()=>accept,branchName:branch=>branch.id,$:id=>{if(!fields.has(id))fields.set(id,{});return fields.get(id);},localStorage:{setItem(){}},trackEvent(){},saveCart(){},closeBranchDialog(){},renderSettings:()=>calls.push('settings'),renderCart:()=>calls.push('cart'),updateSummary:()=>calls.push('summary'),showBookingDialog:()=>opened++,showToast(){}});
  vm.runInContext(source.slice(source.indexOf('function selectBranch('),source.indexOf('function closeBooking(')),context);
  assert(context.selectBranch('talkha',true));assert.equal(state.staffId,'worker-t');assert.equal(opened,1);assert.deepEqual(calls,['settings','cart','summary']);
  assert.equal(context.selectBranch('mashaya',true),false);assert.equal(state.branchId,'talkha');assert.equal(state.cart.length,1);
- accept=true;assert(context.selectBranch('mashaya',true));assert.equal(state.branchId,'mashaya');assert.equal(state.staffId,'any');assert.equal(state.cart.length,0);
+ state.branchId='mashaya'; assert.equal(context.selectBranch('mashaya',true),false); assert.equal(state.cart.length,1); state.branchId='talkha';
+ accept=true;assert(context.selectBranch('mashaya',true));assert.equal(state.branchId,'mashaya');assert.equal(state.staffId,'any');assert.equal(state.cart.length,0);assert.equal(context.availabilityRequestId,2);assert.equal(context.availabilityLoading,false);
 });

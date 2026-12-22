@@ -16,6 +16,7 @@ import {
 import {
   deleteObject,
   getBytes,
+  listAll,
   ref,
   uploadBytes,
 } from "firebase/storage";
@@ -38,6 +39,7 @@ before(async () => {
 
   await rules.withSecurityRulesDisabled(async (context) => {
     for(const uid of ['admin-1','offer-admin','content-admin'])await setDoc(doc(context.firestore(),'users/'+uid),{role:'admin',active:true});
+    for(const [uid,pending] of [['temporary-media',false],['pending-media',true]])await setDoc(doc(context.firestore(),`users/${uid}`),{role:'media',permissions:['offers'],branchIds:['talkha'],active:true,mustChangePassword:!pending,passwordChangePending:pending,...(!pending?{temporaryPasswordEnforcementVersion:1}:{})});
     for(const [uid,role,permission,branch] of [['manager-1','manager','gallery','talkha'],['manager-results','manager','results','talkha'],['manager-hair','manager','hairMedia','mashaya'],['cashier-gallery','cashier','gallery','talkha'],['cashier-offers','cashier','offers','mashaya'],['cashier-no-offers','cashier','pos','mashaya'],['gallery-no-offers','manager','gallery','mashaya'],['content-cashier','cashier','gallery','talkha'],['content-manager','manager','hairMedia','mashaya'],['ordinary-cashier','cashier','pos','talkha']])await setDoc(doc(context.firestore(),'users/'+uid),{role,permissions:[permission],branchIds:[branch],active:true});
     await setDoc(doc(context.firestore(), "users/customer-1"), {
       name: "عميل الاختبار",
@@ -132,6 +134,12 @@ test("Storage public media is readable but private files are denied", async () =
   await assertFails(getBytes(ref(storage, "private/secret.webp")));
 });
 
+test("Storage allows anonymous public object get but denies public listing", async () => {
+  const storage = rules.unauthenticatedContext().storage();
+  await assertSucceeds(getBytes(ref(storage, "public/existing.webp")));
+  await assertFails(listAll(ref(storage, "public")));
+});
+
 test("Storage denies anonymous and cashier uploads", async () => {
   const anonymous = rules.unauthenticatedContext().storage();
   const cashier = auth("cashier-1", { role: "cashier" }).storage();
@@ -219,6 +227,18 @@ test("Storage allows authorized delete and denies cashier delete", async () => {
 test("Storage denies temporary-password worker photo upload",async()=>{
  const worker=auth('worker-uid',{role:'worker',staffId:'worker-1',branchIds:['talkha'],mustChangePassword:true}).storage();
  await assertFails(uploadBytes(ref(worker,'public/staff/worker-1/gated.webp'),image(),{contentType:'image/webp'}));
+});
+
+test("Storage denies temporary-password and password-finalization-pending media writes",async()=>{
+ for(const [uid,claims] of [
+  ['temporary-media',{role:'media',permissions:['offers'],branchIds:['talkha'],mustChangePassword:true}],
+  ['pending-media',{role:'media',permissions:['offers'],branchIds:['talkha'],mustChangePassword:false,passwordChangePending:true}],
+ ]){
+  const storage=auth(uid,claims).storage();
+  await assertFails(uploadBytes(ref(storage,`public/offers/talkha/${uid}.webp`),image(),{contentType:'image/webp'}));
+  const firestore=auth(uid,claims).firestore();
+  await assertFails(updateDoc(doc(firestore,`users/${uid}`),{mustChangePassword:false,passwordChangePending:false}));
+ }
 });
 
 test('Storage rejects disabled accounts, removed grants and stale admin roles immediately',async()=>{

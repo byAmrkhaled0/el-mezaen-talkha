@@ -1,8 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { ROLE_CAPABILITY_CEILINGS, ROLE_DEFAULT_PERMISSIONS, effectivePermissions } from "../src/authorization.js";
 import { CAMPAIGN_STATES, campaignBranchAllowed, campaignComponents, campaignTemplate, eligibleRecipient, offerAtBranch, shouldApplyDeliveryStatus, verifyMetaSignature } from "../src/marketing.js";
+
+test("campaign task queue resource uses the deployed task function region at every enqueue site", () => {
+  const source = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+  assert.match(source, /const region = "europe-west1";/);
+  assert.match(source, /const processCampaignBatchResource = `locations\/\$\{region\}\/functions\/processCampaignBatch`;/);
+  assert.equal((source.match(/taskQueue\(processCampaignBatchResource\)/g) || []).length, 5);
+  assert.doesNotMatch(source, /taskQueue\("processCampaignBatch"\)/);
+});
+
+test("successful campaign completion clears stale preflight errors but partial failures retain their state", () => {
+  const source = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+  assert.equal((source.match(/!hasFailures \? \{ lastError: FieldValue\.delete\(\) \} : \{\}/g) || []).length, 3);
+  assert.match(source, /finished && !hasFailures \? \{ lastError: FieldValue\.delete\(\) \} : \{\}/);
+  assert.match(source, /state: finished \? \(hasFailures \? "PARTIAL" : "COMPLETED"\)/);
+  assert.match(source, /\.\.\.\(finished && !hasFailures \? \{ lastError: FieldValue\.delete\(\) \} : \{\}\)/);
+});
 
 test("campaigns and offers are explicit optional grants with a role ceiling", () => {
   assert.equal(ROLE_DEFAULT_PERMISSIONS.manager.includes("campaigns"), false);

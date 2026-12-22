@@ -1,11 +1,15 @@
 import {createNewBookingTracker,createBookingSignalPump,mountBookingLiveUi} from './booking-live.js';
 import {deviceNotificationControls} from './device-notifications.js';
+import {routePosOrder} from './pos-order-routing.js';
 import {showAdminTestNotification} from './admin-api.js';
 import {watchBookingInbox,invalidateBookingReads} from './admin-api.js';
 import './booking-live.css';
 import {mountPageGuide} from './page-guide.js';
 import './page-guide.css';
-const pageGuide=mountPageGuide({role:'admin',anchor:document.querySelector('.header-actions')});
+const pageGuide=mountPageGuide({
+  role:'admin',
+  showLauncher:false,
+});
 import {collectRecordPages} from './record-history-client.js';
 import {getAdminHistory} from './admin-api.js';
 import {mountAdminClarity} from './admin-clarity.js';
@@ -13,17 +17,15 @@ import {mountCompactRecordList} from './compact-record-list.js';
 const revenuePreview=mountCompactRecordList({target:document.querySelector('#revenueTable'),anchor:document.querySelector('#revenueTable')?.closest('.table-scroll')});
 const ownerSalesPreview=mountCompactRecordList({target:document.querySelector('#ownerSalesCards'),anchor:document.querySelector('#ownerSalesCards'),more:document.querySelector('#ownerSalesMore')});
 import {getWorkerServiceSessions} from './admin-api.js';
-import {openManualAttendance} from './manual-attendance.js';
 import {renderReportDetails,renderReportDays,renderShiftReconciliation} from './report-details.js';
 import './report-details.css';
 import {BOOKING_BARCODE_OPTIONS,startBookingDecoder,resolveScannedBooking} from './booking-barcode.js';
 import {previewPosOrder} from './admin-api.js';
-import {mountBranchBooking} from './branch-booking.js';
+let branchBookingModule, branchBookingOpening = false;
 let branchBookingView;
 import {getWorkerAvailability} from './admin-api.js';
 import {readPosCustomerIntake,clearPosCustomerIntake} from './pos-customer-intake.js';
 import {renderStoredPosReview} from './stored-pos-review.js';
-import {mountOrderAdditions,renderSavedOrderActions} from './order-additions-ui.js';
 import {getOrderAdditions,submitOrderAddition,decideOrderAddition} from './admin-api.js';
 import {mountAdditionInbox,additionRoute} from './addition-inbox.js';
 let orderAdditionView=null,additionNotices=[];
@@ -34,16 +36,67 @@ import {boundedCollectionWindow} from './cursor-pager.js';
 import {collectionPageNavigation} from './collection-page-navigation.js';
 let collectionPaging=null;
 import {mountTransactionPages} from './cashier-transaction-pages.js';
+import {transactionCreatedDate,transactionCreatedTime} from '../functions/src/transaction-created-date.js';
 import {getBookingPage} from './admin-api.js';
+import {recordLocalPerformance} from './local-performance.js';
 let serverTransactions=null;
-import {mountWorkerTaskDrawer} from './task-service-ui.js';
-let workerTaskDrawer;
+let workerTaskDrawer,workerTaskModulePromise,cashierAdvanceCenter,cashierAdvanceModulePromise;
+let operationsControlsModulePromise,branchWorkerAccountsModulePromise;
+let workerAvailabilityMountedUser,branchWorkerAccountsMountedUser;
+async function ensureTeamAvailabilityComponents(){
+  const user=state.user,role=state.role;
+  if(!user||state.section!=='teamAvailability'||!canOpenSection('teamAvailability'))return false;
+  const modules=await Promise.all([
+    operationsControlsModulePromise ||= import('./operations-controls.js').catch(error=>{operationsControlsModulePromise=null;throw error;}),
+    branchWorkerAccountsModulePromise ||= import('./branch-worker-accounts.js').catch(error=>{branchWorkerAccountsModulePromise=null;throw error;})
+  ]);
+  if(user!==state.user||role!==state.role||state.section!=='teamAvailability'||!canOpenSection('teamAvailability'))return false;
+  const [operations,accounts]=modules;
+  if(workerAvailabilityMountedUser!==user){
+    operations.mountWorkerAvailability({anchor:$('#teamAvailability'),role,branchIds:state.branchIds,canManage:role==='admin'||state.permissions.has('teamOperations'),getCatalog:branchId=>posCatalogItems(branchId)});
+    workerAvailabilityMountedUser=user;
+  }
+  if(branchWorkerAccountsMountedUser!==user){
+    accounts.mountBranchWorkerAccounts({anchor:$('#teamAvailability'),role,branchIds:state.branchIds});
+    branchWorkerAccountsMountedUser=user;
+  }
+  return true;
+}
+async function loadCashHandoverForActiveWorkspace(){
+  const user=state.user,role=state.role,branchId=cashBranch();
+  if(state.section!=='cash'||!user||!['admin','cashier'].includes(role))return false;
+  operationsControlsModulePromise ||= import('./operations-controls.js').catch(error=>{operationsControlsModulePromise=null;throw error;});
+  const module=await operationsControlsModulePromise;
+  if(user!==state.user||role!==state.role||branchId!==cashBranch()||state.section!=='cash')return false;
+  return module.syncCashHandover({branchId,role,uid:user.uid,onChanged:()=>loadCashOperations()});
+}
+async function ensureWorkerTaskDrawer(){
+  if(workerTaskDrawer)return workerTaskDrawer;
+  const user=state.user;
+  if(!user||!canOpenSection('tasks'))return null;
+  workerTaskModulePromise ||= import('./task-service-ui.js').catch(error=>{workerTaskModulePromise=null;throw error;});
+  const module=await workerTaskModulePromise;
+  if(workerTaskDrawer)return workerTaskDrawer;
+  if(user!==state.user||state.section!=='tasks')return null;
+  workerTaskDrawer=module.mountWorkerTaskDrawer({getCatalog:()=>posCatalogItems($('#taskBranch').value),prepareDraft:async draft=>{if(state.branchIds.includes(draft.branchId))$('#taskBranch').value=draft.branchId;await loadAttendance();if([...$('#taskStaff').options].some(option=>option.value===draft.staffId))$('#taskStaff').value=draft.staffId;}});
+  return workerTaskDrawer;
+}
+async function ensureCashierAdvanceCenter(){
+  if(cashierAdvanceCenter)return cashierAdvanceCenter;
+  const user=state.user;
+  if(!user||!['manager','cashier'].includes(state.role))return null;
+  cashierAdvanceModulePromise ||= import('./advance-center.js').catch(error=>{cashierAdvanceModulePromise=null;throw error;});
+  const module=await cashierAdvanceModulePromise;
+  if(cashierAdvanceCenter)return cashierAdvanceCenter;
+  if(user!==state.user||!['manager','cashier'].includes(state.role))return null;
+  cashierAdvanceCenter=module.createCashierAdvanceCenter(()=>({role:state.role,uid:state.user?.uid,branchId:cashBranch(),shift:state.cash.shift}),{getReadyWorkerAdvances,disburseWorkerAdvance},()=>loadCashOperations(true));
+  return cashierAdvanceCenter;
+}
 import {isOfflineMode,createConnectionMonitor,networkReachable} from './offline-connectivity.js';
 import {offlineDesk,probeOfflineBackend} from './admin-api.js';
 import {mountOfflineDesk} from './offline-admin-ui.js';
 import {decorateReceiptActions,mountCashierReference,decorateCashierMenu} from './cashier-reference-ui.js';
 import {recentCashierCustomers} from './cashier-reference-model.js';
-import {extraWorkspaceEntries,syncExtraWorkspaceTabs,mountOwnerExtraNavigation} from './extra-workspaces.js';
 let cashierReferenceUI;
 let offlineDeskView;
 let offlineConnectionMonitor,offlinePreparationBusy=false;
@@ -52,18 +105,27 @@ window.addEventListener('offline',()=>void offlineConnectionMonitor?.check());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void offlineConnectionMonitor?.check();});
 navigator.serviceWorker?.addEventListener('controllerchange',()=>void automaticallyPrepareOffline());
 import {createSidebarController} from './admin-sidebar-controller.js';
-import {mountBranchWorkerAccounts} from './branch-worker-accounts.js';
-import {mountSelfAttendance,mountAttendanceManagement} from './staff-self-attendance.js';
 let personalAttendanceView,attendanceManagementView;
+let attendanceModulePromise,attendanceComponentsUser;
+async function ensureAttendanceComponents(){
+  const user=state.user,role=state.role;
+  if(!user)return false;
+  if(attendanceComponentsUser===user)return true;
+  attendanceModulePromise ||= import('./staff-self-attendance.js').catch(error=>{attendanceModulePromise=null;throw error;});
+  const module=await attendanceModulePromise;
+  if(user!==state.user||role!==state.role)return false;
+  personalAttendanceView=module.mountSelfAttendance({role,uid:user.uid,currentUid:()=>state.user?.uid,anchor:$('#myAttendance')});
+  attendanceManagementView=role==='admin'?module.mountAttendanceManagement($('#attendanceManagement')):null;
+  attendanceComponentsUser=user;
+  return true;
+}
 import {createBranchWorkspace} from './branch-workspace.js';
 import './internal-polish.js';
-import {mountWorkerAvailability,syncCashHandover} from './operations-controls.js';
 import {getTargetAchievementNotifications,markTargetAchievementNotificationsRead} from './admin-api.js';
 import {mountAdminAdvisor} from './admin-advisor.js';
 import {mountDashboardScope} from './dashboard-scope.js';
 import {mountMonthlyTargetPanel} from './monthly-target-panel.js';
 import './cms-media.css';
-import {createCashierAdvanceCenter} from './advance-center.js';
 import {getReadyWorkerAdvances,disburseWorkerAdvance,getWorkerAdvanceBalance} from './admin-api.js';
 import {createAdminRequestCenter} from './request-center.js';
 import './worker-requests.css';
@@ -73,7 +135,9 @@ import { staffBranchHealth } from './staff-data-health.js';
 import { isLocalEnvironment, localAppCheckSetup } from './local-environment.js';
 import { staffRouteGuard } from "./staff-routing.js";
 import { getAccessAccountCenter, createWorkerInvitation, manageAccessAccount, markWorkerNotificationRead, watchWorkerPush } from './admin-api.js';
+import { retryStaffActivation } from './admin-api.js';
 import "./admin.css";
+import './targeted-closure.css';
 import './mobile-management.css';
 import './admin-appearance.css';
 import './admin-workspace.css';
@@ -83,13 +147,24 @@ import './admin-theme-consistency.css';
 import './admin-visual-layout.css';
 import './admin-calm.css';
 import './cashier-compact.css';
-import './order-additions.css';
 import './admin-mobile-layout.css';
-import {syncAdminWorkspace} from './admin-workspace.js';
+import './admin-premium-dashboard.css';
+import './admin-original-pilot.css';
+import './admin-inventory-reference.css';
+import './booking-management.css';
+import './booking-workspace.css';
+import './admin-interior-redesign.css';
+import {mountBookingWorkspace} from './booking-workspace.js';
+import {formatBookingDate,formatBookingTime,formatBookingCreatedAt} from './booking-management-display.js';
+import {bookingActionIcon} from './booking-action-icons.js';
+import {renderWorkerNotificationIndicators} from './worker-notification-status.js';
+import {UNIFIED_WORKSPACES, mountUnifiedWorkspaceNavigation, syncUnifiedWorkspaceNavigation, syncUnifiedWorkspaceTabs} from './admin-workspace.js';
 import {siteMediaSlots} from './site-media.js';
 import {mountSiteMediaEditor,refreshSiteMediaEditor,pendingSiteMediaFile,setSiteMediaSaveState,stageSiteMediaUpload,completeSiteMediaSave} from './site-media-editor.js';
-import { addCashMovement, adjustCustomerWallet, changeBooking, checkWhatsappMarketingRecipient, changeOwnPassword, changeUserRole, closeBusinessDay, closeCashShift, createPosOrder, createUserAccount, createVideoPoster, createWhatsappCampaign, createWorkerTask, currentAccess, deleteEntity, enablePush, ensureAdminAppCheckReady, findCustomerByPhone, getAttendanceDashboard, getAuditEvents, getBookingCalendar, getBusinessDashboard, getBusinessReport, getCashierSnapshot, getCashOperations, getCollection, getCustomer360, getDashboard, getOwnerMobileHistory, getPosOffers, getServiceTargetsDashboard, getWorkerWorkspace, getWhatsappCampaignOptions, getWhatsappCampaignRecipients, getWhatsappCampaignStats, logout, notifyWorker, openCashShift, previewPosCoupon, previewWhatsappCampaign, rebuildBusinessReport, recordExpense, recordPayrollPayment, recordWorkerAttendance, rescheduleBooking, rotateCustomerQr, saveEntity, scanCustomerCode, secureDeleteRecord, setBranchMonthlyTarget, updateExpense, updateWorkerProfilePhoto, updateWorkerTask, upsertServiceTarget, updateWhatsappCampaignState, updateWhatsappConsent, uploadImage, uploadPngFavicon, uploadVideo, validateVideoFile, verifyAdminPassword, watchAuth } from "./admin-api.js";
+import { addCashMovement, adjustCustomerWallet, changeBooking, checkWhatsappMarketingRecipient, changeOwnPassword, changeUserRole, closeBusinessDay, closeCashShift, createPosOrder, createPosOrderAudited, createUserAccount, createVideoPoster, createWhatsappCampaign, createWorkerTask, currentAccess, deleteEntity, enablePush, ensureAdminAppCheckReady, findCustomerByPhone, getAttendanceDashboard, getAuditEvents, getBookingCalendar, getBusinessDashboard, getBusinessReport, getCashierSnapshot, getCashOperations, getCollection, getCustomer360, getDashboard, getOwnerMobileHistory, getPosOffers, getServiceTargetsDashboard, getWorkerWorkspace, getWhatsappCampaignOptions, getWhatsappCampaignRecipients, getWhatsappCampaignStats, logout, notifyWorker, openCashShift, previewPosCoupon, previewWhatsappCampaign, rebuildBusinessReport, recordExpense, recordPayrollPayment, recordWorkerAttendance, rescheduleBooking, rotateCustomerQr, saveEntity, scanCustomerCode, secureDeleteRecord, setBranchMonthlyTarget, updateExpense, updateWorkerProfilePhoto, updateWorkerTask, upsertServiceTarget, updateWhatsappCampaignState, updateWhatsappConsent, uploadImage, uploadPngFavicon, uploadVideo, validateVideoFile, verifyAdminPassword, watchAuth } from "./admin-api.js";
 import { cashVariance, closeShiftReasonMissing } from "./cashier-shift.js";
+import { getPosShiftDisplayState } from "./cashier-shift-display.js";
+import { getPosShiftCopy } from "./cashier-shift-copy.js";
 import { isInvalidAuthSession } from "./admin-session.js";
 import { isVideoContent, safeMediaUrl, videoSource } from "./media.js";
 import { newMashayaPackages } from "./package-definitions.js";
@@ -101,24 +176,27 @@ import { saveStaffTabPreference } from "./staff-tab-state.js";
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
+// Passwords are ephemeral: clear them when an account form is dismissed, including cancellation.
+document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('close',()=>dialog.querySelectorAll('input[type="password"]').forEach(input=>{input.value='';})));
+document.querySelectorAll('details.account-creation').forEach(details=>details.addEventListener('toggle',()=>{if(!details.open)details.querySelectorAll('input[type="password"]').forEach(input=>{input.value='';});}));
 const money = value => new Intl.NumberFormat("ar-EG", { style: "currency", currency: "EGP", maximumFractionDigits: 0 }).format(Number(value || 0));
 const dateTime = value => {
   if (!value) return "—";
   const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeStyle: "short" }).format(date) : "—";
+  return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" }).format(date) : "—";
 };
 const cairoDateKey = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 const escapeHtml = value => { const node = document.createElement("div"); node.textContent = value ?? ""; return node.innerHTML.replaceAll('"', "&quot;").replaceAll("'", "&#39;"); };
 const escapeAttr = value => escapeHtml(String(value ?? "")).replaceAll('"', "&quot;");
-const state = { user: null, role: null, staffId: "", permissions: new Set(), branchIds: [], hub: "", dashboard: { bookings: [], ledger: [], expenses: [], stats: {} }, attendance: { rows: [] }, worker: { staff: null, attendance: null, bookings: [], tasks: [], notifications: [], target: {} }, business: { payroll: [], serviceTargets: [], expenses: [], inventory: [], drinks: [], reviews: [], stats: {} }, calendar: { bookings: [], staff: [] }, cash: { state: null, shift: null, snapshot: null, movements: [] }, loadedAt: { dashboard: 0, cashier: 0, business: 0, calendar: 0, cash: 0, attendance: 0, worker: 0 }, posCart: [], posOffers: [], posOffersBranch: "", posOffersLoadedAt: 0, bookingActionKeys: new Map(), posIdempotencyKey: "", posBookingId: "", editingExpenseId: "", editingUserId: "", collections: new Map(), collectionCursors: new Map(), section: "workspaceHome", expenseInventoryKind: "all", lastBookingIds: new Set(), editor: { collection: "", id: "", preset: {} }, secureDelete: { kind: "", id: "", label: "" }, manualOffer: { offer: null, recipients: [], nextCursor: null, opened: new Set(), message: "" } };
-const branchWorkspace=createBranchWorkspace({state,navigate:id=>showSection(id)});
+const state = { user: null, role: null, staffId: "", permissions: new Set(), branchIds: [], hub: "", dashboard: { bookings: [], ledger: [], expenses: [], stats: {} }, attendance: { rows: [] }, worker: { staff: null, attendance: null, bookings: [], tasks: [], notifications: [], target: {} }, business: { payroll: [], serviceTargets: [], expenses: [], inventory: [], drinks: [], reviews: [], stats: {} }, calendar: { bookings: [], staff: [] }, cash: { state: null, shift: null, snapshot: null, movements: [] }, loadedAt: { dashboard: 0, cashier: 0, business: 0, calendar: 0, cash: 0, attendance: 0, attendanceTasks: 0, worker: 0 }, posCart: [], posOffers: [], posOffersBranch: "", posOffersLoadedAt: 0, posCatalogLoading: false, posCatalogVersion: 0, bookingActionKeys: new Map(), posIdempotencyKey: "", posBookingId: "", editingExpenseId: "", editingUserId: "", collections: new Map(), collectionCursors: new Map(), section: "workspaceHome", expenseInventoryKind: "all", lastBookingIds: new Set(), editor: { collection: "", id: "", preset: {} }, secureDelete: { kind: "", id: "", label: "" }, manualOffer: { offer: null, recipients: [], nextCursor: null, opened: new Set(), message: "" } };
+const branchWorkspace=createBranchWorkspace({state,navigate:id=>showSection(id),onNeedsLoaded:updateBranchNeedAlerts,onNeedUpdated:updateActiveBranchNeed});
 const workerRequestCenter=createAdminRequestCenter(()=>state,{getWorkerRequests,updateWorkerRequest,getWorkerAdvancePolicy,setWorkerAdvancePolicy,checkWorkerLeaveConflicts,activateWorkerLeave,getCollection,getWorkerAdvanceBalance});
-const cashierAdvanceCenter=createCashierAdvanceCenter(()=>({role:state.role,uid:state.user?.uid,branchId:cashBranch(),shift:state.cash.shift}),{getReadyWorkerAdvances,disburseWorkerAdvance},()=>loadCashOperations(true));
 const permissionLabels = { sharedCatalog:"إدارة الكتالوج الموحد للفرعين",siteMedia:"صور الرئيسية والهوية البصرية",teamOperations:"تشغيل العاملين والطابور", websiteContent:"إدارة محتوى الموقع", dashboard: "الرئيسية", pos: "نقطة البيع", bookings: "الحجوزات", attendance: "الحضور والموجودون", tasks: "مهام وتنبيهات العمال", revenue: "الدفع والإيرادات", refundTransactions: "استرداد المعاملات", expenses: "المصروفات", inventory: "البضاعة والمخزون", drinks: "المشروبات", payroll: "الرواتب والتارجت", services: "الخدمات والتصنيفات", packages: "الباقات", offers: "العروض", coupons: "أكواد الخصم", staff: "فريق العمل", customers: "العملاء", rewards: "الولاء والمحافظ", campaigns: "حملات واتساب", reviews: "التقييمات", schedule: "المواعيد والإجازات", gallery: "الصور والمعرض", results: "نتائج شغلنا", hairMedia: "فيديوهات التركيبات", celebrities: "صور المشاهير", posts: "الأخبار والمنشورات", faqs: "أسئلة الشات", settings: "إعدادات الموقع", activity: "سجل الأنشطة" };
 const roleDefaults = ROLE_DEFAULT_PERMISSIONS;
 const socialSections = new Set(["adminAssistant","websiteContent", "packages", "offers", "coupons", "reviews", "gallery", "results", "hairMedia", "celebrities", "posts", "faqs", "campaigns"]);
 let dashboardPage = 1;
 let dashboardRequestVersion = 0;
+let dashboardShiftRequestVersion = 0;
 let cashierRequestVersion = 0;
 let calendarRequestVersion = 0;
 let teamRequestVersion = 0;
@@ -203,7 +281,11 @@ function canOpenSection(id) {
   if(state.role === "manager" && (socialSections.has(id) && id !== "packages" || ["mobileContent","websiteContent"].includes(id)))return false;
   if(id==='orderAdditions')return ['admin','manager','cashier'].includes(state.role)&&(state.role==='admin'||state.permissions.has('pos'));
   if(id==='myAttendance')return ['worker','cashier','manager','media'].includes(state.role);
+  // The worker section is self-service. Keep its renderer and direct worker route,
+  // but never expose it as an Admin/Manager employee-management destination.
+  if(id==='worker')return state.role==='worker';
   if(id==='attendanceManagement')return state.role==='admin';
+  if(id==="personalSettings")return ["manager","cashier","media"].includes(state.role);
   if(id==='targets')return ['admin','cashier','manager'].includes(state.role)&&(state.role==='admin'||state.permissions.has('dashboard'));
   if(id==='teamAvailability')return state.role==='admin'||['manager','cashier'].includes(state.role)&&state.permissions.has('teamOperations');
   if(['branchOperations','customerRequests','branchNeeds'].includes(id))return state.role==='admin'||['manager','cashier'].includes(state.role)&&state.permissions.has('pos')&&(id==='branchNeeds'||state.permissions.has('bookings'))&&(id!=='branchOperations'||state.permissions.has('teamOperations'));
@@ -221,6 +303,29 @@ function canOpenSection(id) {
   return state.permissions.has(sectionPermission(id));
 }
 function sectionHub(id) { if(state.role === "manager" && id === "packages")return "management"; return socialSections.has(id) ? "social" : managementSections.has(id) ? "management" : ""; }
+function workspaceDefaultSection(workspaceId) {
+  const workspace = UNIFIED_WORKSPACES.find(item => item.id === workspaceId);
+  if (!workspace) return null;
+  const available = workspace.sections.map(([id]) => id).filter(canOpenSection);
+  if (available.includes(state.section)) return state.section;
+  if (available.includes(workspace.defaultSection)) return workspace.defaultSection;
+  return available[0] || null;
+}
+async function navigateUnifiedWorkspace(sectionId, action = "", options = {}) {
+  if (!sectionId || !canOpenSection(sectionId)) return toast("لا تملك صلاحية هذا القسم", true);
+  if (state.hub) {
+    state.hub = "";
+    $("#adminApp").dataset.hub = "";
+    applyAccess();
+  }
+  if (state.section !== sectionId || options.workspaceBranch) await showSection(sectionId, options);
+  else syncUnifiedWorkspaceTabs(sectionId, canOpenSection, navigateUnifiedWorkspace);
+  if (action === "todayBookings") {
+    const date = $("#bookingDateFilter");
+    if (date) { date.value = cairoDateKey(); renderBookings(); }
+    syncUnifiedWorkspaceTabs(sectionId, canOpenSection, navigateUnifiedWorkspace);
+  }
+}
 function availableHubSections(hub) {
   const pool = hub === "social" ? socialSections : new Set([...managementSections,...(state.role === "manager" ? ["packages"] : [])]);
   return [...pool].filter(id => sectionHub(id) === hub && $("#" + id) && canOpenSection(id) && !(id === "worker" && state.role !== "worker"));
@@ -247,6 +352,7 @@ function commitAdminHistory(section, mode = "push") {
   history[mode === "replace" ? "replaceState" : "pushState"](payload, "", url);
 }
 function showWorkspaceHome({ historyMode = "push" } = {}) {
+  if (state.section === "calendar") cancelCalendarSearch();
   closeScanner();
   if(state.role === "manager"){state.hub="management";$("#adminApp").dataset.hub="management";applyAccess();return void showSection("pos",{historyMode:"replace"});}
   if (state.role === "cashier") return void showSection("calendar", { historyMode: "replace" });
@@ -257,6 +363,8 @@ function showWorkspaceHome({ historyMode = "push" } = {}) {
   $("#adminApp")?.classList.add("portal-mode");
   $$(".admin-section").forEach(section => section.classList.toggle("active", section.id === "workspaceHome"));
   $$("[data-section]").forEach(button => button.classList.remove("active"));
+  syncUnifiedWorkspaceNavigation(document, canOpenSection, "workspaceHome");
+  syncUnifiedWorkspaceTabs("workspaceHome", canOpenSection, navigateUnifiedWorkspace);
   $("#pageTitle").textContent = sectionTitles.workspaceHome;
   const hasSocial = availableHubSections("social").length > 0;
   const socialGate = $('[data-open-hub="social"]');
@@ -281,6 +389,11 @@ function setupPanels() {
     const readonly = panel.dataset.readonly === "true";
     const inventoryView = panel.dataset.inventoryView || "";
     const listKey = inventoryView ? `${collection}-${inventoryView}` : collection;
+    if (panel.matches('#inventory [data-inventory-view="products"]')) {
+      panel.replaceChildren(panel.querySelector("template[data-inventory-layout]").content.cloneNode(true));
+      initializeInventoryIcons();
+      return;
+    }
     const addLabel = collection === "staff" ? "+ إضافة عضو فريق باسمه وصورته" : collection === "drinks" ? "+ إضافة مشروب" : inventoryView === "products" ? "+ إضافة صنف بضاعة" : collection === "inventoryItems" ? "+ إضافة صنف" : collection === "reviews" ? "+ إضافة تقييم يدوي" : "+ إضافة جديد";
     const reviewFilter = collection === "reviews" ? '<select id="reviewStatusFilter"><option value="all">كل التقييمات</option><option value="pending">بانتظار المراجعة</option><option value="published">المنشورة</option><option value="rejected">المرفوضة</option><option value="featured">المميزة</option></select>' : "";
     const customerFilter = collection === "customers" ? '<select id="customerSegmentFilter" aria-label="شريحة العملاء"><option value="all">كل العملاء</option><option value="recent">زاروا مؤخرًا</option><option value="inactive">لم يزوروا منذ 60 يومًا</option><option value="vip">الأعلى إنفاقًا</option><option value="rewards">لديهم رصيد مكافآت</option></select>' : "";
@@ -301,11 +414,29 @@ function setupPanels() {
 
 function toast(message, error = false) {
   const el = $("#adminToast");
-  el.textContent = message;
-  el.classList.toggle("error", error);
+  const requestedKind = error && typeof error === "object" ? (error.type || "info") : (error ? "error" : "success");
+  const kind = ["success", "error", "warning", "info"].includes(requestedKind) ? requestedKind : "info";
+  const text = String(message ?? "");
+  if (!el || (el.dataset.message === text && el.dataset.kind === kind && el.classList.contains("show"))) return;
+  el.replaceChildren(document.createTextNode(text));
+  el.dataset.message = text;
+  el.dataset.kind = kind;
+  el.setAttribute("role", kind === "error" ? "alert" : "status");
+  el.setAttribute("aria-live", kind === "error" ? "assertive" : "polite");
+  el.classList.remove("error", "warning", "info", "success");
+  el.classList.add(kind);
+  if (kind === "error") {
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "admin-toast-dismiss";
+    close.setAttribute("aria-label", "إغلاق التنبيه");
+    close.textContent = "×";
+    close.onclick = () => el.classList.remove("show");
+    el.append(close);
+  }
   el.classList.add("show");
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => el.classList.remove("show"), 2600);
+  if (kind !== "error") toast.timer = setTimeout(() => el.classList.remove("show"), 3400);
 }
 
 function setTheme(theme) {
@@ -324,17 +455,43 @@ function setTheme(theme) {
   }
 }
 
-async function showSection(id, { historyMode = "push", staffPresentation = false } = {}) {
+async function openBranchBooking(button) {
+  if (branchBookingOpening || !canOpenSection('bookings')) return;
+  const user = state.user, epoch = collectionRequestEpoch, section = state.section;
+  const branch = $('#calendarBranchFilter').value;
+  const current = () => user === state.user && epoch === collectionRequestEpoch && section === state.section
+    && branch === $('#calendarBranchFilter').value && canOpenSection('bookings');
+  branchBookingOpening = true;
+  try {
+    await withButtonBusy(button, async () => {
+      const { mountBranchBooking } = await (branchBookingModule ||= import('./branch-booking.js').catch(error => {
+        branchBookingModule = null;
+        throw new Error('تعذّر تحميل الحجز. أعد المحاولة أو أعد تحميل الصفحة إذا استمر الخطأ.', { cause: error });
+      }));
+      if (!current()) return;
+      branchBookingView ||= mountBranchBooking({getContext:()=>({uid:state.user?.uid,role:state.role,branchIds:state.branchIds.filter(id=>['talkha','mashaya'].includes(id)),branchId:$('#calendarBranchFilter').value,date:$('#calendarDate').value}),onCreated:async result=>{$('#calendarBranchFilter').value=result.branchId;$('#calendarDate').value=result.date;await loadCalendar();toast('تم تأكيد الحجز '+result.bookingCode);}});
+      await branchBookingView.open();
+    });
+  } catch (error) {
+    if (current()) toast(error.message || 'تعذّر فتح الحجز. أعد المحاولة أو أعد تحميل الصفحة إذا استمر الخطأ.', true);
+  } finally {
+    branchBookingOpening = false;
+  }
+}
+
+async function showSection(id, { historyMode = "push", staffPresentation = false, workspaceBranch, openingPosDraft = false } = {}) {
   if(id==='workerTargets')return showSection('targets',{historyMode});
   if (id === "workspaceHome") return showWorkspaceHome({ historyMode });
   if (!canOpenSection(id)) return toast("لا تملك صلاحية هذا القسم", true);
   if (staffPresentation && (id !== 'staff' || state.role !== 'admin')) return toast('هذا المسار متاح للأدمن فقط',true);
+  const navigationStartedAt = typeof performance === 'undefined' ? Date.now() : performance.now();
   state.staffPresentation = id === 'staff' && staffPresentation;
   if (id !== state.section) closeScanner();
-  if (state.hub && sectionHub(id) && sectionHub(id) !== state.hub) return toast("ارجع للبوابات لاختيار مساحة العمل", true);
+  if (state.section === "users" && id !== "users" && $("#uxAccountDrawer").open) $("#uxAccountDrawer").close();
+  if (state.section === "calendar" && id !== "calendar") cancelCalendarSearch();
   state.section = id;
-  if(id==='myAttendance')void personalAttendanceView?.load();
-  if(id==='attendanceManagement')void attendanceManagementView?.load();
+  const posCatalogVersion = state.posCatalogVersion = (state.posCatalogVersion || 0) + 1;
+  state.posCatalogLoading = id === "pos";
   if (id === "pos") setPosView("receipts");
   commitAdminHistory(id, historyMode);
   $("#adminApp")?.classList.remove("portal-mode");
@@ -350,32 +507,107 @@ async function showSection(id, { historyMode = "push", staffPresentation = false
     $('#staff [data-new="staff"]')?.toggleAttribute('hidden',state.staffPresentation);
   }
   if ($("#cashierPageTitle")) $("#cashierPageTitle").textContent = id === "cash" ? "الوردية والتقارير" : sectionTitles[id] || id;
-  closeAdminMenu();
-  syncExtraWorkspaceTabs(id,canOpenSection,showSection);
+  closeAdminMenu(true);
+  syncUnifiedWorkspaceNavigation(document, canOpenSection, id);
+  syncUnifiedWorkspaceTabs(id, canOpenSection, navigateUnifiedWorkspace);
   const activeSection = $("#" + id);
-  activeSection?.classList.add("section-loading");
-  const tasks = [branchWorkspace.open(id)];
+  const visibleNow = typeof performance === 'undefined' ? Date.now() : performance.now();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(() => recordLocalPerformance({kind:'navigation',name:id,phase:'visible',durationMs:(typeof performance === 'undefined' ? Date.now() : performance.now())-navigationStartedAt})));
+  else recordLocalPerformance({kind:'navigation',name:id,phase:'activated',durationMs:visibleNow-navigationStartedAt});
+  const bookingSnapshotFresh = alertDashboardScope === scopeForAlerts() && Date.now() - state.loadedAt.dashboard <= 15_000 && Array.isArray(state.dashboard?.bookings);
+  const cashierSnapshotFresh = alertDashboardScope === scopeForAlerts() && Date.now() - state.loadedAt.cashier <= 15_000 && Array.isArray(state.dashboard?.bookings);
+  if (id === "bookings" && (bookingSnapshotFresh || cashierSnapshotFresh)) renderBookings();
+  if (!(id === "bookings" && (bookingSnapshotFresh || cashierSnapshotFresh))) activeSection?.classList.add("section-loading");
+  const branchOpenTask = branchWorkspace.open(id, workspaceBranch, id === "branchNeeds" && Boolean(workspaceBranch));
+  const tasks = [branchOpenTask];
+  if(['myAttendance','attendanceManagement'].includes(id))tasks.push(ensureAttendanceComponents().then(ready=>{
+    if(!ready||state.section!==id)return;
+    return id==='myAttendance'?personalAttendanceView?.load():attendanceManagementView?.load();
+  }).catch(error=>{if(state.section===id)toast(error.message||'تعذر تحميل واجهة الحضور؛ أعد المحاولة',true);return false;}));
+  if(id==='tasks')tasks.push(ensureWorkerTaskDrawer().catch(error=>{if(state.section===id)toast(error.message||'تعذر تحميل واجهة المهام؛ أعد المحاولة',true);return null;}));
+  if(id==='cash'&&['manager','cashier'].includes(state.role))tasks.push(ensureCashierAdvanceCenter().then(center=>center?.load()).catch(error=>{if(state.section===id)toast(error.message||'تعذر تحميل طلبات السلف؛ أعد المحاولة',true);return false;}));
+  if(id==='teamAvailability')tasks.push(ensureTeamAvailabilityComponents().catch(error=>{if(state.section===id)toast(error.message||'تعذر تحميل أدوات إدارة الفريق؛ أعد المحاولة',true);return false;}));
+  const posCatalogTasks = [];
+  let posCashRead;
+  let posCashTask;
+  const selectedPosBranch = id === "pos" ? $("#headerBranchFilter").value : null;
+  const posSession = collectionRequestEpoch;
   if(id === "workerRequests")tasks.push(workerRequestCenter.load());
-  if(id === "cash" && ["manager","cashier"].includes(state.role))tasks.push(cashierAdvanceCenter.load());
   if (id === "pos" || (id === "bookings" && state.role === "cashier")) {
-    if (id === "bookings" || Date.now() - state.loadedAt.cashier > 60_000) tasks.push(loadCashierDashboard());
-    if (id === "pos" && ["manager","cashier"].includes(state.role) && Date.now() - state.loadedAt.cash > 60_000) tasks.push(loadCashOperations(true));
-  } else if (["dashboard", "bookings", "revenue", "expenses"].includes(id) && (id === "bookings" || Date.now() - state.loadedAt.dashboard > 45_000)) tasks.push(loadDashboard());
-  if (["bookings", "staff"].includes(id) && !state.staffPresentation && (state.role === "admin" || state.permissions.has("attendance")) && Date.now() - state.loadedAt.attendance > 45_000) tasks.push(loadAttendance(true));
-  const map = { websiteContent:canEditSiteMedia() ? ["settings"] : [], pos: ["categories", "services", "packages", "staff", "inventoryItems", "drinks"], revenue: ["services", "staff"], attendance: ["staff"], tasks: ["staff","categories","services","packages"], teamAvailability:["categories","services","packages"], inventory: [], drinks: [], expenses: [], payroll: ["staff", "services", "packages", "offers"], reviews: ["reviews"], packages: ["packages"], offers: ["offers"], coupons: ["coupons"], staff: ["staff"], customers: ["customers"], rewards: ["customers","walletTransactions","settings"], campaigns: ["campaigns"], schedule: ["holidays", "workerLeaves", "staff", "settings"], gallery: ["content"], results: ["content"], hairMedia: ["content"], celebrities: ["content"], posts: ["content"], mobileContent: ["content", ...(canManageContent("offer") ? ["offers"] : [])], faqs: ["faqs"], settings: state.role === "admin" ? ["settings", "branches"] : ["settings"], activity: [], users: ["staff"], services: ["categories", "services"] };
-  tasks.push(...(map[id] || []).map(collection => loadCollection(collection)));
+    // POS has its own paginated transaction page; its hidden dashboard snapshot
+    // duplicates booking reads and is refreshed by the existing 60-second poll.
+    if (id === "bookings" && !cashierSnapshotFresh) tasks.push(loadCashierDashboard());
+    if (id === "pos" && ["manager","cashier"].includes(state.role) && Date.now() - state.loadedAt.cash > 60_000) { posCashTask = loadCashOperations(true).then(read => { posCashRead = read; }); tasks.push(posCashTask); }
+  } else if (["dashboard", "bookings", "revenue", "expenses"].includes(id) && (id === "bookings" ? !bookingSnapshotFresh : Date.now() - state.loadedAt.dashboard > 45_000)) tasks.push(loadDashboard());
+  const attendanceScopeFresh = Date.now() - state.loadedAt.attendance <= 45_000
+    && state.attendance.dateKey === cairoDateKey()
+    && state.attendance.branchId === ($("#attendanceBranch")?.value || "all")
+    && (id === "bookings" || Date.now() - state.loadedAt.attendanceTasks <= 45_000);
+  if (["bookings", "staff"].includes(id) && !(id === "bookings" && state.role === "cashier") && !state.staffPresentation && (state.role === "admin" || state.permissions.has("attendance")) && !attendanceScopeFresh) {
+    // Booking rows use the dashboard snapshot. Attendance is only needed for
+    // worker choices, so keep it off the list's critical path. Assignment
+    // controls remain unavailable until a fresh, branch-matching result lands.
+    const attendanceTask = id === "bookings"
+      ? loadAttendance(false, { includeTasks: false })
+      : loadAttendance(true);
+    if (id === "bookings") void attendanceTask;
+    else tasks.push(attendanceTask);
+  }
+  const map = { websiteContent:canEditSiteMedia() ? ["settings"] : [], pos: ["categories", "services", "packages", "staff", "inventoryItems", "drinks"], revenue: ["services", "staff"], attendance: ["staff"], tasks: ["staff","categories","services","packages"], teamAvailability:["categories","services","packages"], inventory: [], drinks: [], expenses: [], payroll: ["staff", "services", ...(state.role === "admin" ? ["packages", "offers"] : [])], reviews: ["reviews"], packages: ["packages"], offers: ["offers"], coupons: ["coupons"], staff: ["staff"], customers: ["customers"], rewards: ["customers","walletTransactions","settings"], campaigns: ["campaigns"], schedule: ["holidays", "workerLeaves", "staff", "settings"], gallery: ["content"], results: ["content"], hairMedia: ["content"], celebrities: ["content"], posts: ["content"], mobileContent: ["content", ...(canManageContent("offer") ? ["offers"] : [])], faqs: ["faqs"], settings: state.role === "admin" ? ["settings", "branches"] : ["settings"], activity: [], users: ["staff"], services: ["categories", "services"] };
+  const collectionTasks = (map[id] || []).map(collection => loadCollection(collection));
+  tasks.push(...collectionTasks);
+  if (id === "pos") posCatalogTasks.push(...collectionTasks);
   if (state.role === "cashier" && ["bookings", "calendar"].includes(id)) tasks.push(loadCollection("staff"));
-  if (id === "pos") tasks.push(loadPosOffers());
-  if(id==='pos'&&serverTransactions)tasks.push(serverTransactions.load());
+  if (id === "pos") { const offersTask = loadPosOffers(); tasks.push(offersTask); posCatalogTasks.push(offersTask); }
+  const resolvePosShift = id === "pos" && selectedPosBranch === $("#posBranch").value
+    && !isOfflineMode() && navigator.onLine !== false;
+  if (id === "pos" && !resolvePosShift && !openingPosDraft && serverTransactions) tasks.push(serverTransactions.load("reset", null));
   if(orderAdditionView&&id==='pos')tasks.push(orderAdditionView.poll());
   if(orderAdditionView&&id==='orderAdditions')tasks.push(orderAdditionView.load());
   if (id === "cash") tasks.push(loadCollection("staff"));
-  if (["expenses", "payroll", "inventory", "drinks"].includes(id) && Date.now() - state.loadedAt.business > 45_000) tasks.push(loadBusiness());
-  try { await Promise.all(tasks); } finally { activeSection?.classList.remove("section-loading"); }
+  if (id === "inventory") tasks.push(loadBusiness(false, "inventory"));
+  if (["expenses", "payroll", "drinks"].includes(id) && (businessLoadedScope !== businessReadScope() || Date.now() - state.loadedAt.business > 45_000)) tasks.push(loadBusiness());
+  const posCatalogReady = id === "pos" ? Promise.all(posCatalogTasks).then(() => {
+    if (state.posCatalogVersion !== posCatalogVersion) return;
+    state.posCatalogLoading = false;
+    if (state.section === "pos") renderPos();
+  }, error => {
+    if (state.posCatalogVersion !== posCatalogVersion) return;
+    state.posCatalogLoading = false;
+    if (state.section === "pos") renderPos();
+    toast(error.message || "تعذر تحميل كتالوج نقطة البيع", true);
+  }) : null;
+  try {
+    if (id === "pos" && openingPosDraft) {
+      // The cashier may start customer entry once branch context and a fresh cash state are ready.
+      // Catalog, offer, dashboard, and request-inbox reads continue without blocking the drawer.
+      for (const task of tasks) void Promise.resolve(task).catch(error => { if (state.section === "pos") toast(error.message || "تعذر تحميل بيانات نقطة البيع", true); });
+      await Promise.all([branchOpenTask, ...(posCashTask ? [posCashTask] : [])]);
+    } else {
+      await Promise.all(tasks);
+      if (id === "pos" && state.posCatalogVersion === posCatalogVersion) state.posCatalogLoading = false;
+    }
+  } finally {
+    activeSection?.classList.remove("section-loading");
+    recordLocalPerformance({kind:'navigation',name:id,phase:'initial-data-ready',durationMs:(typeof performance === 'undefined' ? Date.now() : performance.now())-navigationStartedAt});
+  }
   if(id==='tasks')workerTaskDrawer?.refresh();
   if(id==='teamAvailability'){document.dispatchEvent(new Event('mz:service-catalog-refresh'));document.dispatchEvent(new Event('mz:worker-availability-open'));}
   if(['targets','workerTargets'].includes(id))document.dispatchEvent(new Event('mz:targets-open'));
-  if(id==='pos'&&!isOfflineMode()) await prepareOfflinePos();
+  if(id==='dashboard'){
+    document.dispatchEvent(new Event('mz:targets-open'));
+    const rankingKey=`${$("#headerBranchFilter").value}|${cairoDateKey().slice(0,7)}`;
+    if(state.role!=="admin"&&(state.permissions.has("dashboard")||state.permissions.has("payroll"))&&state.workerRankingKey!==rankingKey)void loadWorkerRanking();
+  }
+  if (id === "pos" && state.section === "pos" && posSession === collectionRequestEpoch) {
+    const shiftId = !isOfflineMode() ? await prepareOfflinePos({ cashRead: posCashRead }) : null;
+    if (state.section === "pos" && posSession === collectionRequestEpoch
+        && selectedPosBranch === $("#headerBranchFilter").value && (resolvePosShift || openingPosDraft)) {
+      const transactions = serverTransactions?.load("reset", resolvePosShift ? shiftId || null : null);
+      if (!openingPosDraft) await transactions;
+      else void transactions?.catch(error => toast(error.message, true));
+    }
+  }
   if (id === "mobileContent") renderMobileContent();
   if (id === "websiteContent") { $("#websiteSiteMedia").hidden=!canEditSiteMedia(); $("#websiteBrandMedia").hidden=!canEditSiteMedia(); $$('[data-cms-admin]').forEach(el=>el.hidden=!(state.role==="admin"||canEditSiteMedia()&&["websiteSiteMedia","websiteBrandMedia"].includes(el.dataset.cmsAnchor))); refreshSiteMediaEditor((state.collections.get("settings")||[])[0]||{}); }
   if (id === "revenue" && state.role === "admin" && adminMobileViewport.matches) {
@@ -390,11 +622,16 @@ async function showSection(id, { historyMode = "push", staffPresentation = false
   if (id === "users") { void loadAccessCenter(); renderUserAccounts(); syncWorkerAccountFields($("#accountRole")?.value || "cashier"); }
   if (id === "campaigns") { await loadCampaignOptions(); renderCampaigns(); }
   if (id === "calendar") {
-    $("#calendarBranchFilter").value = $("#dashboardBranchFilter")?.value || "all";
+    const filter = $("#calendarBranchFilter");
+    const ids=state.role==="admin"?["talkha","mashaya"]:state.branchIds.filter(id=>["talkha","mashaya"].includes(id));
+    const selected=state.loadedAt.calendar?filter.value:$("#dashboardBranchFilter")?.value;
+    filter.replaceChildren(new Option("كل الفروع","all"),...ids.map(id=>new Option(branchLabel(id),id)));
+    filter.value=ids.includes(selected)?selected:ids.length===1?ids[0]:"all";
+    bookingWorkspace.checkContext();
     await loadCalendar();
     if (state.role === "cashier") await loadCashierTeam();
   }
-  if (id === "bookings" && state.role === "cashier") await loadCashierTeam();
+  if (id === "bookings" && state.role === "cashier") void loadCashierTeam();
   if (id === "cash") await loadCashOperations(false, ["manager","cashier"].includes(state.role));
   if (id === "cashierGoals") await loadCashierGoals();
   if (id === "activity") await loadAuditEvents("");
@@ -402,6 +639,7 @@ async function showSection(id, { historyMode = "push", staffPresentation = false
   if (id === "staff") renderStaffSummary();
   if (id === "worker") await loadWorkerWorkspace();
   pageGuide.refresh({uid:state.user?.uid||'',role:state.role||'admin',section:id});
+  recordLocalPerformance({kind:'navigation',name:id,phase:'data-ready',durationMs:(typeof performance === 'undefined' ? Date.now() : performance.now())-navigationStartedAt});
 }
 
 let campaignOptions = null;
@@ -422,7 +660,8 @@ function renderCampaigns() {
   const items = (state.collections.get("campaigns") || []).filter(item => (branch === "all" || item.branchId === branch) && (status === "all" || item.state === status) && (!date || String(item.createdAt?.seconds ? new Date(item.createdAt.seconds * 1000).toISOString().slice(0, 10) : item.createdAt || "").startsWith(date)));
   const counts = { total: items.length, sending: items.filter(item => ["QUEUED", "SENDING"].includes(item.state)).length, completed: items.filter(item => item.state === "COMPLETED").length, paused: items.filter(item => item.state === "PAUSED").length, partial: items.filter(item => item.state === "PARTIAL").length };
   $("#campaignSummary").innerHTML = Object.entries({ total: "الحملات المعروضة", sending: "قيد الإرسال", completed: "مكتملة", paused: "متوقفة", partial: "فشل جزئي" }).map(([key, label]) => `<article class="metric-card"><span>${label}</span><strong>${counts[key]}</strong></article>`).join("");
-  target.innerHTML = items.map(item => `<article class="entity-card"><h3>${escapeHtml(item.name || item.id)}</h3><p>${escapeHtml(item.offerName || "عرض") } • ${escapeHtml(branchLabel(item.branchId))} • ${escapeHtml(item.state || "QUEUED")} • ${item.testMode !== false ? "اختبار" : "فعلي"}</p><p>المؤهلون ${Number(item.eligibleCount || 0)} • المستهدفون ${Number(item.targetedCount || 0)}/${Number(item.recipientCap || 0)} • المرسل ${Number(item.sentCount || 0)} • الفاشل ${Number(item.failedCount || 0)} • المتجاوز ${Number(item.skippedCount || 0)}</p><footer><button data-campaign-recipients="${escapeAttr(item.id)}">المستلمون</button>${["QUEUED", "SENDING"].includes(item.state) ? `<button data-campaign-action="PAUSE" data-campaign-id="${escapeAttr(item.id)}">إيقاف مؤقت</button>` : ""}${item.state === "PAUSED" ? `<button data-campaign-action="RESUME" data-campaign-id="${escapeAttr(item.id)}">استكمال</button>` : ""}${["QUEUED", "SENDING", "PAUSED"].includes(item.state) ? `<button class="delete" data-campaign-action="CANCEL" data-campaign-id="${escapeAttr(item.id)}">إلغاء</button>` : ""}</footer></article>`).join("") || '<div class="entity-card"><p>لا توجد حملات.</p></div>';
+  const campaignErrorText = code => ({ CREATOR_PERMISSION_REVOKED: "صلاحية منشئ الحملة لم تعد متاحة؛ راجع صلاحيات الحساب.", FEATURE_DISABLED: "إرسال الحملات متوقف من إعدادات النظام.", META_NOT_CONFIGURED: "إعدادات الإرسال غير مكتملة؛ راجع مسؤول النظام.", OFFER_UNAVAILABLE: "العرض غير متاح لهذا الفرع حاليًا.", TEMPLATE_UNAVAILABLE: "قالب الرسالة غير متاح أو يحتاج إلى مراجعة." })[code] || "تعذر استكمال الحملة؛ راجع الإعدادات وحاول مرة أخرى.";
+  target.innerHTML = items.map(item => `<article class="entity-card"><h3>${escapeHtml(item.name || item.id)}</h3><p>${escapeHtml(item.offerName || "عرض") } • ${escapeHtml(branchLabel(item.branchId))} • ${escapeHtml(item.state || "QUEUED")} • ${item.testMode !== false ? "اختبار" : "فعلي"}</p><p>المؤهلون ${Number(item.eligibleCount || 0)} • المستهدفون ${Number(item.targetedCount || 0)}/${Number(item.recipientCap || 0)} • المرسل ${Number(item.sentCount || 0)} • الفاشل ${Number(item.failedCount || 0)} • المتجاوز ${Number(item.skippedCount || 0)}</p>${item.state === "PAUSED" && item.lastError ? `<p role="status"><strong>سبب الإيقاف:</strong> ${escapeHtml(campaignErrorText(item.lastError))}</p>` : ""}<footer><button data-campaign-recipients="${escapeAttr(item.id)}">المستلمون</button>${["QUEUED", "SENDING"].includes(item.state) ? `<button data-campaign-action="PAUSE" data-campaign-id="${escapeAttr(item.id)}">إيقاف مؤقت</button>` : ""}${item.state === "PAUSED" ? `<button data-campaign-action="RESUME" data-campaign-id="${escapeAttr(item.id)}">استكمال</button>` : ""}${["QUEUED", "SENDING", "PAUSED"].includes(item.state) ? `<button class="delete" data-campaign-action="CANCEL" data-campaign-id="${escapeAttr(item.id)}">إلغاء</button>` : ""}</footer></article>`).join("") || '<div class="entity-card"><p>لا توجد حملات.</p></div>';
 }
 async function showCampaignRecipients(id, cursor = "") {
   const [result, stats] = await Promise.all([getWhatsappCampaignRecipients(id, cursor), getWhatsappCampaignStats(id)]);
@@ -443,9 +682,8 @@ function applyAccess() {
   $$('[data-cms-target]').forEach(button=>{button.hidden=!canOpenSection(button.dataset.cmsTarget)||button.hasAttribute('data-cms-admin')&&state.role!=='admin';});
   $$('[data-cms-admin]').forEach(el=>{el.hidden=state.role!=='admin';});
   $$('[data-dashboard-permission]').forEach(element => { element.hidden = state.role !== "admin" && !state.permissions.has(element.dataset.dashboardPermission); });
-  if ($("[data-dashboard-attendance]")) $("[data-dashboard-attendance]").hidden = !canOpenSection("attendance");
   if ($("#editBranchTarget")) $("#editBranchTarget").hidden = state.role !== "admin";
-  if ($("#openAdminPassword")) $("#openAdminPassword").hidden = !["admin", "manager"].includes(state.role);
+  if ($("#openAdminPassword")) $("#openAdminPassword").hidden = !["admin", "manager", "cashier"].includes(state.role);
   if ($("#reportRebuild")) $("#reportRebuild").hidden = state.role !== "admin";
   if ($("#cashierReportsPanel")) $("#cashierReportsPanel").hidden = !["manager","cashier"].includes(state.role) || !state.permissions.has("pos");
   $$("[data-cashier-content]").forEach(button => { button.hidden = state.role !== "cashier" || !hasContentWorkspace(); });
@@ -466,7 +704,7 @@ function applyAccess() {
   if ($("#branchLocationPanel")) $("#branchLocationPanel").hidden = state.role !== "admin";
   if (state.role !== "admin") $$('select').forEach(select => [...select.options].forEach(option => { if (["talkha", "mashaya"].includes(option.value) && !state.branchIds.includes(option.value)) option.remove(); }));
   refreshSidebarGroups();
-  syncAdminWorkspace(state.role, canOpenSection);
+  syncUnifiedWorkspaceNavigation(document, canOpenSection, state.section);
 }
 
 const cashierHeaderHomes = {
@@ -474,16 +712,24 @@ const cashierHeaderHomes = {
   bell: $("#pushButton").parentElement,
   branch: $("#cashierBranchLabel").parentElement
 };
+const themeHome = $("#adminTheme").parentElement;
+const headerBranchScope = $("#headerBranchFilter").closest("label");
+const headerSearch = $(".admin-command-search");
 function renderRoleShell() {
   const cashier = ["manager","cashier"].includes(state.role);
   document.documentElement.dataset.adminLayout=cashier?"cashier":"admin";
+  sectionTitles.personalSettings = "الإعدادات";
+  const settingsHost = canOpenSection("settings") ? $("#settings") : $("#personalSettings");
+  settingsHost.prepend($("#workspaceSettingsCard"));
+  const advanceButton = $('#pos [data-cash-shortcut="ADVANCE"]');
+  advanceButton.disabled = !cashier;
+  advanceButton.title = cashier ? "" : "صرف السلفة من حساب مسؤول الفرع أو الكاشير";
   const mobileNav = $(".cashier-mobile-nav");
   if (cashier) mobileNav.innerHTML = '<button type="button" data-section="pos">المعاملات</button><button type="button" data-section="bookings">الحجوزات</button><button type="button" data-cashier-jump="team">الفريق</button><button type="button" data-cashier-jump="tasks">المهام</button><button type="button" data-cashier-more>المزيد</button>';
   if (state.role === "media") mobileNav.innerHTML = '<button type="button" data-section="mobileContent">المحتوى</button><button type="button" data-section="offers">العروض</button><button type="button" data-section="campaigns">الحملات</button><button type="button" data-open-workspace-home>المزيد</button>';
   if (state.role === "worker") mobileNav.innerHTML = '<button type="button" data-section="worker">الرئيسية</button><button type="button" data-worker-jump="attendance">الحضور</button><button type="button" data-worker-jump="bookings">مواعيدي</button><button type="button" data-worker-jump="tasks">المهام</button><button type="button" data-worker-jump="profile">حسابي</button>';
   const adminNav = $('#sidebar nav[aria-label="أقسام لوحة الإدارة"]');
   adminNav.hidden = cashier;
-  if(state.role==='admin')mountOwnerExtraNavigation(adminNav,canOpenSection);
   $("#cashierSidebarNav").hidden = !cashier;
   $(".admin-header").hidden = cashier;
   $("#cashierHeader").hidden = !cashier;
@@ -497,35 +743,69 @@ function renderRoleShell() {
     const primary = adminNav.querySelector(".sidebar-primary");
     const selectors = ['[data-section="pos"]', '[data-section="calendar"]', '[data-section="bookings"]', '[data-go="cash"]', '[data-cashier-target]'];
     $("#cashierSidebarItems").replaceChildren(...selectors.map(selector => primary.querySelector(selector)?.cloneNode(true)).filter(Boolean));
-    for(const group of extraWorkspaceEntries(canOpenSection)){const link=document.createElement('button');link.type='button';link.dataset.section=group.sections[0][0];link.dataset.extraWorkspace=group.id;link.textContent=group.label;$('#cashierSidebarItems').append(link);}
-    if(state.role==='manager'){
-      const group=document.createElement('details');group.className='admin-workspace-group';const summary=document.createElement('summary');summary.textContent='إدارة الفرع';group.append(summary);
-      for(const id of ['branchNeeds','staff','payroll','revenue','expenses','inventory','drinks','services','packages','schedule','customers','rewards','workerRequests']){const link=adminNav.querySelector(`[data-section="${id}"]`)?.cloneNode(true);if(link&&canOpenSection(id)){link.hidden=false;group.append(link);}}
-      $('#cashierSidebarItems').append(group);
-    }
+    const settingsLink = document.createElement("button");
+    settingsLink.type = "button";
+    settingsLink.dataset.staffSettings = "";
+    settingsLink.textContent = "الإعدادات";
+    $("#cashierSidebarItems").append(settingsLink);
     decorateCashierMenu();
     const shiftLink=$('#cashierSidebarItems [data-go="cash"]');if(shiftLink?.lastChild)shiftLink.lastChild.textContent='ورديتي';
-    const marketing = [["offers", "العروض"], ["campaigns", "حملات واتساب"]].filter(([id]) => state.permissions.has(id));
-    $("#cashierMarketingLinks").hidden = !marketing.length;
-    $("#cashierMarketingLinks").innerHTML = marketing.length ? '<span class="sidebar-menu-label">صلاحيات إضافية</span>' + marketing.map(([id, label]) => `<button type="button" data-section="${id}">${label}</button>`).join("") : "";
+    $("#cashierMarketingLinks").hidden = true;
+    $("#cashierMarketingLinks").replaceChildren();
     $("#cashierHeaderMenuSlot").append($("#adminMenu"));
     $("#cashierHeaderBellSlot").append($("#pushButton"));
+    $("#cashierHeaderThemeSlot").append($("#adminTheme"));
     $("#cashierHeaderBranchSlot").append($("#cashierBranchLabel"));
+    if (state.branchIds.length > 1) {
+      $("#cashierHeaderBranchSlot").append(headerBranchScope);
+      $("#cashierBranchLabel").hidden = true;
+    } else {
+      headerSearch.before(headerBranchScope);
+    }
   } else {
     cashierHeaderHomes.menu.append($("#adminMenu"));
     cashierHeaderHomes.bell.append($("#pushButton"));
+    themeHome.append($("#adminTheme"));
     cashierHeaderHomes.branch.append($("#cashierBranchLabel"));
+    headerSearch.before(headerBranchScope);
     $("#cashierSidebarItems").replaceChildren();
     $("#cashierMarketingLinks").replaceChildren();
   }
+  mountUnifiedWorkspaceNavigation(adminNav, document);
+  mountUnifiedWorkspaceNavigation($("#cashierSidebarNav"), document);
+  mountUnifiedWorkspaceNavigation($(".desktop-primary-nav"), document);
+  syncUnifiedWorkspaceNavigation(document, canOpenSection, state.section);
 }
 
 const adminMobileViewport = matchMedia("(max-width: 720px)");
+function fillMobileAdministrationLinks() {
+  const grid = $(".dashboard-management-links");
+  grid.replaceChildren();
+  for (const workspace of UNIFIED_WORKSPACES) {
+    if (!workspace.sections.some(([id]) => canOpenSection(id))) continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.unifiedWorkspace = workspace.id;
+    button.className = "unified-workspace-shortcut";
+    const icon = document.createElement("span");
+    icon.className = "mobile-menu-icon";
+    icon.setAttribute("aria-hidden", "true");
+    const original = document.querySelector('[data-unified-workspace="' + workspace.id + '"] svg');
+    if (original) icon.append(original.cloneNode(true));
+    else icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8m-8 6h8"/></svg>';
+    const label = document.createElement("b");
+    label.textContent = workspace.label;
+    button.append(icon, label);
+    grid.append(button);
+  }
+}
+
 function syncAdminMobileVisibility() {
   const visible = state.role === "admin" && adminMobileViewport.matches;
   $$('[data-admin-mobile-only], .workspace-mobile-admin-links, .mobile-admin-menu, .mobile-quick-actions').forEach(element => { element.hidden = !visible; });
+  if (visible) fillMobileAdministrationLinks();
   if ($("#ownerMobileHome")) $("#ownerMobileHome").hidden = !visible;
-  if ($("#managerBranchOpen")) $("#managerBranchOpen").hidden = state.role !== "manager" || state.branchIds.length<2 || !adminMobileViewport.matches;
+  if ($("#managerBranchOpen")) $("#managerBranchOpen").hidden = true;
   if ($("#ownerMobileNav")) $("#ownerMobileNav").hidden = !visible;
   if ($("#ownerSalesMobile")) $("#ownerSalesMobile").hidden = !visible;
   const revenueDetails = $("#ownerRevenueDetails");
@@ -590,11 +870,71 @@ async function submitAccessEdit(event) {
   }).catch(error => toast(error.message || "تعذر تحديث الصلاحيات", true));
 }
 
+function accountStatusLabel(status) {
+  return ({ ACTIVE: "نشط", DISABLED: "معطّل", REVOKED: "موقوف", PENDING: "قيد التفعيل",
+    PENDING_APPROVAL: "بانتظار الموافقة", INVITED: "تمت الدعوة" })[status] || "حالة غير معروفة";
+}
+
 function renderUserAccounts() {
   const statusFilter = document.querySelector("#accountStatusFilter")?.value;
   const items = (state.collections.get("users") || []).filter(item => !statusFilter || (item.accountStatus || (item.active === false ? "DISABLED" : "ACTIVE")) === statusFilter);
-  $("#userAccountsList").innerHTML = items.map(item => `<article class="entity-card user-access-card"><h3>${escapeHtml(item.name || item.email || item.id)}</h3><p>${escapeHtml(item.username || item.phone || item.email || "—")} • ${escapeHtml(({ admin: "أدمن", manager: "مسؤول الفرع", cashier: "كاشير", worker: "عامل", media: "الميديا" })[item.role] || item.role || "—")}</p><p><b>الفروع:</b> ${item.role === "admin" ? "كل الفروع" : (item.branchIds || []).map(value => escapeHtml(value === "talkha" ? "طلخا" : value === "mashaya" ? "المشاية" : value)).join("، ") || "غير محدد"}</p><p><b>UID:</b> <bdi>${escapeHtml(item.id)}</bdi></p>${item.staffId ? `<p><b>عضو الفريق:</b> ${escapeHtml((state.collections.get("staff") || []).find(member => member.id === item.staffId)?.nameAr || item.staffId)}</p>` : ""}<p>${escapeHtml((item.authProviders || []).join(" • "))} • ${escapeHtml(item.accountStatus || (item.active === false ? "DISABLED" : "ACTIVE"))} • آخر دخول: ${escapeHtml(item.lastSignInAt ? dateTime(item.lastSignInAt) : "غير متاح")}</p>${item.role === "worker" ? (()=>{const row=(state.workerRankingRows||[]).find(r=>r.staffId===item.staffId);return row?`<p class="account-worker-performance"><b>أداء الفرع المختار:</b> ${money(row.achieved)} / ${money(row.target)} • ${row.achievementPercent==null?'بدون هدف':Math.round(row.achievementPercent)+'%'}<br>${Number(row.completedBookings)} حجز مكتمل • ${Number(row.completedTasks)} مهمة مكتملة • ترتيب #${Number(row.rank)}</p>`:'<p>الأداء متاح من ترتيب الفريق بعد اختيار فرع العامل.</p>';})():""}<div class="permission-tags">${(item.role === "admin" ? ["كل الصلاحيات"] : item.permissions || []).map(value => `<span>${escapeHtml(permissionLabels[value] || value)}</span>`).join("")}</div>${state.role === "admin" && item.role !== "admin" && item.id !== state.user?.uid ? `<div class="entity-actions">${item.role === "worker" ? `<button class="small-button" type="button" data-access-action="username" data-uid="${escapeAttr(item.id)}">تعيين اسم مستخدم</button>` : ""}<button class="small-button" type="button" data-access-action="disable" data-uid="${escapeAttr(item.id)}">تعطيل</button><button class="small-button" type="button" data-access-action="activate" data-uid="${escapeAttr(item.id)}">تفعيل</button><button class="small-button" type="button" data-access-action="revoke" data-uid="${escapeAttr(item.id)}">إبطال الجلسات</button>${item.staffId ? `<button class="small-button" type="button" data-access-action="unlink" data-uid="${escapeAttr(item.id)}">فك الربط</button>` : ""}<button class="small-button" type="button" data-edit-user-access="${escapeAttr(item.id)}">تعديل الصلاحيات</button><button class="small-button danger" type="button" data-secure-delete-user="${escapeAttr(item.id)}" data-secure-delete-label="حساب ${escapeAttr(item.name || item.email || "العامل")}">حذف الحساب</button></div>` : ""}</article>`).join("") || '<div class="empty-state">لا توجد حسابات مسجلة.</div>';
+  $("#userAccountsList").innerHTML = items.map(item => {
+    const role = ({ admin: "أدمن", manager: "مدير فرع", cashier: "كاشير", worker: "عامل", media: "محتوى" })[item.role] || item.role || "—";
+    const status = item.accountStatus || (item.active === false ? "DISABLED" : "ACTIVE");
+    const branches = item.role === "admin" ? "كل الفروع" : (item.branchIds || []).map(branchLabel).join("، ") || "غير محدد";
+    return `<article class="entity-card user-access-card ux-account-row">
+      <h3>${escapeHtml(item.name || item.email || item.id)}</h3>
+      <small class="ux-account-role">${escapeHtml(role)}</small>
+      <small class="ux-account-branch">${escapeHtml(branches)}</small>
+      <span class="status-pill ux-account-status" data-status="${escapeAttr(status)}">${escapeHtml(accountStatusLabel(status))}</span>
+      ${item.mustChangePassword && item.role !== 'worker' ? `<button type="button" class="small-button" data-retry-activation="${escapeAttr(item.id)}">إعادة إنشاء رابط التفعيل</button>` : ''}
+      <button type="button" class="small-button" data-account-details="${escapeAttr(item.id)}" aria-haspopup="dialog">التفاصيل</button>
+    </article>`;
+  }).join("") || '<div class="empty-state">لا توجد حسابات مسجلة.</div>';
+  const drawer = $("#uxAccountDrawer");
+  if (drawer.open) {
+    const selected = items.find(item => item.id === drawer.dataset.uid);
+    if (!selected) drawer.close();
+    else {
+      const active = document.activeElement;
+      const attribute = ["data-access-action", "data-edit-user-access", "data-secure-delete-user"].find(key => active?.hasAttribute(key));
+      const value = attribute && active.getAttribute(attribute);
+      renderAccountDetail(selected);
+      if (attribute) [...drawer.querySelectorAll("[" + attribute + "]")].find(button => button.getAttribute(attribute) === value)?.focus();
+    }
+  }
 }
+
+
+function renderAccountDetail(item) {
+  $("#uxAccountDrawerContent").innerHTML = `<article class="entity-card user-access-card"><h3>${escapeHtml(item.name || item.email || item.id)}</h3><p>${escapeHtml(item.username || item.phone || item.email || "—")} • ${escapeHtml(({ admin: "أدمن", manager: "مسؤول الفرع", cashier: "كاشير", worker: "عامل", media: "الميديا" })[item.role] || item.role || "—")}</p><p><b>الفروع:</b> ${item.role === "admin" ? "كل الفروع" : (item.branchIds || []).map(value => escapeHtml(value === "talkha" ? "طلخا" : value === "mashaya" ? "المشاية" : value)).join("، ") || "غير محدد"}</p><p><b>UID:</b> <bdi>${escapeHtml(item.id)}</bdi></p>${item.staffId ? `<p><b>عضو الفريق:</b> ${escapeHtml((state.collections.get("staff") || []).find(member => member.id === item.staffId)?.nameAr || item.staffId)}</p>` : ""}<p>${escapeHtml((item.authProviders || []).join(" • "))} • ${escapeHtml(accountStatusLabel(item.accountStatus || (item.active === false ? "DISABLED" : "ACTIVE")))} • آخر دخول: ${escapeHtml(item.lastSignInAt ? dateTime(item.lastSignInAt) : "غير متاح")}</p>${item.role === "worker" ? (()=>{const row=(state.workerRankingRows||[]).find(r=>r.staffId===item.staffId);return row?`<p class="account-worker-performance"><b>أداء الفرع المختار:</b> ${money(row.achieved)} / ${money(row.target)} • ${row.achievementPercent==null?'بدون هدف':Math.round(row.achievementPercent)+'%'}<br>${Number(row.completedBookings)} حجز مكتمل • ${Number(row.completedTasks)} مهمة مكتملة • ترتيب #${Number(row.rank)}</p>`:'<p>الأداء متاح من ترتيب الفريق بعد اختيار فرع العامل.</p>';})():""}<div class="permission-tags">${(item.role === "admin" ? ["كل الصلاحيات"] : item.permissions || []).map(value => `<span>${escapeHtml(permissionLabels[value] || value)}</span>`).join("")}</div>${state.role === "admin" && item.role !== "admin" && item.id !== state.user?.uid ? `<div class="entity-actions">${item.role === "worker" ? `<button class="small-button" type="button" data-access-action="username" data-uid="${escapeAttr(item.id)}">تعيين اسم مستخدم</button>` : ""}<button class="small-button" type="button" data-access-action="disable" data-uid="${escapeAttr(item.id)}">تعطيل</button><button class="small-button" type="button" data-access-action="activate" data-uid="${escapeAttr(item.id)}">تفعيل</button><button class="small-button" type="button" data-access-action="revoke" data-uid="${escapeAttr(item.id)}">إبطال الجلسات</button>${item.staffId ? `<button class="small-button" type="button" data-access-action="unlink" data-uid="${escapeAttr(item.id)}">فك الربط</button>` : ""}<button class="small-button" type="button" data-edit-user-access="${escapeAttr(item.id)}">تعديل الصلاحيات</button><button class="small-button danger" type="button" data-secure-delete-user="${escapeAttr(item.id)}" data-secure-delete-label="حساب ${escapeAttr(item.name || item.email || "العامل")}">حذف الحساب</button></div>` : ""}</article>`;
+}
+
+$("#userAccountsList").addEventListener("click", async event => {
+  const retry=event.target.closest('[data-retry-activation]');
+  if(retry){
+    if(retry.disabled)return;retry.disabled=true;
+    try{const result=await retryStaffActivation(retry.dataset.retryActivation);if(result.activationLink){await navigator.clipboard?.writeText(result.activationLink).catch(()=>{});prompt('رابط التفعيل للمستخدم؛ أرسله له بشكل آمن:',result.activationLink);toast('اتعمل رابط تفعيل جديد');}}
+    catch(error){toast(error.message||'تعذر إنشاء رابط التفعيل؛ راجع إعداد البريد والنطاق',true);}
+    finally{retry.disabled=false;}return;
+  }
+  const trigger = event.target.closest("[data-account-details]");
+  if (!trigger) return;
+  const item = (state.collections.get("users") || []).find(row => row.id === trigger.dataset.accountDetails);
+  if (!item) return;
+  const drawer = $("#uxAccountDrawer");
+  drawer.dataset.uid = item.id;
+  renderAccountDetail(item);
+  drawer.showModal();
+});
+$("#uxAccountDrawer").addEventListener("close", event => {
+  const drawer = event.currentTarget;
+  $("#uxAccountDrawerContent").replaceChildren();
+  [...$("#userAccountsList").querySelectorAll("[data-account-details]")]
+    .find(button => button.dataset.accountDetails === drawer.dataset.uid)?.focus();
+  delete drawer.dataset.uid;
+});
+
 
 function workerSelectOptions(selected = "", branchId = "") {
   return (state.collections.get("staff") || []).filter(item => item.active !== false && (!branchId || (item.branchIds || []).includes(branchId))).map(item => `<option value="${escapeAttr(item.id)}" ${item.id === selected ? "selected" : ""}>${escapeHtml(item.nameAr || item.id)} • ${(item.branchIds || []).map(branchLabel).join(" / ")}</option>`).join("");
@@ -604,12 +944,15 @@ function syncWorkerAccountFields(role, selectedStaffId = "") {
   const create = role === "worker";
   $("#accountEmailField").hidden = create;
   $("#accountEmailField input").required = !create;
+  $("#accountEmailField input").disabled = create;
   $("#accountUsernameField").hidden = !create;
   $("#accountUsernameField input").required = create;
+  $("#accountUsernameField input").disabled = !create;
   const field = $("#accountStaffField");
   if (field) field.hidden = !create;
   if ($("#accountStaff")) {
     $("#accountStaff").required = create;
+    $("#accountStaff").disabled = !create;
     $("#accountStaff").innerHTML = `<option value="">اختر العامل</option>${workerSelectOptions(selectedStaffId)}`;
   }
 }
@@ -634,7 +977,7 @@ function renderAttendance() {
     const record = item.attendance;
     const present = isToday && item.status === "PRESENT";
     const statusText = item.status === "PRESENT" ? (isToday ? "موجود الآن" : "حضر ولم يسجل الانصراف") : item.status === "CHECKED_OUT" ? "حضر وانصرف" : "غير حاضر";
-    return `<article class="attendance-card ${present ? "present" : ""}"><header><img src="${escapeAttr(safeMediaUrl(item.imageUrl) || "/assets/el-mezaen-mark-v2.webp")}" alt=""><div><b>${escapeHtml(item.nameAr)}</b><small>${(item.branchIds || []).map(id => escapeHtml(branchLabel(id))).join(" • ")}</small></div></header><span class="attendance-state">${statusText}</span>${record ? `<small>الحضور ${escapeHtml(record.checkInTime || dateTime(record.checkInAt))}${record.checkOutTime ? ` • الانصراف ${escapeHtml(record.checkOutTime)}` : ""}</small><small>${record.locationEvidence?.method==="MANUAL"?"تسجيل حضور يدوي بواسطة مسؤول الفرع":Number.isFinite(record.locationEvidence?.distanceMeters)?"المسافة المسجلة: "+Number(record.locationEvidence.distanceMeters)+" متر":"الموقع غير متاح في السجل"}</small>` : ""}<footer>${isToday && !item.accountRole && ["admin","manager","cashier"].includes(state.role) && (state.role==="admin"||state.permissions.has(state.role==="cashier"?"teamOperations":"attendance")) && (!record || present) ? `<button class="small-button" type="button" data-manual-attendance="${present?"checkOut":"checkIn"}" data-manual-staff="${escapeAttr(item.staffId)}" data-manual-branch="${escapeAttr(record?.branchId||($("#attendanceBranch")?.value!=="all"?$("#attendanceBranch")?.value:item.branchIds?.find(id=>state.role==="admin"||state.branchIds.includes(id)))||"")}" data-manual-name="${escapeAttr(item.nameAr)}">${present?"تسجيل انصراف يدوي":"تسجيل حضور يدوي"}</button>`:""}${present && !item.accountRole && (state.permissions.has("tasks") || state.permissions.has("bookings") || state.role === "admin") ? `<button class="small-button" type="button" data-notify-worker="${escapeAttr(item.staffId)}" data-notify-branch="${escapeAttr(record?.branchId || item.branchIds?.[0] || "")}">تنبيه ${escapeHtml(item.nameAr)}</button>` : ""}</footer></article>`;
+    return `<article class="attendance-card ${present ? "present" : ""}"><header><img src="${escapeAttr(safeMediaUrl(item.imageUrl) || "/assets/el-mezaen-mark-v2.webp")}" alt=""><div><b>${escapeHtml(item.nameAr)}</b><small>${(item.branchIds || []).map(id => escapeHtml(branchLabel(id))).join(" • ")}</small></div></header><span class="attendance-state">${statusText}</span>${isToday && !record && item.hasLinkedAccount === false ? '<small>اربط العامل بحساب فعال لتسجيل الحضور.</small>' : ''}${record ? `<small>الحضور ${escapeHtml(record.checkInTime || dateTime(record.checkInAt))}${record.checkOutTime ? ` • الانصراف ${escapeHtml(record.checkOutTime)}` : ""}</small><small>${record.locationEvidence?.method==="MANUAL"?"تسجيل حضور يدوي بواسطة مسؤول الفرع":Number.isFinite(record.locationEvidence?.distanceMeters)?"المسافة المسجلة: "+Number(record.locationEvidence.distanceMeters)+" متر":"الموقع غير متاح في السجل"}</small>` : ""}<footer>${isToday && !item.accountRole && ["admin","manager","cashier"].includes(state.role) && (state.role==="admin"||state.permissions.has(state.role==="cashier"?"teamOperations":"attendance")) && (present || !record && item.hasLinkedAccount !== false) ? `<button class="small-button" type="button" data-manual-attendance="${present?"checkOut":"checkIn"}" data-manual-staff="${escapeAttr(item.staffId)}" data-manual-branch="${escapeAttr(record?.branchId||($("#attendanceBranch")?.value!=="all"?$("#attendanceBranch")?.value:item.branchIds?.find(id=>state.role==="admin"||state.branchIds.includes(id)))||"")}" data-manual-name="${escapeAttr(item.nameAr)}">${present?"تسجيل انصراف يدوي":"تسجيل حضور يدوي"}</button>`:""}${present && !item.accountRole && (state.permissions.has("tasks") || state.permissions.has("bookings") || state.role === "admin") ? `<button class="small-button" type="button" data-notify-worker="${escapeAttr(item.staffId)}" data-notify-branch="${escapeAttr(record?.branchId || item.branchIds?.[0] || "")}">تنبيه ${escapeHtml(item.nameAr)}</button>` : ""}</footer></article>`;
   }).join("") || '<div class="empty-state">لا يوجد عمال مطابقون للفرع والتاريخ.</div>';
   renderStaffSummary();
 }
@@ -667,19 +1010,21 @@ function renderAdminTasks() {
   if ($("#taskStaff")) $("#taskStaff").innerHTML = `<option value="">اختر العامل</option>${workerSelectOptions("", branch)}`;
 }
 
-async function loadAttendance(silent = false) {
+async function loadAttendance(silent = false, { includeTasks = true } = {}) {
   const dateKey = $("#attendanceDate")?.value || cairoDateKey();
   const branchId = $("#attendanceBranch")?.value || "all";
   const version = ++attendanceRequestVersion;
   try {
-    const result = await getAttendanceDashboard(dateKey, branchId);
+    const result = await getAttendanceDashboard(dateKey, branchId, includeTasks ? undefined : { includeTasks: false });
     if (version !== attendanceRequestVersion || branchId !== $("#attendanceBranch")?.value) return;
-    state.attendance = result;
+    state.attendance = includeTasks ? result : { ...result, tasks: state.attendance.tasks || [] };
     state.loadedAt.attendance = Date.now();
-    renderAttendance();
-    renderAdminTasks();
+    if (includeTasks) {
+      state.loadedAt.attendanceTasks = Date.now();
+      renderAttendance();
+      renderAdminTasks();
+    }
     renderBookings();
-    renderDashboardAttendanceSummary();
   } catch (error) { if (!silent) toast(error.message || "تعذر تحميل الحضور", true); }
 }
 
@@ -694,6 +1039,8 @@ async function loadCashierTeam() {
     const result = await getAttendanceDashboard(cairoDateKey(), branchId);
     if (version !== teamRequestVersion || !["calendar", "bookings"].includes(state.section)) return;
     state.attendance = result;
+    state.loadedAt.attendance = Date.now();
+    state.loadedAt.attendanceTasks = Date.now();
     renderCashierTeam();
     if (state.section === "bookings") renderBookings();
   } catch (error) {
@@ -772,7 +1119,7 @@ function renderWorkerWorkspace() {
   $("#workerTargetTotal").textContent = money(target.target);
   $("#workerTargetAchieved").textContent = money(target.achieved);
   $("#workerTargetRemaining").textContent = money(target.remaining);
-  $("#workerBookings").innerHTML = (worker.bookings || []).map(item => `<article class="worker-booking-card" data-worker-booking="${escapeAttr(item.id || item.code)}"><time>${escapeHtml(item.bookingDate || "")} • ${escapeHtml(item.bookingTime || "")}</time><b>${escapeHtml(item.customerName || "عميل")}</b><span>${escapeHtml((item.serviceNamesAr || []).join(" + "))}</span><small>${escapeHtml(statusLabel(item.status))} • ${escapeHtml(branchLabel(item.branchId))}</small></article>`).join("") || '<div class="empty-state">لا توجد مواعيد قادمة.</div>';
+  $("#workerBookings").innerHTML = (worker.bookings || []).map(item => `<article class="worker-booking-card" data-worker-booking="${escapeAttr(item.id || item.code)}"><time>${escapeHtml(formatBookingDate(item.bookingDate))} • ${escapeHtml(formatBookingTime(item.bookingTime || ""))}</time><b>${escapeHtml(item.customerName || "عميل")}</b><span>${escapeHtml((item.serviceNamesAr || []).join(" + "))}</span><small>${escapeHtml(statusLabel(item.status))} • ${escapeHtml(branchLabel(item.branchId))}</small></article>`).join("") || '<div class="empty-state">لا توجد مواعيد قادمة.</div>';
   const notifications = (worker.notifications || []).map(item => ({ ...item, id: item.id, title: item.title || "تنبيه", details: item.body || "", assigneeNameAr: staff.nameAr, status: item.read ? "SEEN" : "NEW", priority: item.type === "alert" ? "urgent" : "normal" }));
   $("#workerTaskGrid").innerHTML = (worker.tasks || []).map(item => renderTaskCard(item, true)).join("") || '<div class="empty-state">لا توجد مهام أو تنبيهات.</div>';
   const branchSelect = $("#workerAttendanceBranch");
@@ -819,13 +1166,35 @@ async function sendWorkerAlert(button) {
     const fingerprint=JSON.stringify([staffId,branchId,bookingId,message]);
     if(button.dataset.alertFingerprint!==fingerprint){button.dataset.alertFingerprint=fingerprint;button.dataset.alertKey=crypto.randomUUID();}
     const result=await notifyWorker({ staffId, branchId, bookingId, message, idempotencyKey:button.dataset.alertKey });
+    if(bookingId&&Number.isSafeInteger(Number(result?.assignmentRevision))){const update=row=>{row.workerNotificationStatus={...(row.workerNotificationStatus||{}),[staffId]:{notificationId:result.notificationId,assignmentRevision:Number(result.assignmentRevision),status:result.delivery?.status||'PENDING_DELIVERY'}};};if(receipt)update(receipt);serverTransactions?.updateRow?.(bookingId,update);if(state.section==='bookings')renderBookings();}
     toast(result?.delivery?.sent>0?'تم حفظ التنبيه وقبوله للإرسال على أجهزة العامل':'التنبيه محفوظ في حساب العامل؛ لا يوجد تأكيد إرسال للموبايل. راجع تفعيل الإشعارات');
   }).catch(error => toast(error.message || "تعذر إرسال التنبيه", true));
 }
 
 const assignmentSuggestions=new Map();
 const assignmentContext=item=>JSON.stringify([state.user?.uid,state.role,$('#headerBranchFilter').value,item.branchId,item.id,item.bookingDate,item.bookingTime,item.orderRevision||0]);
-async function suggestBookingWorker(bookingId,button){const item=state.dashboard.bookings.find(value=>value.id===bookingId);if(!item)return;const key=assignmentContext(item);await withButtonBusy(button,async()=>{const result=await getWorkerAvailability({branchId:item.branchId,dateKey:item.bookingDate,bookingId:item.id});if(key!==assignmentContext(item))return;assignmentSuggestions.set(key,{at:Date.now(),rows:result.candidates||[]});renderBookings();const select=document.querySelector(`[data-assign-worker-select="${CSS.escape(item.id)}"]`),best=result.candidates?.find(row=>row.canAssign);if(select&&best)select.value=best.id;toast(best?'تم اقتراح أقل عامل ضغطًا من المتاحين للموعد':'لا يوجد عامل متاح لهذا الموعد؛ راجع الوقت أو الجدول',!best);}).catch(error=>toast(error.message||'تعذر مراجعة العمال',true));}
+function renderBookingAssignmentControls(item){
+  const terminal=["completed","no_show","rejected","cancelled"].includes(item.status);
+  if(terminal||item.productOnly||!['pending','confirmed'].includes(item.status)||!(state.permissions.has('bookings')||state.role==='admin'))return '';
+  const attendanceReady=state.attendance.dateKey===cairoDateKey()&&(state.attendance.branchId===item.branchId||state.attendance.branchId==='all')&&Date.now()-state.loadedAt.attendance<=45_000;
+  const presentWorkers=attendanceReady?(state.attendance.rows||[]).filter(worker=>worker.status==='PRESENT'&&(worker.branchIds||[]).includes(item.branchId)):[];
+  const suggestion=assignmentSuggestions.get(assignmentContext(item)),ranked=suggestion&&Date.now()-suggestion.at<30_000?suggestion.rows:null,ready=attendanceReady||Boolean(ranked);
+  const options=ranked?ranked.map(worker=>`<option value="${escapeAttr(worker.id)}" ${worker.id===item.staffId?'selected':''} ${!worker.canAssign?'disabled':''}>${escapeHtml(worker.nameAr)} · ${escapeHtml(worker.reason)} · ${worker.bookingCount} حجوزات / ${worker.workloadMinutes} دقيقة</option>`).join(''):presentWorkers.map(worker=>`<option value="${escapeAttr(worker.staffId)}" ${worker.staffId===item.staffId?'selected':''}>${escapeHtml(worker.nameAr)} · ${escapeHtml(staffOperationalLabel({...worker,id:worker.staffId},item.branchId))}</option>`).join('');
+  const availabilityNote=ready?'':`<p class="booking-assignment-availability" role="status">بيانات التواجد غير جاهزة؛ التعيين متوقف لحين التحقق. يمكنك طلب اقتراح متاح.</p>`;
+  return `<div class="booking-worker-controls booking-assignment-controls">${availabilityNote}<label>العامل<select aria-label="اختيار عامل للحجز" data-assign-worker-select="${escapeAttr(item.id)}" ${ready?'':'disabled'}><option value="">${ready?(state.role==='cashier'?'اختر عاملًا · التواجد غير مؤكد':'اختر الموجود بالمحل'):'اختر العامل بعد التحقق من التواجد'}</option>${options}</select></label><div class="booking-assignment-actions"><button type="button" data-suggest-worker="${escapeAttr(item.id)}">اقتراح عامل متاح</button><button type="button" class="small-button primary" data-assign-booking="${escapeAttr(item.id)}" ${ready?'':'disabled'}>تحويل العامل</button></div></div>`;
+}
+function openBookingAssignmentDialog(bookingId,show=true){
+  const item=state.dashboard.bookings.find(value=>value.id===bookingId),dialog=$('#bookingAssignmentDialog');
+  if(!item||!dialog)return;
+  const controls=renderBookingAssignmentControls(item);
+  if(!controls)return;
+  dialog.dataset.bookingId=item.id;
+  $('#bookingAssignmentContext').textContent=[item.code,item.customerName,branchLabel(item.branchId),formatBookingDate(item.bookingDate),formatBookingTime(item.bookingTime)].filter(Boolean).join(' · ');
+  $('#bookingAssignmentBody').innerHTML=controls;
+  if(show&&!dialog.open)dialog.showModal();
+  if(dialog.open)dialog.querySelector('[data-assign-worker-select]:not(:disabled)')?.focus();
+}
+async function suggestBookingWorker(bookingId,button){const item=state.dashboard.bookings.find(value=>value.id===bookingId);if(!item)return;const key=assignmentContext(item);await withButtonBusy(button,async()=>{const result=await getWorkerAvailability({branchId:item.branchId,dateKey:item.bookingDate,bookingId:item.id});if(key!==assignmentContext(item))return;assignmentSuggestions.set(key,{at:Date.now(),rows:result.candidates||[]});const dialog=$('#bookingAssignmentDialog'),active=dialog?.open&&dialog.dataset.bookingId===item.id,best=result.candidates?.find(row=>row.canAssign);if(active){openBookingAssignmentDialog(bookingId,false);const select=dialog.querySelector(`[data-assign-worker-select="${CSS.escape(item.id)}"]`);if(select&&best)select.value=best.id;}toast(best?'تم اقتراح أقل عامل ضغطًا من المتاحين للموعد':'لا يوجد عامل متاح لهذا الموعد؛ راجع الوقت أو الجدول',!best);},{spinnerOnly:true,loadingLabel:'جارٍ التحقق من التواجد'}).catch(error=>toast(error.message||'تعذر مراجعة العمال',true));}
 async function assignBookingToWorker(bookingId, staffId, button) {
   const item = state.dashboard.bookings.find(value => value.id === bookingId);
   if (!item || !staffId) return toast("اختر العامل أولًا", true);
@@ -834,9 +1203,10 @@ async function assignBookingToWorker(bookingId, staffId, button) {
     const result = await rescheduleBooking({ id: item.id, date: item.bookingDate, time: item.bookingTime, staffId, requestId:button.dataset.assignmentKey });
     Object.assign(item, { staffId: result.workerId, staffNameAr: result.workerNameAr, ...(result.items?{items:result.items,workerIds:result.workerIds,orderRevision:result.orderRevision}:{}) });
     assignmentSuggestions.clear();
+    const dialog=$('#bookingAssignmentDialog');if(dialog?.dataset.bookingId===item.id)dialog.close();
     renderBookings();
     toast(`تم تحويل الحجز إلى ${result.workerNameAr}`);
-  }).catch(error => toast(error.message || "تعذر تحويل الحجز", true));
+  },{spinnerOnly:true,loadingLabel:'جارٍ تحويل العامل'}).catch(error => toast(error.message || "تعذر تحويل الحجز", true));
 }
 
 async function updateWorkerPhoto(file, input) {
@@ -875,9 +1245,10 @@ async function submitUserAccount(event) {
       await navigator.clipboard?.writeText(result.activationLink).catch(() => {});
       prompt("تم إنشاء الحساب. انسخ رابط التفعيل وأرسله للمستخدم (تمت محاولة نسخه تلقائيًا):", result.activationLink);
     }
-    toast("تم إنشاء الحساب وتطبيق الصلاحيات");
+    if(result.activationPending)toast("الحساب اتعمل لكن رابط التفعيل مااتولدش؛ افتح تفاصيل الحساب واستخدم إعادة إنشاء رابط التفعيل.",true);
+    else toast("تم إنشاء الحساب وتطبيق الصلاحيات");
   } catch (error) { toast(error.message || "تعذر إنشاء الحساب", true); }
-  finally { button.disabled = false; }
+  finally { formElement.elements.password.value = ''; button.disabled = false; }
 }
 
 async function loadDashboard(silent = false) {
@@ -887,43 +1258,37 @@ async function loadDashboard(silent = false) {
   $(".desktop-monthly-target")?.setAttribute("aria-busy", "true");
   if (!state.loadedAt.dashboard) setDashboardMetricsUnavailable();
   $("#dashboardDataError").hidden = true;
+  if (!state.loadedAt.dashboard && $("#dashboardUpcomingList")) $("#dashboardUpcomingList").textContent = "جارٍ تحميل الحجوزات القادمة…";
   try {
     const branchId = $("#dashboardBranchFilter")?.value || "all";
+    // A single-branch shift lookup is independent from the dashboard aggregate.
+    // Start it now so a slow KPI callable cannot keep the shift card pending.
+    if (branchId !== "all") void loadDashboardShiftState(branchId);
     const result = await getDashboard(branchId);
     if (requestVersion !== dashboardRequestVersion || branchId !== $("#dashboardBranchFilter")?.value) return;
     detectNewBookings(result.bookings || []);
     state.dashboard = result;
+    alertDashboardScope = scopeForAlerts();
     state.loadedAt.dashboard = Date.now();
 
     renderDashboard();
+    if(state.section==="bookings")renderBookings();
     if(state.role==="admin")void loadTargetAchievementAlerts();
     document.dispatchEvent(new CustomEvent("mz:dashboard-ready",{detail:{branchId}}));
-    $("#headerBranchLabel").textContent = branchLabel(branchId);
-    void loadDashboardShiftState(branchId);
-    if (canOpenSection("attendance")) void loadDashboardAttendance(branchId);
+    if (branchId === "all") void loadDashboardShiftState(branchId);
   } catch (error) {
     if (requestVersion !== dashboardRequestVersion) return;
     document.dispatchEvent(new CustomEvent("mz:dashboard-error"));
     setDashboardMetricsUnavailable(error.message || "تعذر تحميل لوحة الإدارة");
+    if ($("#dashboardUpcomingList")) $("#dashboardUpcomingList").textContent = "تعذر تحميل الحجوزات القادمة. أعد المحاولة من تنبيه اللوحة.";
     if (!silent) toast(error.message || "تعذر تحميل لوحة الإدارة", true);
+    return false;
   } finally { if (requestVersion === dashboardRequestVersion) { $("#dashboard")?.removeAttribute("aria-busy"); $(".mobile-monthly-target")?.removeAttribute("aria-busy"); $(".desktop-monthly-target")?.removeAttribute("aria-busy"); } }
-}
-
-async function loadDashboardAttendance(branchId) {
-  if (state.attendance.dateKey === cairoDateKey() && state.attendance.branchId === branchId && Date.now() - state.loadedAt.attendance < 45_000) return renderDashboardAttendanceSummary();
-  try {
-    const result = await getAttendanceDashboard(cairoDateKey(), branchId);
-    if (branchId !== $("#dashboardBranchFilter")?.value) return;
-    state.attendance = result;
-    state.loadedAt.attendance = Date.now();
-    renderDashboardAttendanceSummary();
-  } catch { $("#dashboardAttendanceSummary").textContent = "تعذر تحديث الحضور لهذا الفرع."; }
 }
 
 function setDashboardMetricsUnavailable(message = "") {
   ["statTodayRevenue", "statTodayBookings", "statCompletedToday", "statUpcomingBookings", "statTodayReceipts", "statTodayCash", "statUnpaid", "statAverageTicket", "statTodayExpenses", "statTodayNet"].forEach(id => { const element = $("#" + id); if (element) element.textContent = "—"; });
   if ($("#dashboardUpcomingList")) $("#dashboardUpcomingList").innerHTML = '<p class="empty-state">تعذر تحميل الحجوزات القادمة.</p>';
-  if ($("#dashboardAlertsPreview")) $("#dashboardAlertsPreview").innerHTML = '<p class="empty-state">تعذر تحميل التنبيهات.</p>';
   ["dashboardMonthTargetPercent", "dashboardMonthTargetTotal", "dashboardMonthTargetAchieved", "dashboardMonthTargetRemaining", "desktopMonthTargetPercent", "desktopMonthTargetTotal", "desktopMonthTargetAchieved", "desktopMonthTargetRemaining"].forEach(id => { const element = $("#" + id); if (element) element.textContent = "—"; });
   ["dashboardMonthTargetProgress", "desktopMonthTargetProgress"].forEach(id => { const progress = $("#" + id); if (progress) { progress.value = 0; progress.textContent = "0%"; } });
   const errorState = $("#dashboardDataError");
@@ -941,37 +1306,77 @@ async function loadCashierDashboard(silent = false) {
     const nextBookings = Array.isArray(result.bookings) ? result.bookings : [];
     const scopedBookings = selectedBranch === "all" ? nextBookings : nextBookings.filter(item => item.branchId === selectedBranch);
     detectNewBookings(scopedBookings);
-    state.dashboard = { ...state.dashboard, bookings: scopedBookings, stats: { ...state.dashboard.stats, ...(result.stats || {}) } };
+    state.dashboard = { ...state.dashboard, bookings: scopedBookings, stats: { ...(alertDashboardScope === scopeForAlerts() ? state.dashboard.stats : {}), ...(result.stats || {}) } };
+    alertDashboardScope = scopeForAlerts();
     state.loadedAt.cashier = Date.now();
     renderDashboard();
-  } catch (error) { if (!silent) toast(error.message || "تعذر تحميل شاشة الكاشير", true); }
+    if(state.section==="bookings")renderBookings();
+  } catch (error) { if (!silent) toast(error.message || "تعذر تحميل شاشة الكاشير", true); return false; }
 }
 
-async function refreshCashierOperations() {
+async function refreshCashierOperations({ refreshSnapshot = true } = {}) {
   if(serverTransactions)void serverTransactions.load();
   if (!["manager","cashier"].includes(state.role)) return;
-  await Promise.allSettled([loadCashOperations(true), loadCashierDashboard(true)]);
+  const tasks = [loadCashOperations(true)];
+  if (refreshSnapshot) tasks.push(loadCashierDashboard(true));
+  await Promise.allSettled(tasks);
 }
 
 let businessRequestVersion=0;
-async function loadBusiness(silent = false) {
+let businessLoad, businessLoadedScope, inventoryBusinessScope;
+const inventoryBusinessStats = ["inventoryValue", "productPurchaseCost", "productStockValue", "productLowStock", "lowStockCount"];
+function businessReadScope() {
+  return JSON.stringify([collectionRequestEpoch, state.user?.uid, state.role, [...state.permissions].sort(), [...state.branchIds].sort(),
+    $("#headerBranchFilter").value, $("#payrollMonth")?.value || cairoDateKey().slice(0, 7)]);
+}
+async function loadBusiness(silent = false, scope = "full") {
+  const context = businessReadScope(), user = state.user;
+  if (scope === "inventory" && inventoryBusinessScope === context && Date.now() - state.loadedAt.inventoryBusiness < 45_000) return renderBusiness();
+  if (scope === "inventory" && businessLoad?.context === context && businessLoad.user === user) {
+    const active = businessLoad;
+    await active.promise;
+    if (active.silent && !silent && active.outcome.error && active.version === businessRequestVersion
+        && user === state.user && context === businessReadScope()) toast(active.outcome.error.message || "تعذر تحميل بيانات تشغيل المحل", true);
+    return active.outcome.error ? false : undefined;
+  }
   const version=++businessRequestVersion, branchId=$("#headerBranchFilter").value;
   const month = $("#payrollMonth")?.value || cairoDateKey().slice(0, 7);
+  const outcome = { error: null };
+  const loading = (async () => {
   try {
     const [business, serviceTargets] = await Promise.all([
-      getBusinessDashboard(month, branchId),
-      state.role === "admin" || state.permissions.has("payroll") ? getServiceTargetsDashboard(month, branchId) : Promise.resolve({ targets: [] })
+      getBusinessDashboard(month, branchId, scope === "inventory" ? scope : undefined),
+      scope !== "inventory" && (state.role === "admin" || state.permissions.has("payroll")) ? getServiceTargetsDashboard(month, branchId) : Promise.resolve({ targets: [] })
     ]);
-    if(version!==businessRequestVersion || branchId!==$("#headerBranchFilter").value)return;
-    state.business = { ...business, serviceTargets: serviceTargets.targets || [] };
-    state.loadedAt.business = Date.now();
+    if(version!==businessRequestVersion || user !== state.user || context !== businessReadScope())return;
+    if (scope === "inventory") {
+      if (business.scope !== "inventory" || business.month !== month || !Array.isArray(business.inventory)
+          || inventoryBusinessStats.some(key => !Number.isFinite(business.stats?.[key]))) throw new Error("تعذر التحقق من بيانات المخزون، حاول التحديث مرة أخرى");
+      state.business = { ...state.business, inventory: business.inventory,
+        stats: { ...state.business.stats, ...Object.fromEntries(inventoryBusinessStats.map(key => [key, business.stats[key]])) } };
+    } else {
+      state.business = { ...business, serviceTargets: serviceTargets.targets || [] };
+      businessLoadedScope = context;
+      state.loadedAt.business = Date.now();
+      state.collections.set("drinks", state.business.drinks || []);
+    }
+    inventoryBusinessScope = context;
+    state.loadedAt.inventoryBusiness = Date.now();
     state.collections.set("inventoryItems", state.business.inventory || []);
-    state.collections.set("drinks", state.business.drinks || []);
     renderBusiness();
-  } catch (error) { if (!silent) toast(error.message || "تعذر تحميل بيانات تشغيل المحل", true); }
+    if ($("#adminAlertsDialog")?.open) renderAdminAlerts();
+  } catch (error) { outcome.error = error; if (user === state.user && context === businessReadScope() && version === businessRequestVersion && !silent) toast(error.message || "تعذر تحميل بيانات تشغيل المحل", true); }
+  })();
+  businessLoad = { context, user, version, silent, outcome, promise: loading };
+  try { await loading; return outcome.error ? false : undefined; }
+  finally { if (businessLoad?.promise === loading) businessLoad = undefined; }
 }
 
 async function loadCalendar(silent = false) {
+  const workspace = typeof bookingWorkspace !== "undefined" && state.section === "calendar" ? bookingWorkspace : null;
+  workspace?.checkContext();
+  if (workspace?.isHistory()) return;
+  const user = state.user;
   const requestVersion = ++calendarRequestVersion;
   const from = $("#calendarDate")?.value || cairoDateKey();
   const view = $("#calendarView")?.value || "day";
@@ -979,25 +1384,58 @@ async function loadCalendar(silent = false) {
   const end = new Date(`${from}T12:00:00Z`);
   if (view === "week") end.setUTCDate(end.getUTCDate() + 6);
   const to = end.toISOString().slice(0, 10);
-  try { const result = await getBookingCalendar(from, to, branchId);
+  workspace?.showStatus("جارٍ تحميل التقويم…");
+  try { const result = await (workspace && view === "day" ? getBookingCalendar(from, to, branchId, true) : getBookingCalendar(from, to, branchId));
+    if (user !== state.user || workspace && (state.section !== "calendar" || workspace.isHistory())) return;
     if (requestVersion !== calendarRequestVersion || branchId !== $("#calendarBranchFilter")?.value || from !== $("#calendarDate")?.value || view !== $("#calendarView")?.value) return;
     state.calendar = result; state.loadedAt.calendar = Date.now();
     const staffFilter = $("#calendarStaffFilter");
     if (staffFilter) { const current = staffFilter.value; staffFilter.innerHTML = '<option value="all">كل الموظفين</option>' + (state.calendar.staff || []).map(item => `<option value="${escapeAttr(item.id)}">${escapeHtml(item.nameAr || item.id)}</option>`).join(""); staffFilter.value = [...staffFilter.options].some(option => option.value === current) ? current : "all"; }
     renderCalendar(); }
-  catch (error) { if (requestVersion === calendarRequestVersion && !silent) toast(error.message || "تعذر تحميل التقويم", true); }
+  catch (error) {
+    if (requestVersion !== calendarRequestVersion || user !== state.user) return;
+    workspace?.showStatus("تعذّر تحميل التقويم. اضغط تحديث لإعادة المحاولة.");
+    if (!silent) toast(error.message || "تعذر تحميل التقويم", true);
+  }
 }
 
 const calendarPhoneLayout = matchMedia("(max-width: 720px)");
 
+let calendarSearchTimer;
+function cancelCalendarSearch() {
+  clearTimeout(calendarSearchTimer);
+  calendarSearchTimer = undefined;
+}
+function calendarSearchContext() {
+  return JSON.stringify([collectionRequestEpoch, state.section, state.role,
+    state.branchIds, [...state.permissions].sort(),
+    ...["headerBranchFilter", "calendarBranchFilter", "calendarDate", "calendarView"].map(id => $("#" + id)?.value)]);
+}
+function scheduleCalendarSearch() {
+  cancelCalendarSearch();
+  if (!state.user || state.section !== "calendar") return;
+  // Clearing search stays immediate; only consecutive typing is coalesced.
+  if (!$("#calendarSearch")?.value.trim()) return renderCalendar();
+  const user = state.user, context = calendarSearchContext();
+  calendarSearchTimer = setTimeout(() => {
+    calendarSearchTimer = undefined;
+    if (user === state.user && context === calendarSearchContext()) renderCalendar();
+  }, 150);
+}
+
 function renderCalendar() {
+  cancelCalendarSearch();
   const target = $("#bookingCalendar");
   if (!target) return;
   const query = $("#calendarSearch")?.value.trim().toLowerCase() || "";
   const branch = $("#calendarBranchFilter")?.value || "all";
   const staff = $("#calendarStaffFilter")?.value || "all";
   const payment = $("#calendarPaymentFilter")?.value || "all";
+  const workspace = typeof bookingWorkspace !== "undefined" && state.section === "calendar" ? bookingWorkspace : null;
+  workspace?.checkContext();
+  if (workspace?.isHistory()) return;
   const bookings = (state.calendar.bookings || []).filter(item =>
+    (!workspace || state.calendar.from === ($("#calendarDate")?.value || cairoDateKey())) &&
     (branch === "all" || item.branchId === branch) && (staff === "all" || item.staffId === staff) &&
     (payment === "all" || item.paymentStatus === payment) &&
     (!query || [item.code, item.customerName, item.phone].some(value => String(value || "").toLowerCase().includes(query))));
@@ -1009,11 +1447,12 @@ function renderCalendar() {
     const noShow = ["confirmed", "arrived"].includes(item.status) ? action("no_show", "لم يحضر") : "";
     const complete = item.status === "arrived" ? action(item.paymentStatus === "paid" ? "completed" : "checkout", item.paymentStatus === "paid" ? "اكتملت" : "تحصيل وإكمال") : "";
     const invoice = state.permissions.has("pos") ? `<button type="button" class="small-button" data-booking-pos="${escapeAttr(item.id)}">فتح الفاتورة</button>` : "";
-    return `<div class="booking-board-actions">${main}${complete}${noShow}${invoice}</div>`;
+    const secondary = noShow || invoice ? `<details class="ux-calendar-more" data-native-disclosure><summary>المزيد</summary><div>${noShow}${invoice}</div></details>` : "";
+    return `<div class="booking-board-actions">${main}${complete}${secondary}</div>`;
   };
   const groups = [{ key: "pending", label: "قيد المراجعة", color: "warning" }, { key: "confirmed", label: "مؤكدة", color: "primary", statuses: ["confirmed", "arrived"] }, { key: "completed", label: "اكتملت", color: "success" }, { key: "cancelled", label: "ملغاة", color: "danger", statuses: ["cancelled", "rejected"] }, { key: "no_show", label: "لم تحضر", color: "muted" }];
   const card = (item, mobile = false) => {
-    const slot = `<time>${escapeHtml(item.bookingDate || "")} · ${escapeHtml(item.bookingTime || "—")}</time>`;
+    const slot = `<time>${escapeHtml(formatBookingDate(item.bookingDate))} · ${escapeHtml(formatBookingTime(item.bookingTime))}</time>`;
     const status = mobile ? `<span class="calendar-card-status">${escapeHtml(statusLabel(item.status))}</span>` : "";
     const schedule = mobile ? `<span class="calendar-card-schedule">${slot}${status}</span>` : slot;
     const arrived = !mobile && item.status === "arrived" ? "وصل · " : "";
@@ -1023,66 +1462,109 @@ function renderCalendar() {
         <b>${escapeHtml(item.customerName || "عميل")}</b>
         <span>${escapeHtml((item.serviceNamesAr || []).join(" + "))}</span>
         <small>${arrived}${escapeHtml(workers.get(item.staffId) || item.staffNameAr || "بدون عامل")} · ${escapeHtml(branchLabel(item.branchId))}</small>
+        ${workspace?`<small>${money(item.total)} · ${escapeHtml(paymentLabel(item.paymentStatus))}</small>`:""}
       </button>
       ${boardQuickActions(item)}
     </article>`;
   };
   const mobile = calendarPhoneLayout.matches;
   target.classList.toggle("booking-calendar-list", mobile);
+  const statusFilter = $("#calendarMobileStatus")?.value || "all";
+  const scoped = workspace ? bookings.filter(item=>statusFilter==="all"||item.status===statusFilter||statusFilter==="cancelled"&&item.status==="rejected") : bookings;
+  if (workspace?.render(scoped,state.calendar,card,mobile)) return;
   if (mobile) {
     const filter = $("#calendarMobileStatus")?.value || "all";
-    const items = bookings.filter(item => filter === "all" || item.status === filter || (filter === "cancelled" && item.status === "rejected"));
+    const items = scoped.filter(item => filter === "all" || item.status === filter || (filter === "cancelled" && item.status === "rejected"));
     items.sort((a, b) => (a.bookingDate || "").localeCompare(b.bookingDate || "") ||
       (a.bookingTime || "").localeCompare(b.bookingTime || ""));
     target.innerHTML = items.map(item => card(item, true)).join("") || '<p class="booking-board-empty">لا توجد حجوزات بالحالة المختارة.</p>';
     return;
   }
   target.innerHTML = groups.map(group => {
-    const items = bookings.filter(item => (group.statuses || [group.key]).includes(item.status));
+    const items = scoped.filter(item => (group.statuses || [group.key]).includes(item.status));
     return `<section class="booking-board-column"><header><span><i class="board-status-dot ${group.color}"></i>${group.label}<b>${items.length}</b></span><small>${money(items.reduce((sum, item) => sum + Number(item.total || 0), 0))}</small></header><div class="booking-board-items">${items.map(item => card(item)).join("") || '<p class="booking-board-empty">لا توجد حجوزات هنا</p>'}</div></section>`;
   }).join("");
 }
 
 function cashBranch() { return state.role === "cashier" ? state.branchIds[0] : $("#openShiftForm [name=branchId]")?.value || state.branchIds[0]; }
 
+function authorizedPosShift(result, branchId) {
+  const {state: drawer, shift} = result || {};
+  const authorized = state.role !== "cashier" || shift?.cashierUid === state.user?.uid;
+  return drawer?.status === "OPEN" && !drawer.pendingHandoverId && shift?.status === "OPEN"
+    && shift.branchId === branchId && authorized ? shift.id : null;
+}
+
 let cashRequestVersion = 0;
 async function loadCashOperations(silent = false, includeReports = false) {
   const requestVersion = ++cashRequestVersion;
   const branchId = cashBranch();
+  const user = state.user;
+  const access = JSON.stringify([state.role, state.branchIds, [...state.permissions].sort()]);
+  const current = () => requestVersion === cashRequestVersion && branchId === cashBranch() && user === state.user
+    && access === JSON.stringify([state.role, state.branchIds, [...state.permissions].sort()]);
   try {
     const result = await getCashOperations(branchId, { includeReports });
-    if (requestVersion !== cashRequestVersion || branchId !== cashBranch()) return;
+    if (!current()) return;
+    const previousShiftId = authorizedPosShift(state.cash, branchId);
     state.cash = { ...result, recentReports: result.recentReports ?? state.cash.recentReports ?? [] };
     state.loadedAt.cash = Date.now();
     renderCashOperations();
+    refreshCashHandover();
+    if (branchId === $("#headerBranchFilter")?.value) {
+      alertDrawer = {scope:scopeForAlerts(), open:result.state?.status === "OPEN" && result.shift?.status === "OPEN"};
+      renderAdminAlerts();
+    }
+    const shiftId = authorizedPosShift(result, branchId);
+    if (state.section === "pos" && branchId === $("#headerBranchFilter")?.value && previousShiftId !== shiftId)
+      serverTransactions?.refreshShift(shiftId);
+    const cash = state.cash, shift = JSON.stringify([cash.state, cash.shift]);
+    // Only the same opening may reuse this result, while its identity and cash state remain current.
+    return { branchId, result, current: () => current() && cash === state.cash
+      && shift === JSON.stringify([state.cash.state, state.cash.shift]) };
   } catch (error) {
-    if (requestVersion !== cashRequestVersion) return;
+    if (!current()) return;
     state.cash = { state: null, shift: null, snapshot: null, movements: [] };
     state.loadedAt.cash = 0;
     renderCashOperations();
+    refreshCashHandover();
     if ($(".sidebar-end-shift")) $(".sidebar-end-shift").textContent = "إعادة محاولة الوردية";
     if (!silent) toast(error.message || "تعذر تحميل وردية الكاش", true);
   }
 }
 
+function refreshCashHandover() {
+  if (state.section !== "cash") return;
+  if(state.role==='admin'||state.role==='cashier')void loadCashHandoverForActiveWorkspace().catch(error=>{if(state.section==='cash')toast(error.message||'تعذر تحميل تسليم العهدة؛ أعد المحاولة',true);});
+}
 function renderCashOperations() {
-  if(state.role==='admin'||state.role==='cashier')void syncCashHandover({branchId:cashBranch(),role:state.role,uid:state.user?.uid,onChanged:()=>loadCashOperations()});
   const shift = state.cash.shift || {};
   const snapshot = state.cash.snapshot || null;
   const isOpen = state.cash.state?.status === "OPEN" && shift.status === "OPEN";
+  const shiftDisplay = getPosShiftDisplayState(state.cash, { branchId: cashBranch(), today: cairoDateKey(), role: state.role, uid: state.user?.uid });
+  const shiftCopy = getPosShiftCopy(shiftDisplay.kind, shift, branchLabel(cashBranch()));
   const ownsShift=state.role!=="cashier"||shift.cashierUid===state.user?.uid;
   const advanceShortcut = document.querySelector('[data-cash-movement="ADVANCE"]');
   if(advanceShortcut){advanceShortcut.hidden=!["manager","cashier"].includes(state.role);advanceShortcut.disabled=!["manager","cashier"].includes(state.role);}
   const shiftShortcut = $(".sidebar-end-shift");
   if (shiftShortcut) {shiftShortcut.textContent = isOpen ? "إنهاء الشيفت" : "بدء الشيفت";if(isOpen&&!ownsShift)shiftShortcut.textContent="الوردية مع كاشير آخر";shiftShortcut.disabled=isOpen&&!ownsShift||Boolean(state.cash.state?.pendingHandoverId);}
-  if ($("#cashierNoShiftNotice")) $("#cashierNoShiftNotice").hidden = state.role !== "cashier" || isOpen;
+  const shiftNotice = $("#cashierNoShiftNotice");
+  if (shiftNotice) {
+    shiftNotice.hidden = !state.permissions.has("pos") || shiftDisplay.kind === "current-day";
+    const message = shiftNotice.querySelector("span");
+    const action = shiftNotice.querySelector("[data-start-shift]");
+    if (message && !shiftNotice.hidden) {
+      message.textContent = shiftCopy.notice;
+      if (action) action.textContent = shiftCopy.action;
+    }
+  }
   $("#cashOpening").textContent = shift.id ? money(shift.openingCash) : "—";
   $("#cashSales").textContent = shift.id ? money(shift.cashSales) : "—";
   $("#cashInOut").textContent = shift.id ? `${money(shift.cashIn)} / ${money(shift.cashOut)}` : "—";
   $("#cashExpected").textContent = shift.id ? money(shift.expectedCash) : "—";
-  $("#posTodayCash").textContent = isOpen ? money(shift.expectedCash) : "—";
+  $("#posTodayCash").textContent = shiftDisplay.kind === "current-day" ? money(shift.expectedCash) : "—";
   renderShiftKpis();
-  $("#cashShiftStatus").textContent = isOpen ? `${branchLabel(shift.branchId)} • ${shift.cashierName || "الكاشير"} • منذ ${dateTime(shift.openedAt)} • رصيد البداية ${money(shift.openingCash)}` : shift.status === "CLOSED" ? `لا توجد وردية مفتوحة. آخر وردية أُغلقت في ${dateTime(shift.closedAt)}.` : "لا توجد وردية مفتوحة.";
+  $("#cashShiftStatus").textContent = shiftDisplay.kind !== "current-day" && shift.status !== "CLOSED" ? shiftCopy.cashStatus : isOpen ? `${branchLabel(shift.branchId)} \u2022 ${shift.cashierName || "\u0627\u0644\u0643\u0627\u0634\u064a\u0631"} \u2022 \u0645\u0646\u0630 ${dateTime(shift.openedAt)} \u2022 \u0631\u0635\u064a\u062f \u0627\u0644\u0628\u062f\u0627\u064a\u0629 ${money(shift.openingCash)}` : shift.status === "CLOSED" ? `\u0644\u0627 \u062a\u0648\u062c\u062f \u0648\u0631\u062f\u064a\u0629 \u0645\u0641\u062a\u0648\u062d\u0629. \u0622\u062e\u0631 \u0648\u0631\u062f\u064a\u0629 \u0623\u064f\u063a\u0644\u0642\u062a \u0641\u064a ${dateTime(shift.closedAt)}.` : "\u0644\u0627 \u062a\u0648\u062c\u062f \u0648\u0631\u062f\u064a\u0629 \u0645\u0641\u062a\u0648\u062d\u0629.";
   const report = shift.status === "CLOSED" ? shift.report : null;
   for (const [id, key, isCount] of [["cashShiftCard", "cardSales"], ["cashShiftTransfer", "transferSales"], ["cashShiftExpenses", "expenses"], ["cashShiftAdvances", "advances"], ["cashShiftRefunds", "refunds"], ["cashShiftTransactions", "transactionsCount", true], ["cashShiftCompleted", "completedBookings", true]]) {
     const value = snapshot?.[key] ?? (report ? report[key === "cardSales" ? "card" : key === "transferSales" ? "transfer" : key === "transactionsCount" ? "transactions" : key === "completedBookings" ? "completed" : key] : null);
@@ -1112,36 +1594,53 @@ function renderCashOperations() {
 function renderShiftKpis() {
   if (!["manager","cashier"].includes(state.role)) return;
   const current = state.cash.snapshot;
-  const values = { posTodayRevenue: current?.netRevenue, posTodayOrders: current?.transactionsCount,
-    posTodayCash: current?.expectedCash, posTodayCard: current?.cardSales, posTodayTransfer: current?.transferSales,
-    posTodayWithdrawals: current?.cashOut, posTodayOutgoings: current ? current.expenses + current.advances : null };
+  const currentDayShift = getPosShiftDisplayState(state.cash, { branchId: cashBranch(), today: cairoDateKey(), role: state.role, uid: state.user?.uid }).kind === "current-day";
+  const values = { posTodayRevenue: currentDayShift ? current?.netRevenue : null, posTodayOrders: currentDayShift ? current?.transactionsCount : null,
+    posTodayCash: currentDayShift ? current?.expectedCash : null, posTodayCard: currentDayShift ? current?.cardSales : null, posTodayTransfer: currentDayShift ? current?.transferSales : null,
+    posTodayWithdrawals: currentDayShift ? current?.cashOut : null, posTodayOutgoings: currentDayShift && current ? current.expenses + current.advances : null };
   for (const [id, value] of Object.entries(values)) $("#" + id).textContent = value == null ? "—" : id === "posTodayOrders" ? String(value) : money(value);
 }
 
 async function loadDashboardShiftState(branchId = "all") {
+  const requestVersion = ++dashboardShiftRequestVersion;
   const label = $("#dashboardShiftLabel");
   const details = $("#dashboardShiftDetails");
+  const retry = $("#retryDashboardShift");
+  const card = $("#dashboardShiftState");
   if (!label || !details) return;
-  if (!canOpenSection("cash")) return;
+  retry && (retry.hidden = true);
+  card?.setAttribute("aria-busy", "true");
+  if (!canOpenSection("cash")) { card?.removeAttribute("aria-busy"); return; }
+  const scope = scopeForAlerts();
   if (branchId === "all") {
     const count = Number(state.dashboard.stats?.openShifts || 0);
     label.textContent = count ? `${count} وردية مفتوحة` : "لا توجد وردية مفتوحة";
-    details.textContent = count ? `النقدي المتوقع ${money(state.dashboard.stats?.expectedCash)}` : "افتح الوردية قبل بدء البيع النقدي";
-    $("#dashboardShiftState").classList.toggle("open", count > 0);
+    details.textContent = count ? `النقدي المتوقع ${money(state.dashboard.stats?.expectedCash)}` : "يلزم فتح وردية للبيع النقدي";
+    card?.classList.toggle("open", count > 0);
+    if (requestVersion === dashboardShiftRequestVersion) card?.removeAttribute("aria-busy");
     return;
   }
   try {
     const result = await getCashOperations(branchId);
-    if (branchId !== $("#dashboardBranchFilter")?.value) return;
+    if (requestVersion !== dashboardShiftRequestVersion || scope !== scopeForAlerts() || branchId !== $("#dashboardBranchFilter")?.value) return;
     const shift = result.shift || {};
-    const open = result.state?.status === "OPEN" && shift.status === "OPEN";
-    label.textContent = open ? `وردية ${branchLabel(branchId)} مفتوحة` : `لا توجد وردية مفتوحة في ${branchLabel(branchId)}`;
-    details.textContent = open ? `${shift.cashierName || "الكاشير"} • منذ ${dateTime(shift.openedAt)} • المتوقع ${money(shift.expectedCash)}` : "افتح الوردية قبل بدء البيع النقدي";
-    $("#dashboardShiftState").classList.toggle("open", open);
+    const shiftDisplay = getPosShiftDisplayState(result, { branchId, today: cairoDateKey(), role: state.role, uid: state.user?.uid });
+    const shiftCopy = getPosShiftCopy(shiftDisplay.kind, shift, branchLabel(branchId));
+    const isOpen = result.state?.status === "OPEN" && shift.status === "OPEN";
+    const open = shiftDisplay.kind === "current-day";
+    alertDrawer = { scope, open: isOpen };
+    renderAdminAlerts();
+    label.textContent = shiftDisplay.kind === "current-day" ? `\u0648\u0631\u062f\u064a\u0629 ${branchLabel(branchId)} \u0645\u0641\u062a\u0648\u062d\u0629 \u0644\u0644\u064a\u0648\u0645` : shiftCopy.dashboardLabel;
+    details.textContent = shiftDisplay.kind === "current-day" ? `${shift.cashierName || "\u0627\u0644\u0643\u0627\u0634\u064a\u0631"} \u2022 \u0645\u0646\u0630 ${dateTime(shift.openedAt)} \u2022 \u0627\u0644\u0645\u062a\u0648\u0642\u0639 ${money(shift.expectedCash)}` : shiftCopy.dashboardDetails;
+    card?.classList.toggle("open", open);
   } catch (error) {
-    if (branchId !== $("#dashboardBranchFilter")?.value) return;
+    if (requestVersion !== dashboardShiftRequestVersion || scope !== scopeForAlerts() || branchId !== $("#dashboardBranchFilter")?.value) return;
+    card?.classList.remove("open");
     label.textContent = "تعذر التحقق من الوردية";
     details.textContent = error.message || "افتح قسم الورديات للمراجعة";
+    if (retry) retry.hidden = false;
+  } finally {
+    if (requestVersion === dashboardShiftRequestVersion) card?.removeAttribute("aria-busy");
   }
 }
 
@@ -1149,7 +1648,7 @@ async function submitOpenShift(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const data = Object.fromEntries(new FormData(form));
-  if (state.role === "cashier") data.branchId = state.branchIds[0];
+  if (!data.branchId) data.branchId = cashBranch();
   await withButtonBusy(form.querySelector('[type="submit"]'), async () => {
     try { await openCashShift({ ...data, openingCash: Number(data.openingCash), idempotencyKey: form.dataset.key ||= crypto.randomUUID() }); $("#openShiftDialog").close(); form.reset(); form.elements.branchId.value = cashBranch(); form.dataset.key = ""; await loadCashOperations(); void automaticallyPrepareOffline(); toast("تم فتح الوردية"); }
     catch (error) { toast(error.message || "تعذر فتح الوردية", true); }
@@ -1391,7 +1890,7 @@ async function submitOwnPassword(event) {
   await withButtonBusy(form.querySelector('[type="submit"]'), async () => {
     try { await changeOwnPassword(data.get("currentPassword"), data.get("newPassword")); form.reset(); form.closest("dialog")?.close(); toast("تم تغيير كلمة مرور حسابك"); }
     catch (error) { toast(error?.code === "auth/wrong-password" || error?.code === "auth/invalid-credential" ? "كلمة المرور الحالية غير صحيحة" : error?.code === "auth/weak-password" ? "اختر كلمة مرور أقوى" : "تعذر تغيير كلمة المرور؛ تحقق من البيانات ثم حاول مرة أخرى", true); }
-  });
+  }).finally(()=>form.reset());
 }
 
 function syncDailyClosingScope() {
@@ -1551,7 +2050,7 @@ function renderDashboard() {
     renderOwnerMobileLists();
   }
   $("#dashboardDataError").hidden = true;
-  $("#statTodayRevenue").textContent = money(s.todayRevenue);
+  $("#statTodayRevenue").textContent = s.todayRevenue == null ? "—" : money(s.todayRevenue);
   $("#statTodayBookings").textContent = String(s.todayBookings ?? "—");
   $("#statCompletedToday").textContent = String(s.completedToday ?? "—");
   $("#statUpcomingBookings").textContent = String(s.upcomingBookings ?? "—");
@@ -1561,15 +2060,15 @@ function renderDashboard() {
   const todayCash = todayReceipts.filter(item => item.paymentStatus === "paid" && (item.paymentMethod || "cash") === "cash").reduce((sum, item) => sum + Number(item.total || 0), 0);
   $("#statTodayReceipts").textContent = s.ordersToday ?? todayReceipts.length;
   $("#statTodayCash").textContent = money(s.cashSalesToday ?? todayCash);
-  $("#statUnpaid").textContent = s.unpaidCount || 0;
+  $("#statUnpaid").textContent = s.unpaidCount ?? "—";
   const paidToday = todayItems.filter(item => item.paymentStatus === "paid");
   const receiptCount = Number(s.ordersToday ?? todayReceipts.length);
   const averageTicket = receiptCount ? Number(s.todayRevenue || 0) / receiptCount : paidToday.length ? paidToday.reduce((sum, item) => sum + Number(item.total || 0), 0) / paidToday.length : 0;
   $("#statAverageTicket").textContent = money(averageTicket);
   $("#statTodayExpenses").textContent = money(s.todayExpenses);
   $("#statTodayNet").textContent = money(Number(s.todayRevenue || 0) - Number(s.todayExpenses || 0));
-  if ($("#posTodayRevenue")) $("#posTodayRevenue").textContent = money(s.todayRevenue);
-  if ($("#posTodayOrders")) $("#posTodayOrders").textContent = String(s.ledgerTransactions ?? s.ordersToday ?? todayReceipts.length);
+  if ($("#posTodayRevenue")) $("#posTodayRevenue").textContent = s.todayRevenue == null ? "—" : money(s.todayRevenue);
+  if ($("#posTodayOrders")) $("#posTodayOrders").textContent = String(s.ledgerTransactions ?? s.ordersToday ?? "—");
   if ($("#posTodayCash")) $("#posTodayCash").textContent = state.cash.state?.status === "OPEN" && state.cash.shift?.status === "OPEN" ? money(state.cash.shift.expectedCash) : "—";
   if ($("#posTodayUnpaid")) $("#posTodayUnpaid").textContent = String(s.unpaidCount ?? "—");
   $("#posTodayCard").textContent = "—"; // A bounded booking snapshot is not the full ledger.
@@ -1585,7 +2084,6 @@ function renderDashboard() {
   renderBranchFilters();
   renderRecentOperations();
   renderDashboardUpcoming();
-  renderDashboardAttendanceSummary();
   renderBookings();
   renderPosReceipts();
   renderCashierTransactions();
@@ -1650,24 +2148,11 @@ function renderDashboardUpcoming() {
   const nowKey = cairoDateKey();
   const nowTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
   const items = (state.dashboard.bookings || []).filter(item => item.source !== "pos" && ["pending", "confirmed", "arrived"].includes(item.status) && item.bookingDate && (item.bookingDate > nowKey || (item.bookingDate === nowKey && String(item.bookingTime || "") >= nowTime))).sort((a, b) => String(a.bookingDate).localeCompare(String(b.bookingDate)) || String(a.bookingTime).localeCompare(String(b.bookingTime))).slice(0, 5);
-  target.innerHTML = items.map(item => `<div class="dashboard-upcoming-item"><time><b>${escapeHtml(item.bookingTime || "—")}</b><small>${escapeHtml(item.bookingDate)}</small></time><div><b>${escapeHtml(item.customerName || "عميل")}</b><small>${escapeHtml((item.serviceNamesAr || []).join(" + ") || "خدمة")} • ${escapeHtml(item.staffNameAr || "لم يحدد عامل")}</small></div><span class="status-pill" data-status="${escapeAttr(item.status)}">${escapeHtml(statusLabel(item.status))}</span></div>`).join("") || '<p class="empty-state">لا توجد حجوزات قادمة ضمن أحدث السجلات المحمّلة.</p>';
-}
-
-function renderDashboardAttendanceSummary() {
-  const target = $("#dashboardAttendanceSummary");
-  if (!target) return;
-  const branch = $("#dashboardBranchFilter")?.value || "all";
-  const attendance = state.attendance || {};
-  if (!state.loadedAt.attendance || attendance.dateKey !== cairoDateKey() || (attendance.branchId || "all") !== branch) {
-    target.textContent = "افتح الحضور لعرض الحالة الحالية لهذا النطاق.";
-    return;
-  }
-  const present = (attendance.rows || []).filter(item => item.status === "PRESENT");
-  target.innerHTML = `<strong>${present.length}</strong><span>موجودون الآن</span><div class="dashboard-present-staff">${present.slice(0, 6).map(item => `<span>${escapeHtml(item.nameAr || "عامل")}</span>`).join("") || '<small>لا يوجد عامل مسجل حضورًا في هذا النطاق.</small>'}</div>`;
+  target.innerHTML = items.map(item => `<div class="dashboard-upcoming-item"><time><b>${escapeHtml(formatBookingTime(item.bookingTime || "—"))}</b><small>${escapeHtml(formatBookingDate(item.bookingDate))}</small></time><div><b>${escapeHtml(item.customerName || "عميل")}</b><small>${escapeHtml((item.serviceNamesAr || []).join(" + ") || "خدمة")}</small><small>${escapeHtml(item.staffNameAr || "لم يحدد عامل")}${$("#dashboardBranchFilter").value === "all" && item.branchId ? ` · ${escapeHtml(branchLabel(item.branchId))}` : ""}</small></div><span class="status-pill" data-status="${escapeAttr(item.status)}">${escapeHtml(statusLabel(item.status))}</span></div>`).join("") || '<p class="empty-state">لا توجد حجوزات قادمة ضمن أحدث السجلات المحمّلة.</p>';
 }
 
 function bookingRowMini(item) {
-  return `<tr><td><b>${escapeHtml(item.code)}</b></td><td><span class="branch-pill">${escapeHtml(item.branchNameAr || branchLabel(item.branchId))}</span></td><td>${escapeHtml(item.customerName)}<br><small>${escapeHtml(item.phone)}</small></td><td>${escapeHtml((item.serviceNamesAr || []).join(" + "))}<br><small>${money(item.total)}</small></td><td>${escapeHtml(item.staffNameAr)}</td><td>${escapeHtml(item.bookingDate || "طلب منتجات")}<br><small>${escapeHtml(item.bookingTime || "")}</small></td><td><span class="status-pill" data-status="${escapeAttr(item.status)}">${statusLabel(item.status)}</span></td><td>${paymentLabel(item.paymentStatus)}</td></tr>`;
+  return `<tr><td><b>${escapeHtml(item.code)}</b></td><td><span class="branch-pill">${escapeHtml(item.branchNameAr || branchLabel(item.branchId))}</span></td><td>${escapeHtml(item.customerName)}<br><small>${escapeHtml(item.phone)}</small></td><td>${escapeHtml((item.serviceNamesAr || []).join(" + "))}<br><small>${money(item.total)}</small></td><td>${escapeHtml(item.staffNameAr)}</td><td>${escapeHtml(item.bookingDate ? formatBookingDate(item.bookingDate) : "طلب منتجات")}<br><small>${escapeHtml(formatBookingTime(item.bookingTime || ""))}</small></td><td><span class="status-pill" data-status="${escapeAttr(item.status)}">${statusLabel(item.status)}</span></td><td>${paymentLabel(item.paymentStatus)}</td></tr>`;
 }
 
 function receiptActionButtons(id, printLabel = "طباعة الإيصال", includeDetails = true, includeReprint = true, includeWhatsapp = true) {
@@ -1693,12 +2178,19 @@ function receiptDrawerOperations(item) {
   return actions + reschedule + pos + checkout + refund;
 }
 
+function findWorkspaceBooking(id) {
+  if(state.section!=="calendar")return null;
+  if(bookingWorkspace.isHistory())return bookingWorkspace.find(id);
+  const branch=$("#calendarBranchFilter")?.value || "all";
+  return state.calendar.bookings.find(row=>row.id===id&&(branch==="all"||row.branchId===branch));
+}
+
 function openReceiptDrawer(id) {
-  const item = (state.receiptLookup?.get(id)||state.dashboard.bookings.find(value => value.id === id));
+  const item = ((state.section==="calendar"&&findWorkspaceBooking(id))||state.receiptLookup?.get(id)||state.dashboard.bookings.find(value => value.id === id));
   if (!item) return toast("تعذر العثور على الشيك", true);
   $("#receiptDrawerTitle").textContent = `${item.source === "pos" ? "شيك" : "حجز"} ${item.code || item.receiptNumber || item.id}`;
   const lines = item.items || [];
-  $("#receiptDrawerBody").innerHTML = `<h3 class="receipt-section-title">ملخص العملية</h3><section class="receipt-drawer-summary"><div><span>رقم العملية</span><b>${escapeHtml(item.receiptNumber || item.code || item.id)}</b><small>${escapeHtml(dateTime(item.createdAt || item.bookingDate))}</small></div><div><span>العميل</span><b>${escapeHtml(item.customerName || "عميل نقدي")}</b><small>${escapeHtml(item.phone || "لا يوجد رقم")}</small></div><div><span>الفرع</span><b>${escapeHtml(branchLabel(item.branchId))}</b><small>${escapeHtml(item.bookingDate || String(item.createdAt || "").slice(0, 10))} ${escapeHtml(item.bookingTime || "")}</small></div><div><span>الحالة</span><b>${escapeHtml(statusLabel(item.status))}</b><small>${escapeHtml(paymentLabel(item.paymentStatus))} • ${escapeHtml(paymentMethod(item.paymentMethod))}${item.serviceStatus==='READY_FOR_CHECKOUT'?' • تمت الخدمة — جاهز للتحصيل':item.serviceStatus==='IN_PROGRESS'?' • الخدمة جارية':''}</small></div><div><span>الإجمالي</span><b>${money(item.total)}</b><small>الخصم ${money(item.discountAmount)}</small></div></section><section class="receipt-drawer-lines" aria-label="بنود العملية"><h3 class="receipt-section-title">الخدمات والبنود</h3>${lines.map(line => `<article><div><b>${escapeHtml(line.nameAr || "بند")}</b><small>${escapeHtml(line.workerNameAr || item.staffNameAr || "بدون عامل")} • الكمية ${Number(line.qty || 1)}</small></div><strong>${money(line.lineTotal ?? Number(line.price || 0) * Number(line.qty || 1))}</strong></article>`).join("") || '<p>تفاصيل البنود غير متاحة لهذا السجل القديم.</p>'}</section><footer class="receipt-drawer-actions"><h3 class="receipt-section-title">إجراءات العملية</h3>${item.source === "pos" && item.paymentStatus === "unpaid" && state.permissions.has("revenue") ? `<label>طريقة الدفع<select data-payment-method="${escapeAttr(item.id)}"><option value="cash">نقدي</option><option value="card">بطاقة</option><option value="vodafone_cash">فودافون كاش</option><option value="instapay">إنستاباي</option><option value="other">أخرى</option></select></label>` : ""}${receiptDrawerOperations(item)}${receiptActionButtons(item.id, "طباعة الإيصال", false)}</footer>`;
+  $("#receiptDrawerBody").innerHTML = `<h3 class="receipt-section-title">ملخص العملية</h3><section class="receipt-drawer-summary"><div><span>رقم العملية</span><b>${escapeHtml(item.receiptNumber || item.code || item.id)}</b><small>${escapeHtml(item.source==="pos"?dateTime(item.createdAt || item.bookingDate):formatBookingCreatedAt(item.createdAt))}</small></div><div><span>العميل</span><b>${escapeHtml(item.customerName || "عميل نقدي")}</b><small>${escapeHtml(item.phone || "لا يوجد رقم")}</small></div><div><span>الفرع</span><b>${escapeHtml(branchLabel(item.branchId))}</b><small>${escapeHtml(item.source==="pos"?formatBookingDate(item.bookingDate || String(item.createdAt || "").slice(0,10)):formatBookingDate(item.bookingDate))} ${escapeHtml(item.source==="pos"?formatBookingTime(item.bookingTime || ""):formatBookingTime(item.bookingTime))}</small>${item.source!=="pos"?`<small>${escapeHtml(item.staffNameAr||"بدون عامل")}${Number(item.duration)>0?` · ${Number(item.duration)} دقيقة`:""}</small>`:""}</div><div><span>الحالة</span><b>${escapeHtml(statusLabel(item.status))}</b><small>${escapeHtml(paymentLabel(item.paymentStatus))} • ${escapeHtml(paymentMethod(item.paymentMethod))}${item.serviceStatus==='READY_FOR_CHECKOUT'?' • تمت الخدمة — جاهز للتحصيل':item.serviceStatus==='IN_PROGRESS'?' • الخدمة جارية':''}</small></div><div><span>الإجمالي</span><b>${money(item.total)}</b><small>الخصم ${money(item.discountAmount)}</small></div></section><section class="receipt-drawer-lines" aria-label="بنود العملية"><h3 class="receipt-section-title">الخدمات والبنود</h3>${lines.map(line => `<article><div><b>${escapeHtml(line.nameAr || "بند")}</b><small>${escapeHtml(line.workerNameAr || item.staffNameAr || "بدون عامل")} • الكمية ${Number(line.qty || 1)}</small></div><strong>${money(line.lineTotal ?? Number(line.price || 0) * Number(line.qty || 1))}</strong></article>`).join("") || '<p>تفاصيل البنود غير متاحة لهذا السجل القديم.</p>'}</section>${item.source!=="pos"&&item.customer?.note?`<section class="receipt-drawer-lines"><h3 class="receipt-section-title">ملاحظات الحجز</h3><p>${escapeHtml(item.customer.note)}</p></section>`:""}<footer class="receipt-drawer-actions"><h3 class="receipt-section-title">إجراءات العملية</h3>${item.source === "pos" && item.paymentStatus === "unpaid" && state.permissions.has("revenue") ? `<label>طريقة الدفع<select data-payment-method="${escapeAttr(item.id)}"><option value="cash">نقدي</option><option value="card">بطاقة</option><option value="vodafone_cash">فودافون كاش</option><option value="instapay">إنستاباي</option><option value="other">أخرى</option></select></label>` : ""}${receiptDrawerOperations(item)}${receiptActionButtons(item.id, "طباعة الإيصال", false)}</footer>`;
   decorateReceiptActions($("#receiptDrawer .receipt-drawer-actions"));
   if (!$("#receiptDrawer").open) $("#receiptDrawer").showModal();
 }
@@ -1750,23 +2242,19 @@ function renderBookings() {
   const counts = { all: sourceBookings.length, confirmed: 0, completed: 0, cancelled: 0, no_show: 0, arrived: 0 };
   sourceBookings.forEach(item => { if (item.status in counts) counts[item.status] += 1; });
   const summary = $("#bookingListSummary");
-  if (summary) summary.innerHTML = [["عدد الحجوزات", counts.all], ["مؤكدة", counts.confirmed], ["اكتملت", counts.completed], ["ملغاة", counts.cancelled], ["لم تحضر", counts.no_show], ["في الفرع الآن", counts.arrived], ["في الخدمة الآن", "—"]].map(([label, number], index) => `<article class="metric-card ${index === 0 ? "primary-metric" : ""}"><span>${label}</span><strong>${number}</strong></article>`).join("");
+  if (summary) summary.innerHTML = [["عدد الحجوزات", counts.all], ["مؤكدة", counts.confirmed], ["اكتملت", counts.completed], ["ملغاة", counts.cancelled], ["لم تحضر", counts.no_show], ["في الفرع الآن", counts.arrived], ["في الخدمة الآن", "—"]].map(([label, number], index) => `<article class="metric-card ${index === 0 ? "primary-metric" : ""}"><span>${label}</span><strong>${number}</strong><span class="ux-booking-kpi-icon">${bookingActionIcon(["reschedule","confirmed","confirmed","rejected","rejected","reschedule","reschedule"][index])}</span></article>`).join("");
   const bookings = sourceBookings.filter(item => (filter === "all" || (filter === "active" ? activeStatuses.has(item.status) : item.status === filter)) && (paymentFilter === "all" || item.paymentStatus === paymentFilter) && (!query || [item.id, item.code, item.customerName, item.phone, item.branchNameAr].some(value => String(value || "").toLowerCase().includes(query)) || (canonicalQuery && whatsappPhone(item.phone) === `2${canonicalQuery}`)));
   $("#bookingsTable").innerHTML = bookings.map(item => {
     const branchName = item.branchNameAr || branchLabel(item.branchId);
     const terminal = ["completed", "no_show", "rejected", "cancelled"].includes(item.status);
     const canCheckout = state.permissions.has("pos") || state.permissions.has("revenue");
     const canRefund = canRefundBooking(item);
-    const presentWorkers = state.attendance.dateKey === cairoDateKey() && (state.attendance.branchId === item.branchId || state.attendance.branchId === "all") ? (state.attendance.rows || []).filter(worker => worker.status === "PRESENT" && (worker.branchIds || []).includes(item.branchId)) : [];
-    const suggestion=assignmentSuggestions.get(assignmentContext(item));
-    const ranked=suggestion&&Date.now()-suggestion.at<30000?suggestion.rows:null;
-    const workerOptions = ranked?ranked.map(worker=>`<option value="${escapeAttr(worker.id)}" ${!worker.canAssign?'disabled':''}>${escapeHtml(worker.nameAr)} · ${escapeHtml(worker.reason)} · ${worker.bookingCount} حجوزات / ${worker.workloadMinutes} دقيقة</option>`).join(''):presentWorkers.map(worker => `<option value="${escapeAttr(worker.staffId)}" ${worker.staffId === item.staffId ? "selected" : ""}>${escapeHtml(worker.nameAr)} · ${escapeHtml(staffOperationalLabel({ ...worker, id: worker.staffId }, item.branchId))}</option>`).join("");
-    const workerControls = !terminal && !item.productOnly && ["pending", "confirmed"].includes(item.status) && (state.permissions.has("bookings") || state.role === "admin") ? `<div class="booking-worker-controls"><select data-assign-worker-select="${escapeAttr(item.id)}"><option value="">${state.role === "cashier" ? "اختر عاملًا · التواجد غير مؤكد" : "اختر الموجود بالمحل"}</option>${workerOptions}</select><button type="button" data-suggest-worker="${escapeAttr(item.id)}">اقتراح الأقل ضغطًا</button><button type="button" data-assign-booking="${escapeAttr(item.id)}">تحويل</button></div>` : "";
-    const workerAlert = !terminal && item.staffId && item.staffId !== "none" && (state.permissions.has("tasks") || state.permissions.has("bookings") || state.role === "admin") ? `<button type="button" data-notify-worker="${escapeAttr(item.staffId)}" data-notify-branch="${escapeAttr(item.branchId)}" data-notify-booking="${escapeAttr(item.id)}">تنبيه ${escapeHtml(item.staffNameAr || "العامل")}</button>` : "";
+    const canAssignWorker = !terminal && !item.productOnly && ["pending", "confirmed"].includes(item.status) && (state.permissions.has("bookings") || state.role === "admin");
+    const workerAlert = renderWorkerNotificationIndicators(item,{canNotify:!terminal&&(state.permissions.has('tasks')||state.permissions.has('bookings')||state.role==='admin'),escape:escapeAttr});
     const checkout = !terminal && canCheckout ? `<button class="pay booking-checkout" data-expected-total="${Number(item.total)}" data-expected-revision="${Number(item.orderRevision||0)}" data-booking-action="${item.paymentStatus === "paid" ? "completed" : "checkout"}" data-booking-id="${escapeAttr(item.id)}">${item.paymentStatus === "paid" ? "إكمال وإخفاء" : "تحصيل وإكمال"}</button>` : "";
     const stateActions = item.status === "pending" ? `<button data-booking-action="confirmed" data-booking-id="${escapeAttr(item.id)}">تأكيد</button><button data-booking-action="rejected" data-booking-id="${escapeAttr(item.id)}">رفض</button><button data-booking-action="cancelled" data-booking-id="${escapeAttr(item.id)}">إلغاء</button>` : item.status === "confirmed" ? `<button data-booking-action="arrived" data-booking-id="${escapeAttr(item.id)}">وصل</button><button data-booking-action="no_show" data-booking-id="${escapeAttr(item.id)}">عدم حضور</button><button data-booking-action="cancelled" data-booking-id="${escapeAttr(item.id)}">إلغاء</button>` : item.status === "arrived" ? `<button data-booking-action="no_show" data-booking-id="${escapeAttr(item.id)}">عدم حضور</button>` : "";
-    return `<tr data-booking-row="${escapeAttr(item.code)}"><td><b>${escapeHtml(item.code)}</b><br><small>${escapeHtml(item.createdAt || "")}</small></td><td><span class="branch-pill">${escapeHtml(branchName)}</span></td><td>${escapeHtml(item.customerName)}<br><small>${escapeHtml(item.phone)}</small><br><small>${item.partySize || 1} فرد</small></td><td>${escapeHtml((item.serviceNamesAr || []).join(" + "))}<br><strong>${money(item.total)}</strong></td><td>${escapeHtml(item.staffNameAr)}${item.staffPreference==="any"?'<small class="booking-no-preference">العميل لم يحدد عاملًا</small>':''}${workerControls || workerAlert ? `<details class="booking-row-menu"><summary>العامل والتنبيه</summary><div class="booking-menu-body">${workerControls}${workerAlert}</div></details>` : ""}</td><td>${escapeHtml(item.bookingDate || "طلب منتجات")}<br>${escapeHtml(item.bookingTime || "")}</td><td><span class="status-pill">${statusLabel(item.status)}</span></td><td><div class="payment-controls"><b>${paymentLabel(item.paymentStatus)}</b>${!terminal ? `<select data-payment-method="${escapeAttr(item.id)}"><option value="cash">نقدي</option><option value="card">بطاقة</option><option value="vodafone_cash">فودافون كاش</option><option value="instapay">إنستاباي</option><option value="other">أخرى</option></select>` : ""}<div class="row-actions">${checkout}${canRefund ? `<button class="refund" data-booking-action="refund" data-booking-id="${escapeAttr(item.id)}">استرداد</button>` : ""}</div></div></td><td><div class="booking-primary-actions"><button type="button" data-open-receipt="${escapeAttr(item.id)}">تفاصيل الحجز</button>${item.status === "pending" ? `<div class="booking-quick-icons"><button type="button" data-booking-action="confirmed" data-booking-id="${escapeAttr(item.id)}">تأكيد</button><button type="button" data-booking-action="rejected" data-booking-id="${escapeAttr(item.id)}">رفض</button></div>` : ""}<div class="booking-quick-icons"><button type="button" data-whatsapp-receipt="${escapeAttr(item.id)}">إرسال واتساب</button>${["pending","confirmed"].includes(item.status)?`<button type="button" data-reschedule-booking="${escapeAttr(item.id)}">إعادة جدولة</button>`:""}</div><details class="booking-row-menu"><summary>المزيد من الإجراءات</summary><div class="booking-menu-body">${!terminal && canCheckout ? `<button data-booking-pos="${escapeAttr(item.id)}">فتح في نقطة البيع</button>` : ""}${receiptActionButtons(item.id,"طباعة الإيصال",false,false,false)}${item.status === "pending" ? stateActions.replace(/<button[^>]*data-booking-action="(?:confirmed|rejected)"[^>]*>[^<]*<\/button>/g, "") : stateActions}${state.role === "admin" && item.paymentStatus !== "paid" && item.source !== "pos" ? `<button class="delete" data-secure-delete-booking="${escapeAttr(item.id)}" data-secure-delete-label="الحجز ${escapeAttr(item.code)} للعميل ${escapeAttr(item.customerName)}">حذف نهائي</button>` : ""}</div></details></div></td></tr>`;
-  }).join("") || emptyRow(9);
+    return `<tr role="row" data-booking-row="${escapeAttr(item.code)}"><td role="cell" class="booking-data-cell"><span class="booking-mobile-label" aria-hidden="true">الكود</span><b>${escapeHtml(item.code)}</b><br><small>${escapeHtml(formatBookingCreatedAt(item.createdAt))}</small></td><td role="cell" class="booking-data-cell"><span class="booking-mobile-label" aria-hidden="true">الفرع</span><span class="branch-pill">${escapeHtml(branchName)}</span></td><td role="cell" class="booking-data-cell"><span class="booking-mobile-label" aria-hidden="true">العميل</span>${escapeHtml(item.customerName)}<br><small>${escapeHtml(item.phone)}</small><br><small>${item.partySize || 1} فرد</small></td><td role="cell" class="booking-data-cell"><span class="booking-mobile-label" aria-hidden="true">الخدمات والإجمالي</span><ul class="booking-row-services">${(item.serviceNamesAr || []).map(name => `<li>${escapeHtml(name)}</li>`).join("")}</ul><strong>${money(item.total)}</strong></td><td role="cell" class="booking-data-cell"><span class="booking-mobile-label" aria-hidden="true">العامل</span><span class="booking-worker-name">${escapeHtml(item.staffNameAr)}</span>${workerAlert}${item.staffPreference==="any"?'<small class="booking-no-preference">العميل لم يحدد عاملًا</small>':''}${canAssignWorker?`<button class="booking-assignment-open" type="button" data-open-booking-assignment="${escapeAttr(item.id)}" aria-label="تعيين أو تغيير العامل للحجز ${escapeAttr(item.code)}" title="تعيين أو تغيير العامل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 8h5m-2.5-2.5L22 8l-2.5 2.5"/></svg><span>تعيين</span></button>`:''}</td><td role="cell" class="booking-data-cell"><span class="booking-mobile-label" aria-hidden="true">الموعد</span>${escapeHtml(item.bookingDate ? formatBookingDate(item.bookingDate) : "طلب منتجات")}<br>${escapeHtml(item.bookingTime ? formatBookingTime(item.bookingTime) : "")}</td><td role="cell" class="booking-data-cell"><span class="booking-mobile-label" aria-hidden="true">الحالة</span><span class="status-pill">${statusLabel(item.status)}</span></td><td role="cell" class="booking-data-cell"><span class="booking-mobile-label" aria-hidden="true">الدفع</span><div class="payment-controls"><b>${paymentLabel(item.paymentStatus)}</b>${!terminal ? `<select data-payment-method="${escapeAttr(item.id)}"><option value="cash">نقدي</option><option value="card">بطاقة</option><option value="vodafone_cash">فودافون كاش</option><option value="instapay">إنستاباي</option><option value="other">أخرى</option></select>` : ""}<div class="row-actions">${checkout}${canRefund ? `<button class="refund" data-booking-action="refund" data-booking-id="${escapeAttr(item.id)}">استرداد</button>` : ""}</div></div></td><td role="cell" class="booking-data-cell"><span class="booking-mobile-label" aria-hidden="true">الإجراءات</span><div class="booking-primary-actions"><button type="button" data-open-receipt="${escapeAttr(item.id)}">تفاصيل الحجز</button>${item.status === "pending" ? `<div class="booking-quick-icons"><button type="button" data-booking-action="confirmed" data-booking-id="${escapeAttr(item.id)}">تأكيد</button><button type="button" data-booking-action="rejected" data-booking-id="${escapeAttr(item.id)}">رفض</button></div>` : ""}<details class="booking-row-menu"><summary>المزيد من الإجراءات</summary><div class="booking-menu-body"><div class="booking-quick-icons"><button type="button" data-whatsapp-receipt="${escapeAttr(item.id)}">إرسال واتساب</button>${["pending","confirmed"].includes(item.status)?`<button type="button" data-reschedule-booking="${escapeAttr(item.id)}">إعادة جدولة</button>`:""}</div>${!terminal && canCheckout ? `<button data-booking-pos="${escapeAttr(item.id)}">فتح في نقطة البيع</button>` : ""}${receiptActionButtons(item.id,"طباعة الإيصال",false,false,false)}${item.status === "pending" ? stateActions.replace(/<button[^>]*data-booking-action="(?:confirmed|rejected)"[^>]*>[^<]*<\/button>/g, "") : stateActions}${state.role === "admin" && item.paymentStatus !== "paid" && item.source !== "pos" ? `<button class="delete" data-secure-delete-booking="${escapeAttr(item.id)}" data-secure-delete-label="الحجز ${escapeAttr(item.code)} للعميل ${escapeAttr(item.customerName)}">حذف نهائي</button>` : ""}</div></details></div></td></tr>`;
+  }).join("") || '<tr role="row" class="booking-reference-empty"><td role="cell" colspan="9"><span aria-hidden="true">•••</span><strong>لا توجد بيانات</strong><small>لم يتم العثور على أي حجوزات</small></td></tr>';
 }
 
 function renderPosReceipts() {
@@ -1790,6 +2278,7 @@ function renderCashierTransactions() {
   const workers = new Map((state.dashboard.bookings || []).filter(item => item.staffId).map(item => [item.staffId, item.staffNameAr || item.staffId]));
   if (select) { select.innerHTML = '<option value="all">كل العاملين</option>' + [...workers].map(([id, name]) => `<option value="${escapeAttr(id)}">${escapeHtml(name)}</option>`).join(""); select.value = workers.has(staff) ? staff : "all"; }
   const rows = (state.dashboard.bookings || []).filter(item =>
+    transactionCreatedDate(item.createdAt) === $("#cashierTransactionDate")?.value &&
     (type === "all" || (type === "pos" ? item.source === "pos" : item.source !== "pos")) &&
     (method === "all" || item.paymentMethod === method) &&
     (staff === "all" || item.staffId === staff) &&
@@ -1797,8 +2286,8 @@ function renderCashierTransactions() {
   const pageSize = 10;
   const pages = Math.max(1, Math.ceil(rows.length / pageSize));
   cashierTransactionsPage = Math.min(Math.max(1, cashierTransactionsPage), pages);
-  target.innerHTML = rows.slice((cashierTransactionsPage - 1) * pageSize, cashierTransactionsPage * pageSize).map((item, index) => `<tr><td>${(cashierTransactionsPage - 1) * pageSize + index + 1}</td><td><b>${escapeHtml(item.receiptNumber || item.code || item.id)}</b></td><td>${escapeHtml(dateTime(item.createdAt || item.bookingDate))}</td><td>${escapeHtml(item.customerName || "عميل")}<small>${escapeHtml(item.staffNameAr || "")}</small></td><td><span class="status-pill">${item.source === "pos" ? "شيك" : "حجز"}</span></td><td>${escapeHtml(item.paymentMethod ? paymentMethod(item.paymentMethod) : paymentLabel(item.paymentStatus))}</td><td><b>${money(item.total)}</b></td><td><button class="transaction-view-button" type="button" data-open-receipt="${escapeAttr(item.id)}" aria-label="عرض العملية">◉</button></td></tr>`).join("") || emptyRow(8);
-  $("#cashierTransactionsCount").textContent = rows.length ? `عرض ${(cashierTransactionsPage - 1) * pageSize + 1} إلى ${Math.min(rows.length, cashierTransactionsPage * pageSize)} من ${rows.length} نتيجة` : "0 نتيجة";
+  target.innerHTML = rows.slice((cashierTransactionsPage - 1) * pageSize, cashierTransactionsPage * pageSize).map((item, index) => `<tr><td>${(cashierTransactionsPage - 1) * pageSize + index + 1}</td><td><b>${escapeHtml(item.receiptNumber || item.code || item.id)}</b></td><td>${escapeHtml(transactionCreatedTime(item.createdAt))}</td><td>${escapeHtml(item.customerName || "عميل")}<small>${escapeHtml(item.staffNameAr || "")}</small></td><td><span class="status-pill">${item.source === "pos" ? "شيك" : "حجز"}</span></td><td>${escapeHtml(item.paymentMethod ? paymentMethod(item.paymentMethod) : paymentLabel(item.paymentStatus))}</td><td><b>${money(item.total)}</b></td><td><button class="transaction-view-button" type="button" data-open-receipt="${escapeAttr(item.id)}" aria-label="عرض العملية">◉</button></td></tr>`).join("") || emptyRow(8);
+  $("#cashierTransactionsCount").textContent = isOfflineMode() || navigator.onLine === false ? "المعاملات المحفوظة فقط لهذا التاريخ؛ السجل التاريخي الكامل يحتاج اتصالًا." : rows.length ? `عرض ${(cashierTransactionsPage - 1) * pageSize + 1} إلى ${Math.min(rows.length, cashierTransactionsPage * pageSize)} من ${rows.length} نتيجة` : "0 نتيجة";
   $("#cashierTransactionsPage").textContent = `${cashierTransactionsPage} / ${pages}`;
   $("#cashierTransactionsPrev").disabled = cashierTransactionsPage <= 1;
   $("#cashierTransactionsNext").disabled = cashierTransactionsPage >= pages;
@@ -1832,6 +2321,9 @@ function resetPosDraft({ focus = true } = {}) {
   $("#posLastName").value = "";
   $("#posStaff").value = "none";
   $("#posDiscount").value = "0";
+  if($("#posDiscountReason")){$("#posDiscountReason").value="";$("#posDiscountReason").setCustomValidity("");}
+  if($("#posDiscountReasonWrap"))$("#posDiscountReasonWrap").hidden=true;
+  if($("#posDiscountReasonHint"))$("#posDiscountReasonHint").hidden=true;
   if ($("#posCouponCode")) $("#posCouponCode").value = "";
   $("#posPaymentMethod").value = "cash";
   $("#posPaid").checked = true;
@@ -1856,13 +2348,16 @@ function resetPosDraft({ focus = true } = {}) {
 async function openNewPosDraft() {
   if (hasPosDraft() && !confirm("يوجد شيك غير محفوظ. هل تريد مسحه وفتح شيك جديد؟")) return;
   resetPosDraft({ focus: false });
-  await showSection("pos");
+  const session = collectionRequestEpoch;
+  const branch = $("#posBranch").value;
+  await showSection("pos", { openingPosDraft: true });
+  if (state.section !== "pos" || session !== collectionRequestEpoch || branch !== $("#posBranch").value) return;
   setPosView("new");
   if(cashierReferenceUI)cashierReferenceUI.open();else requestAnimationFrame(() => $("#posPhone")?.focus());
 }
 
 async function openBookingInPos(id) {
-  const booking = state.receiptLookup?.get(id)||state.dashboard.bookings.find(item => item.id === id) || state.calendar.bookings.find(item => item.id === id);
+  const booking = (state.section==="calendar"&&findWorkspaceBooking(id))||state.receiptLookup?.get(id)||state.dashboard.bookings.find(item => item.id === id) || state.calendar.bookings.find(item => item.id === id);
   if (!booking) return toast("الحجز غير موجود", true);
   await showSection("pos");
   resetPosDraft({ focus: false });
@@ -1880,11 +2375,11 @@ async function openBookingInPos(id) {
   cashierReferenceUI?.open({at:3});
 }
 
-function rememberPosCustomer(customer) {
+function rememberPosCustomer(customer, { render = true } = {}) {
   if (!customer?.id) return;
   const customers = state.collections.get("customers") || [];
   state.collections.set("customers", [customer, ...customers.filter(item => item.id !== customer.id)]);
-  renderPos();
+  if (render) renderPos();
   $("#posCustomer").value = customer.id;
   selectPosCustomer(customer.id);
 }
@@ -1952,7 +2447,7 @@ async function createReceiptCanvas(item) {
     `الكاشير: ${item.cashierName || item.cashierUid || item.finalizedBy || item.createdBy || item.createdByUid || "غير مسجل في الشيك القديم"}`,
     `العميل: ${item.customerName || "عميل نقدي"}`,
     `الهاتف: ${item.phone || "—"}`,
-    `التاريخ: ${item.bookingDate || String(item.createdAt || "").slice(0, 10) || cairoDateKey()} ${item.bookingTime || ""}`,
+    `التاريخ: ${formatBookingDate(item.bookingDate || String(item.createdAt || "").slice(0, 10) || cairoDateKey())} ${formatBookingTime(item.bookingTime || "")}`,
     `العامل: ${item.staffNameAr || "حسب كل خدمة"}`
   ];
   context.fillStyle = "#172b38";
@@ -2022,7 +2517,7 @@ function canvasBlob(canvas) {
 }
 
 async function openReceiptInWhatsapp(id, preparedBlob = null) {
-  const item = (state.receiptLookup?.get(id)||state.dashboard.bookings.find(value => value.id === id));
+  const item = ((state.section==="calendar"&&findWorkspaceBooking(id))||state.receiptLookup?.get(id)||state.dashboard.bookings.find(value => value.id === id));
   if (!item) return toast("تعذر العثور على الشيك", true);
   const phone = whatsappPhone(item.phone);
   if (!phone) return toast("رقم واتساب العميل غير صحيح", true);
@@ -2062,7 +2557,7 @@ async function openReceiptInWhatsapp(id, preparedBlob = null) {
 }
 
 async function printReceipt(id) {
-  const item = (state.receiptLookup?.get(id)||state.dashboard.bookings.find(value => value.id === id));
+  const item = ((state.section==="calendar"&&findWorkspaceBooking(id))||state.receiptLookup?.get(id)||state.dashboard.bookings.find(value => value.id === id));
   if (!item) return toast("تعذر العثور على الشيك", true);
   const popup = window.open("", "_blank", "width=460,height=760");
   if (!popup) return toast("اسمح بالنوافذ المنبثقة لطباعة الشيك", true);
@@ -2199,7 +2694,7 @@ function renderExpenses() {
   const items = (state.business.expenses || []).filter(item => (!from || item.dateKey >= from) && (!to || item.dateKey <= to) && (branch === "all" || item.branchId === branch) && (category === "all" || item.category === category));
   $("#expensesTable").innerHTML = items.map(item => {
     const label = item.description || expenseLabel(item.category);
-    const editButton = item.payrollPaymentId ? "" : `<button type="button" data-edit-expense="${escapeAttr(item.id)}">تعديل</button>`;
+    const editButton = item.payrollPaymentId || item.cashMovementId ? "" : `<button type="button" data-edit-expense="${escapeAttr(item.id)}">تعديل</button>`;
     const deleteButton = state.role === "admin" ? `<button type="button" class="delete" data-secure-delete-expense="${escapeAttr(item.id)}" data-secure-delete-label="الحركة المالية ${escapeAttr(label)}">حذف</button>` : "";
     return `<tr><td data-label="التاريخ">${escapeHtml(item.dateKey)}</td><td data-label="الحركة"><span class="status-pill">${item.kind === "purchase" || item.category === "inventory" ? "مشتريات" : "مصروف"}</span></td><td data-label="التصنيف">${escapeHtml(expenseLabel(item.category))}</td><td data-label="الفرع">${escapeHtml(branchLabel(item.branchId))}</td><td data-label="البيان">${escapeHtml(label)}${item.notes ? `<br><small>${escapeHtml(item.notes)}</small>` : ""}</td><td data-label="الدفع">${escapeHtml(paymentMethod(item.paymentMethod))}</td><td data-label="المسجل">${escapeHtml(item.createdByName || item.createdByEmail || item.createdBy || "—")}</td><td data-label="القيمة"><b>${money(item.amount)}</b></td><td data-label="إجراء"><div class="row-actions">${editButton}${deleteButton || "—"}</div></td></tr>`;
   }).join("") || emptyRow(9);
@@ -2240,7 +2735,7 @@ function renderPayroll() {
   $("#payrollGrid").innerHTML = (state.business.payroll || []).filter(item => item.active !== false).map(item => {
     const paid = item.payment?.status === "paid";
     const progress = Number(item.progressPercent || 0);
-    return `<article class="payroll-card"><header><div class="customer-avatar">${escapeHtml(String(item.nameAr || "ع").charAt(0))}</div><div><h3>${escapeHtml(item.nameAr || item.id)}</h3><span>${escapeHtml(branchScopeLabel(item.branchIds))}</span></div><b class="${item.targetAchieved ? "target-hit" : ""}">${item.targetAchieved ? "تم تحقيق التارجت" : `${progress}% من التارجت`}</b></header><div class="target-progress"><i style="width:${progress}%"></i></div><dl><div><dt>إيراد الشهر</dt><dd>${money(item.revenue)}</dd></div><div><dt>التارجت</dt><dd>${money(item.monthlyTarget)}</dd></div><div><dt>الأساسي</dt><dd>${money(item.baseSalary)}</dd></div><div><dt>زيادة ${Number(item.targetBonusPercent || 0)}%</dt><dd>${money(item.bonus)}</dd></div></dl><div class="payroll-total"><span>الراتب المتوقع</span><strong>${money(item.netSalary)}</strong></div>${paid ? `<p class="salary-paid">المستحق الإجمالي: ${money(item.payment.grossEntitlement ?? item.payment.netSalary)} • خصم السلف ${money(item.payment.advanceDeduction || 0)} • المدفوع ${money(item.payment.netPaid ?? item.payment.netSalary)} • المتبقي من السلف ${money(item.payment.remainingAdvance || 0)} • ${escapeHtml(dateTime(item.payment.paidAt))}${item.payment.fundingBranchId ? `<br>فرع الدرج: ${escapeHtml(branchLabel(item.payment.fundingBranchId))} • النقد المدفوع ${money(item.payment.netCashPaid)}<br>مرجع حركة الدرج: ${escapeHtml(item.payment.cashMovementReference || "—")}` : ""}</p>` : state.role === "admin" ? `<div class="payroll-actions"><label>تسوية + أو -<input type="number" step="any" value="0" data-payroll-adjustment="${escapeAttr(item.id)}"></label><select data-payroll-method="${escapeAttr(item.id)}"><option value="cash">نقدي</option><option value="vodafone_cash">فودافون كاش</option><option value="instapay">إنستاباي</option></select>${item.branchIds?.length > 1 ? `<label>فرع صرف المرتب<select data-payroll-funding="${escapeAttr(item.id)}"><option value="">اختر الفرع للراتب النقدي</option>${item.branchIds.filter(branch => ["talkha", "mashaya"].includes(branch)).map(branch => `<option value="${escapeAttr(branch)}">${escapeHtml(branchLabel(branch))}</option>`).join("")}</select><small>مصروف الراتب: كل الفروع — الدرج: الفرع المختار فقط</small></label>` : ""}<p data-payroll-info="${escapeAttr(item.id)}" role="status" aria-live="polite"></p><button class="small-button primary" data-pay-salary="${escapeAttr(item.id)}">تسجيل صرف الراتب</button></div>` : ""}</article>`;
+    return `<article class="payroll-card"><header><div class="customer-avatar">${escapeHtml(String(item.nameAr || "ع").charAt(0))}</div><div><h3>${escapeHtml(item.nameAr || item.id)}</h3><span>${escapeHtml(branchScopeLabel(item.branchIds))}</span></div><b class="${item.targetAchieved ? "target-hit" : ""}">${item.targetAchieved ? "تم تحقيق التارجت" : `${progress}% من التارجت`}</b></header><div class="target-progress"><i style="width:${progress}%"></i></div><dl><div><dt>إيراد الشهر</dt><dd>${money(item.revenue)}</dd></div><div><dt>التارجت</dt><dd>${money(item.monthlyTarget)}</dd></div><div><dt>الأساسي</dt><dd>${money(item.baseSalary)}</dd></div><div><dt>زيادة ${Number(item.targetBonusPercent || 0)}%</dt><dd>${money(item.bonus)}</dd></div></dl><div class="payroll-total"><span>الراتب المتوقع</span><strong>${money(item.netSalary)}</strong></div>${paid ? `<p class="salary-paid">المستحق الإجمالي: ${money(item.payment.grossEntitlement ?? item.payment.netSalary)} • خصم السلف ${money(item.payment.advanceDeduction || 0)} • المدفوع ${money(item.payment.netPaid ?? item.payment.netSalary)} • المتبقي من السلف ${money(item.payment.remainingAdvance || 0)} • ${escapeHtml(dateTime(item.payment.paidAt))}${item.payment.fundingBranchId ? `<br>فرع الدرج: ${escapeHtml(branchLabel(item.payment.fundingBranchId))} • النقد المدفوع ${money(item.payment.netCashPaid)}<br>مرجع حركة الدرج: ${escapeHtml(item.payment.cashMovementReference || "—")}` : ""}</p>` : state.role === "admin" ? `<div class="payroll-actions"><label>تسوية + أو -<input type="number" step="any" value="0" data-payroll-adjustment="${escapeAttr(item.id)}"></label><select aria-label="طريقة صرف راتب ${escapeAttr(item.nameAr || item.id)}" data-payroll-method="${escapeAttr(item.id)}"><option value="cash">نقدي</option><option value="vodafone_cash">فودافون كاش</option><option value="instapay">إنستاباي</option></select>${item.branchIds?.length > 1 ? `<label>فرع صرف المرتب<select data-payroll-funding="${escapeAttr(item.id)}"><option value="">اختر الفرع للراتب النقدي</option>${item.branchIds.filter(branch => ["talkha", "mashaya"].includes(branch)).map(branch => `<option value="${escapeAttr(branch)}">${escapeHtml(branchLabel(branch))}</option>`).join("")}</select><small>مصروف الراتب: كل الفروع — الدرج: الفرع المختار فقط</small></label>` : ""}<p data-payroll-info="${escapeAttr(item.id)}" role="status" aria-live="polite"></p><button class="small-button primary" data-pay-salary="${escapeAttr(item.id)}">تسجيل صرف الراتب</button></div>` : ""}</article>`;
   }).join("") || '<div class="entity-card"><p>أضف بيانات الراتب والتارجت من قسم فريق العمل.</p></div>';
 }
 
@@ -2299,14 +2794,28 @@ async function submitServiceTarget(event) {
   finally { button.disabled = false; button.removeAttribute("aria-busy"); }
 }
 
-async function prepareOfflinePos({silent=false}={}) {
+async function prepareOfflinePos({silent=false,cashRead}={}) {
   try {
     const branchId=$('#posBranch').value;
-    const result=await getCashOperations(branchId);
+    const user=state.user, role=state.role, version=cashRequestVersion;
+    const result=cashRead?.branchId===branchId && cashRead.current() ? cashRead.result : await getCashOperations(branchId);
+    if(user!==state.user || role!==state.role || version!==cashRequestVersion || branchId!==$('#posBranch').value)return;
     if(isOfflineMode())return; // Cached fallback must never renew online preparation.
-    const ownsShift=state.role!=='cashier'||result.shift?.cashierUid===state.user?.uid;
-    const usable=result.state?.status==='OPEN'&&!result.state?.pendingHandoverId&&result.shift?.status==='OPEN'&&result.shift.branchId===branchId&&ownsShift;
-    await offlineDesk.context({branchId,shift:usable?{id:result.shift.id,status:'OPEN'}:null,dateKey:cairoDateKey()});
+    const shiftId = authorizedPosShift(result, branchId);
+    // Fresh cash/shift state is still required before transaction loading.
+    // Service Worker readiness and local storage preparation are optional for
+    // online sales, so they continue in the background. Offline enqueue still
+    // requires a stored context and a live OFFLINE_READY response.
+    void offlineDesk.context({branchId,shift:shiftId?{id:shiftId,status:'OPEN'}:null,dateKey:cairoDateKey()})
+      .catch(error => {
+        if (!silent && user === state.user && role === state.role && branchId === $('#posBranch').value)
+          toast('تجهيز الأوفلاين: '+error.message,true);
+      });
+    if (state.section === "pos" && branchId === alertBranch()) {
+      alertDrawer = {scope:scopeForAlerts(), open:result.state?.status === "OPEN" && result.shift?.status === "OPEN"};
+      renderAdminAlerts();
+    }
+    return shiftId;
   }catch(error){if(!silent)toast('تجهيز الأوفلاين: '+error.message,true);}
 }
 async function automaticallyPrepareOffline(){
@@ -2320,7 +2829,7 @@ async function automaticallyPrepareOffline(){
 }
 function posCatalogItems(branchId = $("#posBranch")?.value || "talkha") {
   const categories = new Map((state.collections.get("categories") || []).map(item => [item.id, item.nameAr || item.id]));
-  const services = (state.collections.get("services") || []).filter(item => item.active !== false && availableAtBranch(item, branchId)).map(item => ({ id: item.id, kind: item.type === "product" ? "product" : "service", section: item.type === "product" ? "product" : "service", categoryId: item.categoryId || "", nameAr: item.nameAr, price: Number(item.price || 0), duration: Number(item.duration || 0), category: item.type === "product" ? "بضاعة" : categories.get(item.categoryId) || "بدون تصنيف" }));
+  const services = (state.collections.get("services") || []).filter(item => item.active !== false && availableAtBranch(item, branchId)).map(item => ({ id: item.id, kind: item.type === "product" ? "product" : "service", section: item.type === "product" ? "product" : "service", categoryId: item.categoryId || "", nameAr: item.nameAr, price: Number(item.price || 0), startsFrom: item.startsFrom === true, duration: Number(item.duration || 0), category: item.type === "product" ? "بضاعة" : categories.get(item.categoryId) || "بدون تصنيف" }));
   const packages = (state.collections.get("packages") || []).filter(item => item.active !== false && item.status !== "expired" && availableAtBranch(item, branchId)).map(item => ({ id: item.id, kind: "package", section: "package", categoryId: "", nameAr: item.nameAr, price: Number(item.price || 0), duration: Number(item.duration || 0), choiceGroups: Array.isArray(item.choiceGroups) ? item.choiceGroups : [], category: "باقة" }));
   const offers = state.posOffers.filter(item => item.active !== false && availableAtBranch(item, branchId)).map(item => ({ id: item.id, kind: "offer", section: "package", categoryId: "", nameAr: item.nameAr, price: Number(item.newPrice || 0), duration: Number(item.duration || 0), choiceGroups: Array.isArray(item.choiceGroups) ? item.choiceGroups : [], category: "عرض" }));
   const inventory = (state.collections.get("inventoryItems") || state.business.inventory || []).filter(item => item.active !== false && item.category === "product" && item.branchId === branchId).map(item => ({ id: item.id, kind: "inventory", section: "product", categoryId: "", nameAr: item.nameAr, price: Number(item.sellingPrice || 0), stockQty: Number(item.stockQty || 0), category: inventoryCategory(item.category) }));
@@ -2352,16 +2861,32 @@ function renderPos() {
   fillCategoryFilter("#posCategoryFilter", currentCategory);
   const section = $("#posSectionFilter")?.value || "service";
   const category = $("#posCategoryFilter")?.value || "";
-  $("#posCategoryFilter").hidden = section !== "service";
+  // These legacy selects remain the internal catalog query state, but the
+  // invoice UI is driven by search and the category accordions. Keep them
+  // hidden on every render so section changes cannot reveal a second filter.
+  for (const selector of ["#posSectionFilter", "#posCategoryFilter"]) {
+    const filter = $(selector);
+    if (filter) {
+      filter.hidden = true;
+      filter.setAttribute("aria-hidden", "true");
+      filter.tabIndex = -1;
+    }
+  }
   const rail = $("#posCategoryRail");
   if (rail) {
     const categories = (state.collections.get("categories") || []).filter(item => item.active !== false).sort((a,b)=>Number(a.sortOrder||0)-Number(b.sortOrder||0));
     rail.hidden = section !== "service";
     rail.innerHTML = section === "service" ? `<button class="${category === "all" ? "active" : ""}" data-pos-category="all">كل الخدمات</button>${categories.map(item=>`<button class="${category === item.id ? "active" : ""}" data-pos-category="${escapeAttr(item.id)}">${escapeHtml(item.nameAr||item.id)}</button>`).join("")}` : "";
   }
-  if(typeof serverPosCatalog!=='undefined')serverPosCatalog?.ensure();
+  if(!state.posCatalogLoading&&typeof serverPosCatalog!=='undefined')serverPosCatalog?.ensure();
+  // The drawer owns #posItems while it is open. Rebuilding the legacy list here
+  // destroys native <details> state during the catalog request and makes one
+  // category click appear to do nothing. Keep the drawer renderer authoritative.
+  if(cashierReferenceUI?.isOpen?.()){renderPosCart();return;}
   const query = $("#posItemSearch").value.trim().toLowerCase();
-  if (section === "service" && !category && !query) {
+  if (state.posCatalogLoading) {
+    $("#posItems").innerHTML = '<div class="filter-empty" role="status" aria-live="polite">جارٍ تجهيز قائمة الأصناف والأسعار…</div>';
+  } else if (section === "service" && !category && !query) {
     $("#posItems").innerHTML = '<div class="filter-empty"><b>اختر تصنيف الخدمات</b><p>أو اكتب اسم الخدمة في البحث لعرضها مباشرة.</p></div>';
   } else {
     const visible = (typeof serverPosCatalog!=='undefined'&&serverPosCatalog?.rows()!==null&&serverPosCatalog?serverPosCatalog.rows():posCatalogItems()).filter(item => (section==='all'||item.section === section) && (section !== "service" || !category || category === "all" || item.categoryId === category) && (!query || `${item.nameAr} ${item.category}`.toLowerCase().includes(query))).slice(0, 30);
@@ -2389,6 +2914,9 @@ function renderPosCart() {
   }).join("") || '<p>لم تتم إضافة أصناف بعد.</p>';
   const subtotal = state.posCart.reduce((sum, line) => sum + Number(index.get(`${line.kind}:${line.id}`)?.price || 0) * line.qty, 0);
   const discount = Math.max(0, Math.min(subtotal, Number($("#posDiscount").value || 0)));
+  const reasonWrap=$("#posDiscountReasonWrap"), reasonHint=$("#posDiscountReasonHint");
+  if(reasonWrap) reasonWrap.hidden=discount<=0;
+  if(reasonHint) reasonHint.hidden=discount<=0;
   const total = money(subtotal - discount);
   const count = state.posCart.reduce((sum, line) => sum + Number(line.qty || 1), 0);
   $("#posTotal").textContent = total;
@@ -2421,6 +2949,16 @@ function addPosItem(id, kind) {
   renderPosCart();
 }
 
+async function refreshPosAfterCommit(receiptId) {
+  const results = await Promise.allSettled([
+    refreshCashierOperations(),
+    printReceipt(receiptId)
+  ]);
+  if (results.some(result => result.status === "rejected")) {
+    toast("الشيك اتحفظ بالفعل، لكن تعذر تحديث بعض بيانات الكاشير أو الطباعة. راجع المعاملات قبل أي إعادة محاولة.", true);
+  }
+}
+
 async function submitPosOrder(event) {
   event.preventDefault();
   if (!state.posCart.length) return toast("أضف خدمة أو منتجًا للشيك", true);
@@ -2433,37 +2971,45 @@ async function submitPosOrder(event) {
   button.disabled = true;
   button.setAttribute("aria-busy", "true");
   state.posIdempotencyKey ||= crypto.randomUUID();
+  let operationConfirmed = false;
+  let confirmedMessage = "\u062a\u0645 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u0639\u0645\u0644\u064a\u0629 \u0645\u0646 \u0627\u0644\u0633\u064a\u0631\u0641\u0631";
   try {
     if (state.posBookingId) {
       if(isOfflineMode())throw new Error("تحصيل حجز سابق يحتاج اتصال؛ الأوفلاين يدعم الشيكات الجديدة فقط");
       const booking = state.receiptLookup?.get(state.posBookingId)||state.dashboard.bookings.find(item => item.id === state.posBookingId);
       const result = await changeBooking(state.posBookingId, booking?.paymentStatus === "paid" ? "completed" : "checkout", $("#posPaymentMethod").value,"","",{expectedTotal:Number(state.posBookingSnapshot?.total),expectedOrderRevision:Number(state.posBookingSnapshot?.orderRevision||0)});
+      operationConfirmed = true;
       if (booking) Object.assign(booking, { status: "completed", paymentStatus: "paid", paymentMethod: $("#posPaymentMethod").value, orderState: "PAID" });
       const receiptId = state.posBookingId;
       resetPosDraft();
       renderDashboard();
       toast(result.idempotent ? "تم حفظ وطباعة الشيك بالفعل" : "تم تحصيل الحجز وتجهيز الشيك مرة واحدة");
-      await refreshCashierOperations();
-      await printReceipt(receiptId);
+      await refreshPosAfterCommit(receiptId);
       return;
     }
+    const manualDiscountAmount=Number($("#posDiscount").value||0);
+    const discountReason=$("#posDiscountReason")?.value.trim()||"";
+    if(manualDiscountAmount>0&&!discountReason){$("#posDiscountReason")?.setCustomValidity("اكتب سبب الخصم اليدوي");$("#posDiscountReason")?.reportValidity();$("#posDiscountReason")?.focus();return;}
+    $("#posDiscountReason")?.setCustomValidity("");
     if(isOfflineMode()) {
       const catalog=new Map(posCatalogItems().map(item=>[`${item.kind}:${item.id}`,item]));
       const prices=state.posCart.map(line=>({id:line.id,kind:line.kind,qty:line.qty,unitPrice:catalog.get(`${line.kind}:${line.id}`)?.price,nameAr:catalog.get(`${line.kind}:${line.id}`)?.nameAr||line.id}));
-      await offlineDesk.enqueue({idempotencyKey:state.posIdempotencyKey,branchId:$('#posBranch').value,customer:{firstName:$('#posFirstName').value,lastName:$('#posLastName').value,phone:$('#posPhone').value,intake:readPosCustomerIntake()},staffId:$('#posStaff').value,items:state.posCart.map(line=>({...line,workerId:line.workerId||$('#posStaff').value})),discountAmount:Number($('#posDiscount').value||0),couponCode:$('#posCouponCode')?.value.trim(),redeemPoints:Number($('#posRedeemPoints')?.value||0),redeemCashback:Number($('#posRedeemCashback')?.value||0),paymentMethod:$('#posPaymentMethod').value,paid:$('#posPaid').checked},prices);
+      await offlineDesk.enqueue({idempotencyKey:state.posIdempotencyKey,branchId:$('#posBranch').value,customer:{firstName:$('#posFirstName').value,lastName:$('#posLastName').value,phone:$('#posPhone').value,intake:readPosCustomerIntake()},staffId:$('#posStaff').value,items:state.posCart.map(line=>({...line,workerId:line.workerId||$('#posStaff').value})),discountAmount:manualDiscountAmount,discountReason,couponCode:$('#posCouponCode')?.value.trim(),redeemPoints:Number($('#posRedeemPoints')?.value||0),redeemCashback:Number($('#posRedeemCashback')?.value||0),paymentMethod:$('#posPaymentMethod').value,paid:$('#posPaid').checked},prices);
+      operationConfirmed = true;
+      confirmedMessage = "\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u0634\u064a\u0643 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632";
       resetPosDraft();toast('اتحفظ الشيك على الجهاز؛ في انتظار المزامنة. اطبعه من قسم الشيكات المنتظرة');
       document.querySelector('#offlineSalesDesk').open=true;document.querySelector('#offlineSalesDesk').scrollIntoView({behavior:'smooth',block:'start'});
       await offlineDeskView?.update();return;
     }
-    const result = await createPosOrder({ ...(Number.isFinite(cashierReferenceUI?.pricingTotal?.())?{expectedTotal:cashierReferenceUI.pricingTotal()}:{}), idempotencyKey: state.posIdempotencyKey, branchId: $("#posBranch").value, customer: { firstName: $("#posFirstName").value, lastName: $("#posLastName").value, phone: $("#posPhone").value, intake: readPosCustomerIntake() }, staffId: $("#posStaff").value, items: state.posCart.map(line=>({...line,workerId:line.workerId||$("#posStaff").value})), discountAmount: Number($("#posDiscount").value || 0), couponCode: $("#posCouponCode")?.value.trim(), redeemPoints:Number($("#posRedeemPoints")?.value||0), redeemCashback:Number($("#posRedeemCashback")?.value||0), paymentMethod: $("#posPaymentMethod").value, paid: $("#posPaid").checked });
+    const submitPosOrder = manualDiscountAmount > 0 ? createPosOrderAudited : createPosOrder;
+    const result = await routePosOrder({ ...(Number.isFinite(cashierReferenceUI?.pricingTotal?.())?{expectedTotal:cashierReferenceUI.pricingTotal()}:{}), idempotencyKey: state.posIdempotencyKey, branchId: $("#posBranch").value, customer: { firstName: $("#posFirstName").value, lastName: $("#posLastName").value, phone: $("#posPhone").value, intake: readPosCustomerIntake() }, staffId: $("#posStaff").value, items: state.posCart.map(line=>({...line,workerId:line.workerId||$("#posStaff").value})), discountAmount: manualDiscountAmount, discountReason, couponCode: $("#posCouponCode")?.value.trim(), redeemPoints:Number($("#posRedeemPoints")?.value||0), redeemCashback:Number($("#posRedeemCashback")?.value||0), paymentMethod: $("#posPaymentMethod").value, paid: $("#posPaid").checked }, { standard: createPosOrder, audited: createPosOrderAudited });
+    operationConfirmed = true;
     const receipt = result.receipt || { id: result.bookingCode, code: result.bookingCode, source: "pos", total: result.total, paymentStatus: result.paymentStatus, bookingDate: cairoDateKey(), createdAt: new Date().toISOString(), items: [] };
     applyPosReceiptLocally(receipt);
     resetPosDraft();
-    renderSavedOrderActions($("#pos"),receipt);
     toast(`تم حفظ الطلب ${result.bookingCode} وتجهيز الشيك`);
-    await refreshCashierOperations();
-    await printReceipt(receipt.id || result.bookingCode);
-  } catch (error) { toast(error.message || "تعذر حفظ طلب المحل", true); }
+    await refreshPosAfterCommit(receipt.id || result.bookingCode);
+  } catch (error) { toast(operationConfirmed ? `${confirmedMessage}; \u062a\u062d\u0642\u0642 \u0645\u0646 \u0627\u0644\u0634\u064a\u0643 \u0642\u0628\u0644 \u0623\u064a \u0625\u0639\u0627\u062f\u0629 \u0645\u062d\u0627\u0648\u0644\u0629. ${error.message || "\u062d\u062f\u062b \u062e\u0644\u0644 \u0628\u0639\u062f \u0627\u0644\u062a\u0623\u0643\u064a\u062f"}` : error.message || "\u062a\u0639\u0630\u0631 \u062d\u0641\u0638 \u0637\u0644\u0628 \u0627\u0644\u0645\u062d\u0644", true); }
   finally { button.disabled = false; button.removeAttribute("aria-busy"); }
 }
 
@@ -2506,7 +3052,7 @@ function resetExpenseForm() {
 function startExpenseEdit(id) {
   const item = (state.business.expenses || []).find(value => value.id === id);
   if (!item) return toast("المصروف غير موجود أو تم حذفه", true);
-  if (item.payrollPaymentId) return toast("عدّل عملية الراتب من قسم الرواتب", true);
+  if (item.payrollPaymentId || item.cashMovementId) return toast(item.payrollPaymentId ? "عدّل عملية الراتب من قسم الرواتب" : "المصروف مرتبط بدرج الكاش؛ سجّل حركة عكسية ثم مصروفًا جديدًا", true);
   const form = $("#expenseForm");
   state.editingExpenseId = id;
   form.elements.category.value = item.category || "other";
@@ -2608,7 +3154,8 @@ async function loadCollection(collection, refresh = false) {
   let entry = collectionLoads.get(scope);
   if (!entry || refresh) {
     const filters=typeof collectionSearchOptions==='function'?collectionSearchOptions(collection):{};
-    entry = {promise: Promise.resolve().then(() => Object.keys(filters).length?getCollection(collection,25,"",branchId,filters):getCollection(collection,["customers","content","reviews","offers","campaigns","walletTransactions","activityLogs","users"].includes(collection)?25:100,"",branchId))};
+    const pageSize=Object.keys(filters).length||["customers","content","reviews","offers","campaigns","walletTransactions","activityLogs","users"].includes(collection)?25:100;
+    entry = {pageSize,promise: Promise.resolve().then(() => Object.keys(filters).length?getCollection(collection,pageSize,"",branchId,filters):getCollection(collection,pageSize,"",branchId))};
     collectionLoads.set(scope, entry);
   }
   collectionLoadVersions.set(collection, entry);
@@ -2624,7 +3171,7 @@ async function loadCollection(collection, refresh = false) {
     state.collections.set(collection, result.items || []);
     collectionCacheScopes.set(collection, scope);
     state.collectionCursors.set(collection, result.nextCursor || null);
-    if(typeof collectionPaging!=='undefined')collectionPaging?.reset(collection);
+    if(typeof collectionPaging!=='undefined')collectionPaging?.reset(collection,entry.pageSize);
     renderCollection(collection);
     $$(`[data-load-more="${CSS.escape(collection)}"]`).forEach(button => { button.hidden = !result.nextCursor; });
   } catch (error) { if (current()) {
@@ -2638,13 +3185,13 @@ async function loadPosOffers() {
   const branchId = state.role === "cashier" ? state.branchIds[0] : $("#posBranch").value;
   if (!branchId) return;
   if (state.posOffersBranch === branchId && Date.now() - state.posOffersLoadedAt < 60_000) return;
-  if (state.posOffersBranch !== branchId) { state.posOffers = []; renderPos(); }
+    if (state.posOffersBranch !== branchId) { state.posOffers = []; if (!state.posCatalogLoading) renderPos(); }
   try {
     const result = await getPosOffers(branchId);
     if ((state.role === "cashier" ? state.branchIds[0] : $("#posBranch").value) !== branchId) return;
     state.posOffers = result.items || [];
     state.posOffersBranch = branchId; state.posOffersLoadedAt = Date.now();
-    renderPos();
+    if (!state.posCatalogLoading) renderPos();
   } catch (error) {
     state.posOffers = []; state.posOffersBranch = ""; state.posOffersLoadedAt = 0;
     toast(`تعذر تحميل عروض البيع: ${error.message}`, true);
@@ -2705,12 +3252,66 @@ async function loadMoreCollection(collection, button) {
   }).catch(error => toast(error.message || "تعذر تحميل المزيد", true));
 }
 
+function inventoryRow(item) {
+  const id = escapeAttr(item.id);
+  const lowStock = Number(item.stockQty || 0) <= Number(item.minStock || 0);
+  return `<tr role="row" data-inventory-row="${id}">
+    <th scope="row" role="rowheader">${escapeHtml(item.nameAr || item.name || item.id)}</th>
+    <td role="cell" data-label="النوع">${escapeHtml(inventoryCategory(item.category))}</td>
+    <td role="cell" data-label="الفرع">${escapeHtml(branchLabel(item.branchId))}</td>
+    <td role="cell" data-label="الرصيد"><bdi>${Number(item.stockQty || 0)} ${escapeHtml(item.unit || "قطعة")}</bdi>${lowStock ? ` <span class="mz-stock-status" data-tone="warning">الرصيد منخفض</span>` : ""}</td>
+    <td role="cell" data-label="سعر البيع"><bdi>${money(item.sellingPrice)}</bdi></td>
+    <td role="cell" data-label="الحالة"><span class="mz-stock-status" data-tone="${item.active === false ? "muted" : "active"}">${item.active === false ? "موقوف" : "نشط"}</span></td>
+    <td role="cell" class="mz-stock-row-controls"><button class="mz-stock-button" type="button" data-inventory-details="${id}" aria-haspopup="dialog">التفاصيل</button>
+      <details class="mz-stock-disclosure" name="inventory-actions" data-native-disclosure><summary class="mz-stock-button">المزيد</summary>
+      </details>
+    </td>
+  </tr>`;
+}
+
+function renderInventoryActions(disclosure, open = disclosure.open) {
+  if (!open) {
+    const summary = disclosure.firstElementChild;
+    while (summary?.nextSibling) summary.nextSibling.remove();
+    return;
+  }
+  if (disclosure.children.length > 1) return;
+  const item = state.collections.get("inventoryItems")?.find(value => value.id === disclosure.closest("[data-inventory-row]").dataset.inventoryRow);
+  if (!item) return;
+  const id = escapeAttr(item.id);
+  disclosure.insertAdjacentHTML("beforeend", `
+        <button class="mz-stock-button" type="button" data-edit-collection="inventoryItems" data-edit-id="${id}">تعديل</button>
+        ${"active" in item ? `<button class="mz-stock-button" type="button" data-toggle-collection="inventoryItems" data-toggle-id="${id}">${item.active === false ? "تفعيل" : "إيقاف"}</button>` : ""}
+        <button class="mz-stock-button mz-stock-danger" type="button" data-delete-collection="inventoryItems" data-delete-id="${id}">حذف</button>
+  `);
+}
+
+let inventoryDetailsMarkup = "";
+function openInventoryDetails(id) {
+  const item = state.collections.get("inventoryItems")?.find(value => value.id === id);
+  if (!item) return;
+  const title = $("#inventoryDetailsTitle");
+  const name = item.nameAr || item.name || item.id;
+  if (title.textContent !== name) title.textContent = name;
+  const data = [
+    ["النوع", inventoryCategory(item.category)],
+    ["الفرع", branchLabel(item.branchId)],
+    ["الرصيد", `${Number(item.stockQty || 0)} ${item.unit || "قطعة"}`],
+    ["سعر البيع", money(item.sellingPrice)],
+    ["سعر التكلفة", money(item.costPrice)],
+    ["حد تنبيه النقص", Number(item.minStock || 0)],
+    ["الحالة", item.active === false ? "موقوف" : "نشط"],
+  ];
+  const markup = data.map(([label, value]) => `<dt>${label}</dt><dd><bdi>${escapeHtml(value)}</bdi></dd>`).join("");
+  if (markup !== inventoryDetailsMarkup) {
+    $("#inventoryDetailsBody").innerHTML = markup;
+    inventoryDetailsMarkup = markup;
+  }
+  $("#inventoryDetails").showModal();
+}
+
 function renderCollection(collection) {
   if(typeof collectionPaging!=='undefined')collectionPaging?.decorate(collection);
-  const query = document.querySelector(`[data-entity-search="${CSS.escape(collection)}"]`)?.value.trim().toLowerCase() || "";
-  let canonicalQuery = ""; try { canonicalQuery = normalizePhone(query); } catch {}
-  const serverSearch=typeof collectionSearchOptions==='function'&&collectionSearchOptions(collection).pageMode==='search';
-  let items = (state.collections.get(collection) || []).filter(item => !query || serverSearch || [item.nameAr, item.nameEn, item.name, item.comment, item.titleAr, item.titleEn, item.specialtyAr, item.code, item.bookingCode, item.id, item.firstName, item.lastName, item.phone, item.email, item.action, item.key, item.questionAr, item.questionEn, `${item.firstName || ""} ${item.lastName || ""}`].some(value => String(value || "").toLowerCase().includes(query)) || (canonicalQuery && whatsappPhone(item.phone) === `2${canonicalQuery}`)).sort((a, b) => Number(b.featured || 0) - Number(a.featured || 0) || Number(a.sortOrder || 0) - Number(b.sortOrder || 0) || String(a.nameAr || a.name || a.titleAr || `${a.firstName || ""} ${a.lastName || ""}`.trim() || a.id || "").localeCompare(String(b.nameAr || b.name || b.titleAr || `${b.firstName || ""} ${b.lastName || ""}`.trim() || b.id || ""), "ar"));
   if (collection === "inventoryItems") {
     const allItems = state.collections.get(collection) || [];
     $$('entity-panel[data-collection="inventoryItems"]').forEach(panel => {
@@ -2718,10 +3319,17 @@ function renderCollection(collection) {
       const viewQuery = panel.querySelector('[data-entity-search="inventoryItems"]')?.value.trim().toLowerCase() || "";
       const visible = allItems.filter(item => (!viewQuery || [item.nameAr, item.nameEn, item.id, item.branchId, inventoryCategory(item.category)].some(value => String(value || "").toLowerCase().includes(viewQuery)))).sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0) || String(a.nameAr || a.id).localeCompare(String(b.nameAr || b.id), "ar"));
       const target = panel.querySelector(`[data-list="inventoryItems-${CSS.escape(view)}"]`) || panel.querySelector('[data-list="inventoryItems"]');
-      if (target) target.innerHTML = visible.map(item => entityCard("inventoryItems", item)).join("") || '<div class="entity-card filter-empty"><p>لا توجد بضاعة مطابقة للبحث.</p></div>';
+      if (!target) return;
+      if (target.matches("#inventory tbody")) {
+        target.innerHTML = visible.map(inventoryRow).join("") || '<tr role="row" class="mz-stock-empty"><td role="cell" colspan="7"><p role="status">لا توجد بضاعة مطابقة للبحث.</p></td></tr>';
+      } else target.innerHTML = visible.map(item => entityCard("inventoryItems", item)).join("") || '<div class="entity-card filter-empty"><p>لا توجد بضاعة مطابقة للبحث.</p></div>';
     });
     return;
   }
+  const query = document.querySelector(`[data-entity-search="${CSS.escape(collection)}"]`)?.value.trim().toLowerCase() || "";
+  let canonicalQuery = ""; try { canonicalQuery = normalizePhone(query); } catch {}
+  const serverSearch=typeof collectionSearchOptions==='function'&&collectionSearchOptions(collection).pageMode==='search';
+  let items = (state.collections.get(collection) || []).filter(item => !query || serverSearch || [item.nameAr, item.nameEn, item.name, item.comment, item.titleAr, item.titleEn, item.specialtyAr, item.code, item.bookingCode, item.id, item.firstName, item.lastName, item.phone, item.email, item.action, item.key, item.questionAr, item.questionEn, `${item.firstName || ""} ${item.lastName || ""}`].some(value => String(value || "").toLowerCase().includes(query)) || (canonicalQuery && whatsappPhone(item.phone) === `2${canonicalQuery}`)).sort((a, b) => Number(b.featured || 0) - Number(a.featured || 0) || Number(a.sortOrder || 0) - Number(b.sortOrder || 0) || String(a.nameAr || a.name || a.titleAr || `${a.firstName || ""} ${a.lastName || ""}`.trim() || a.id || "").localeCompare(String(b.nameAr || b.name || b.titleAr || `${b.firstName || ""} ${b.lastName || ""}`.trim() || b.id || ""), "ar"));
   if (collection === "categories") {
     fillCategoryFilter("#serviceCategoryFilter", $("#serviceCategoryFilter")?.value || "");
   }
@@ -2731,6 +3339,16 @@ function renderCollection(collection) {
     else if (category && category !== "all") items = items.filter(item => item.categoryId === category);
     items = items.slice(0, 40);
     if ($("#servicesVisibleCount")) $("#servicesVisibleCount").textContent = items.length ? `${items.length} خدمة ظاهرة` : (!query && !category ? "اختر تصنيفًا أو ابحث" : "لا توجد نتائج");
+  }
+  if (collection === "categories" || collection === "services") {
+    const targets=$$(`[data-list="${collection}"]`);
+    const actions=(item)=>`<div class="catalog-row-actions">${collection === "categories" ? `<button class="category-view${$("#serviceCategoryFilter")?.value===item.id?" is-active":""}" data-service-category="${escapeAttr(item.id)}" aria-pressed="${$("#serviceCategoryFilter")?.value===item.id}">عرض الخدمات</button>` : ""}<button data-edit-collection="${collection}" data-edit-id="${escapeAttr(item.id)}">تعديل</button>${"active" in item?`<button data-toggle-collection="${collection}" data-toggle-id="${escapeAttr(item.id)}">${item.active===false?"تفعيل":"إيقاف"}</button>`:""}<button class="delete" data-delete-collection="${collection}" data-delete-id="${escapeAttr(item.id)}">حذف</button></div>`;
+    const rows=items.map(item=>collection==="categories"
+      ? `<tr><td><strong>${escapeHtml(item.nameAr||item.id)}</strong></td><td>${Number(item.sortOrder||0)}</td><td>${escapeHtml(branchScopeLabel(item.branchIds))}</td><td><span class="catalog-status ${item.active===false?"is-inactive":""}">${item.active===false?"متوقف":"نشط"}</span></td><td>${actions(item)}</td></tr>`
+      : `<tr><td><strong>${escapeHtml(item.nameAr||item.id)}</strong></td><td>${escapeHtml((state.collections.get("categories")||[]).find(row=>row.id===item.categoryId)?.nameAr||"—")}</td><td>${money(item.price)}</td><td>${Number(item.duration)||0} د</td><td>${escapeHtml(branchScopeLabel(item.branchIds))}</td><td><span class="catalog-status ${item.active===false?"is-inactive":""}">${item.active===false?"متوقفة":"نشطة"}</span></td><td>${actions(item)}</td></tr>`).join("");
+    const headers=collection==="categories"?["التصنيف","الترتيب","الفروع","الحالة","الإجراءات"]:["الخدمة","التصنيف","السعر","المدة","الفروع","الحالة","الإجراءات"];
+    targets.forEach(target=>{target.classList.add("catalog-table-host");target.innerHTML=`<div class="table-scroll catalog-table-scroll" tabindex="0" role="region" aria-label="${collection==="categories"?"جدول التصنيفات":"جدول الخدمات"}"><table class="catalog-management-table"><thead><tr>${headers.map(label=>`<th scope="col">${label}</th>`).join("")}</tr></thead><tbody>${rows||`<tr><td colspan="${headers.length}"><p class="empty-state">${collection==="services"&&!query&&!$("#serviceCategoryFilter")?.value?"اختر تصنيفًا أو ابحث لعرض الخدمات.":"لا توجد بيانات مطابقة."}</p></td></tr>`}</tbody></table></div>`;});
+    return;
   }
   if (collection === "reviews") {
     const filter = $("#reviewStatusFilter")?.value || "all";
@@ -2766,15 +3384,23 @@ function renderCollection(collection) {
 
 const staffPresentationFields = new Set(['nameAr','specialtyAr','bioAr','imageUrl','imageFile','sortOrder']);
 function staffPresentationCard(item){return `<article class="entity-card"><img class="entity-avatar" src="${escapeAttr(safeMediaUrl(item.imageUrl)||'/assets/el-mezaen-logo.jpeg')}" alt="" loading="lazy" decoding="async"><h3>${escapeHtml(item.nameAr||item.id)}</h3><p>${escapeHtml(item.specialtyAr||'')}</p><p>${escapeHtml(item.bioAr||'')}</p><p>${escapeHtml(item.branchIds?.length?branchScopeLabel(item.branchIds):'غير مربوط بفرع')} • ${item.active===false?'غير نشط':'نشط'}</p><footer><button data-edit-collection="staff" data-edit-id="${escapeAttr(item.id)}">تعديل العرض على الموقع</button></footer></article>`;}
+function staffManagementCard(item, health, readonly = false) {
+  const name = item.nameAr || item.name || item.id;
+  const stateLabel = item.active === false ? "غير نشط" : health?.available ? "متاح" : "نشط";
+  const details = health ? `<div class="staff-data-health"><p>الحالة: ${health.active ? "نشط" : "غير نشط"} • التوفر: ${health.available ? "متاح" : "غير متاح"}</p><p>الفروع: ${escapeHtml(health.branchIds.join("، ") || "غير مربوط بفرع")}</p>${health.missing ? '<b class="stock-warning">غير مربوط بفرع</b>' : ""}${health.invalid.length ? '<b class="stock-warning">ربط فرع غير صالح</b>' : ""}<p>الحساب المرتبط: ${escapeHtml(health.linkedUid || "غير مربوط")}</p><p>الصورة: ${health.photo ? "مرفوعة" : "لم تُرفع بعد"}</p>${state.role === "admin" ? `<button data-edit-collection="staff" data-edit-id="${escapeAttr(item.id)}">تحديد فروع العامل</button>` : ""}</div>` : "";
+  const actions = readonly ? "" : `<footer><button type="button" data-worker-availability="${escapeAttr(item.id)}" data-worker-branch="${escapeAttr(item.branchIds?.[0] || "")}">إدارة التوفر</button><button data-edit-collection="staff" data-edit-id="${escapeAttr(item.id)}">تعديل</button>${"active" in item ? `<button data-toggle-collection="staff" data-toggle-id="${escapeAttr(item.id)}">${item.active === false ? "تفعيل" : "إيقاف"}</button>` : ""}<button class="delete" data-delete-collection="staff" data-delete-id="${escapeAttr(item.id)}">حذف</button></footer>`;
+  return `<article class="entity-card staff-entity-card ${item.active === false || item.available === false ? "inactive" : ""}"><header class="staff-card-identity"><img class="entity-avatar" src="${escapeAttr(safeMediaUrl(item.imageUrl) || "/assets/el-mezaen-logo.jpeg")}" alt="" loading="lazy" decoding="async"><div class="staff-card-name"><h3>${escapeHtml(name)}</h3><p>${escapeHtml(item.specialtyAr || item.role || "فريق العمل")}</p>${item.phone ? `<small>${escapeHtml(item.phone)}</small>` : ""}</div><span class="staff-card-state ${item.active === false ? "is-inactive" : ""}">${stateLabel}</span></header><div class="staff-card-metrics"><div><span>الحجوزات</span><strong>${Number(item.bookingCount || 0)}</strong></div><div><span>الإيراد</span><strong>${money(item.revenueTotal)}</strong></div><div><span>الراتب</span><strong>${money(item.baseSalary)}</strong></div><div><span>الهدف الشهري</span><strong>${money(item.monthlyTarget)}</strong></div></div><details class="staff-operational-details"><summary>تفاصيل الحساب والفروع</summary>${details}<p class="staff-secondary-detail">${escapeHtml(item.addressAr || item.reasonAr || item.bodyAr || item.email || item.id)}</p><p class="staff-secondary-detail">حافز الهدف: ${Number(item.targetBonusPercent || 0)}%</p></details>${actions}</article>`;
+}
 function entityCard(collection, item, readonly = false) {
   if(collection==='staff'&&state.staffPresentation)return staffPresentationCard(item);
+  if(collection==='staff'&&!readonly)return staffManagementCard(item,staffBranchHealth(item,state.collections.get('branches')?.length?state.collections.get('branches').map(b=>b.id):undefined),readonly);
   if (collection === "customers") return customerCard(item);
   if (collection === "activityLogs") return activityCard(item);
   if (collection === "reviews") return reviewCard(item);
   const title = item.nameAr || item.name || item.titleAr || item.code || item.date || item.key || item.customerName || item.email || item.action || item.id;
   const category = collection === "services" ? (state.collections.get("categories") || []).find(value => value.id === item.categoryId) : null;
-  const detail = collection === "services" ? `${category?.nameAr || item.categoryId || "بدون تصنيف"} • ${money(item.price)}${Number(item.duration) ? ` • ${Number(item.duration)} دقيقة` : ""}`
-    : collection === "categories" ? `ترتيب الظهور: ${Number(item.sortOrder || 0)}`
+  const detail = collection === "services" ? `${category?.nameAr || item.categoryId || "بدون تصنيف"} • ${money(item.price)}${Number(item.duration) ? ` • ${Number(item.duration)} دقيقة` : ""} • ${branchScopeLabel(item.branchIds)}`
+    : collection === "categories" ? `ترتيب الظهور: ${Number(item.sortOrder || 0)} • ${branchScopeLabel(item.branchIds)}`
     : collection === "packages" ? `${money(item.price)}${Number(item.duration) ? ` • ${Number(item.duration)} دقيقة` : ""}`
     : collection === "offers" ? `${money(item.newPrice)}${Number(item.oldPrice || 0) > Number(item.newPrice || 0) ? ` • التوفير ${money(Number(item.oldPrice) - Number(item.newPrice))}` : ""}${item.endAt ? " • عرض محدد المدة" : ""}`
     : collection === "inventoryItems" ? `${inventoryCategory(item.category)} • بيع ${money(item.sellingPrice)} • رصيد ${Number(item.stockQty || 0)} ${item.unit || "قطعة"} • ${branchLabel(item.branchId)}`
@@ -2792,7 +3418,8 @@ function entityCard(collection, item, readonly = false) {
   </div>` : "";
   const health=collection==='staff'?staffBranchHealth(item,state.collections.get('branches')?.length?state.collections.get('branches').map(b=>b.id):undefined):null;
   const staffHealth=health?`<div class="staff-data-health"><p>نشط: ${health.active?'نعم':'لا'} • متاح: ${health.available?'نعم':'لا'}</p><p>الفروع: ${escapeHtml(health.branchIds.join('، ')||'غير مربوط بفرع')}</p>${health.missing?'<b class="stock-warning">غير مربوط بفرع</b>':''}${health.invalid.length?'<b class="stock-warning">ربط فرع غير صالح</b>':''}<p>الحساب المرتبط: ${escapeHtml(health.linkedUid||'غير مربوط')}</p><p>الصورة: ${health.photo?'مرفوعة':'لم تُرفع بعد'}</p>${state.role==='admin'?`<button data-edit-collection="staff" data-edit-id="${escapeAttr(item.id)}">تحديد فروع العامل</button>`:''}</div>`:'';
-  const actions = collection === "branches" ? `<footer><button data-edit-collection="branches" data-edit-id="${escapeAttr(item.id)}">تعديل الموقع والنطاق</button></footer>` : `<footer>${collection === "staff" ? `<button type="button" data-worker-availability="${escapeAttr(item.id)}" data-worker-branch="${escapeAttr(item.branchIds?.[0]||'')}">إدارة التوفر</button>` : ""}${collection === "offers" ? `${state.permissions.has("campaigns") || state.role === "admin" ? `<button data-offer-campaign="${escapeAttr(item.id)}">إرسال العرض للعملاء</button>` : ""}${(state.permissions.has("campaigns") && state.permissions.has("customers")) || state.role === "admin" ? `<button class="offer-send" data-prepare-offer-messages="${escapeAttr(item.id)}">إرسال للعملاء يدويًا</button>` : ""}` : ""}${collection === "offers" ? `<button data-preview-offer="${escapeAttr(item.id)}">معاينة</button><button data-book-offer="${escapeAttr(item.id)}">احجز العرض</button>` : ""}${collection === "categories" ? `<button class="category-view" data-service-category="${escapeAttr(item.id)}">عرض الخدمات</button>` : ""}<button data-edit-collection="${collection}" data-edit-id="${escapeAttr(item.id)}">تعديل</button>${"active" in item ? `<button data-toggle-collection="${collection}" data-toggle-id="${escapeAttr(item.id)}">${collection === "reviews" ? item.active ? "إخفاء" : "نشر" : item.active === false ? "تفعيل" : "إيقاف"}</button>` : ""}<button class="delete" data-delete-collection="${collection}" data-delete-id="${escapeAttr(item.id)}">حذف</button></footer>`;
+  const selectedCategory = collection === "categories" && $("#serviceCategoryFilter")?.value === item.id;
+  const actions = collection === "branches" ? `<footer><button data-edit-collection="branches" data-edit-id="${escapeAttr(item.id)}">تعديل الموقع والنطاق</button></footer>` : `<footer>${collection === "staff" ? `<button type="button" data-worker-availability="${escapeAttr(item.id)}" data-worker-branch="${escapeAttr(item.branchIds?.[0]||'')}">إدارة التوفر</button>` : ""}${collection === "offers" ? `${state.permissions.has("campaigns") || state.role === "admin" ? `<button data-offer-campaign="${escapeAttr(item.id)}">إرسال العرض للعملاء</button>` : ""}${(state.permissions.has("campaigns") && state.permissions.has("customers")) || state.role === "admin" ? `<button class="offer-send" data-prepare-offer-messages="${escapeAttr(item.id)}">إرسال للعملاء يدويًا</button>` : ""}` : ""}${collection === "offers" ? `<button data-preview-offer="${escapeAttr(item.id)}">معاينة</button><button data-book-offer="${escapeAttr(item.id)}">احجز العرض</button>` : ""}${collection === "categories" ? `<button class="category-view${selectedCategory ? " is-active" : ""}" data-service-category="${escapeAttr(item.id)}" aria-pressed="${selectedCategory}">عرض الخدمات</button>` : ""}<button data-edit-collection="${collection}" data-edit-id="${escapeAttr(item.id)}">تعديل</button>${"active" in item ? `<button data-toggle-collection="${collection}" data-toggle-id="${escapeAttr(item.id)}">${collection === "reviews" ? item.active ? "إخفاء" : "نشر" : item.active === false ? "تفعيل" : "إيقاف"}</button>` : ""}<button class="delete" data-delete-collection="${collection}" data-delete-id="${escapeAttr(item.id)}">حذف</button></footer>`;
   return `<article class="entity-card ${item.active === false || item.available === false ? "inactive" : ""}">${collection === "staff" ? `<img class="entity-avatar" src="${escapeAttr(safeMediaUrl(item.imageUrl) || "/assets/el-mezaen-logo.jpeg")}" alt="" loading="lazy" decoding="async">` : ""}${contentPreview}<h3>${escapeHtml(title)}</h3>${staffHealth}<p>${escapeHtml(detail)}</p>${packageDetails}${collection === "coupons" ? `<p>استخدام: ${Number(item.usageCount || 0)} • خصومات: ${money(item.discountTotal || 0)}</p>` : ""}${collection === "staff" ? `<p>حجوزات: ${Number(item.bookingCount || 0)} • إيراد: ${money(item.revenueTotal || 0)}<br>راتب: ${money(item.baseSalary)} • تارجت: ${money(item.monthlyTarget)} • زيادة: ${Number(item.targetBonusPercent || 0)}%</p>` : ""}${collection === "inventoryItems" && Number(item.stockQty || 0) <= Number(item.minStock || 0) ? '<b class="stock-warning">⚠ الرصيد منخفض</b>' : ""}${collection === "reviews" ? `<b class="review-state">${item.active ? "منشور على الموقع" : "بانتظار المراجعة"}</b>` : ""}${readonly ? "" : actions}</article>`;
 }
 
@@ -2958,7 +3585,9 @@ function openEditor(collection, id = "", preset = {}) {
     $("#editorFields").onchange = updateEditorMediaPreview;
     updateEditorMediaPreview();
   }
-  $("#editorDialog").showModal();
+  const editor = $("#editorDialog");
+  editor.classList.toggle("mz-stock-editor", collection === "inventoryItems" && state.section === "inventory");
+  editor.showModal();
 }
 
 function renderField([name, label, type, required = false, options = null, full = false], item) {
@@ -2991,7 +3620,7 @@ function renderField([name, label, type, required = false, options = null, full 
   const accept = type === "file" ? 'accept="image/jpeg,image/png,image/webp,image/avif"' : type === "video-file" ? 'accept="video/*"' : type === "media-file" ? 'accept="image/*,video/*"' : "";
   const uploadClass = inputType === "file" ? "media-upload-field full" : className;
   const hint = type === "file" ? "JPG أو PNG أو WebP أو AVIF — يتم ضغط الصورة تلقائيًا" : type === "video-file" ? "اختر الفيديو من الهاتف؛ سيتم إنشاء صورة غلاف وحفظ الرابط تلقائيًا" : type === "media-file" ? "صورة، أو فيديو MP4 (H.264) / WebM أقل من 30MB — للفيديو تُنشأ صورة غلاف تلقائيًا" : "";
-  return `<label class="${uploadClass}">${label}<input name="${name}" type="${inputType}" value="${inputType === "file" ? "" : escapeAttr(dateValue)}" ${required ? "required" : ""} ${type === "number" ? (name==="duration"? (item.type==='product'?'min="0" max="480" step="5"':'min="5" max="480" step="5"'):'step="any"') : ""} ${accept}>${hint ? `<small>${hint}</small>` : ""}</label>`;
+  return `<label class="${uploadClass}">${label}<input name="${name}" type="${inputType}" value="${inputType === "file" ? "" : escapeAttr(dateValue)}" ${required ? "required" : ""} ${type === "number" ? (name==="duration"? (item.type==='product'||!required?'min="0" max="480" step="5"':'min="5" max="480" step="5"'):'step="any"') : ""} ${accept}>${hint ? `<small>${hint}</small>` : ""}</label>`;
 }
 
 let editorPreviewUrls = [];
@@ -3109,6 +3738,7 @@ async function saveEditor(event) {
     }
     const saveId=id || (state.editor.pendingId ||= crypto.randomUUID());
     await saveEntity(collection, saveId, payload);
+    if (["services", "packages", "offers", "inventoryItems", "drinks"].includes(collection)) serverPosCatalog?.invalidate({ reload: state.section === "pos" });
     $("#editorDialog").close();
     await loadCollection(collection, true);
     if (state.section === "mobileContent") renderMobileContent();
@@ -3120,7 +3750,7 @@ async function saveEditor(event) {
 
 async function deleteItem(collection, id) {
   if (!confirm("هل تريد حذف هذا العنصر؟ لا يمكن التراجع بعد الحذف.")) return;
-  try { await deleteEntity(collection, id); await loadCollection(collection, true); if (state.section === "mobileContent") renderMobileContent(); if (["inventoryItems", "drinks", "staff", "reviews"].includes(collection)) await loadBusiness(true); toast("تم الحذف"); }
+  try { await deleteEntity(collection, id); if (["services", "packages", "offers", "inventoryItems", "drinks"].includes(collection)) serverPosCatalog?.invalidate({ reload: state.section === "pos" }); await loadCollection(collection, true); if (state.section === "mobileContent") renderMobileContent(); if (["inventoryItems", "drinks", "staff", "reviews"].includes(collection)) await loadBusiness(true); toast("تم الحذف"); }
   catch (error) { toast(error.message || "تعذر الحذف", true); }
 }
 
@@ -3173,7 +3803,7 @@ async function submitSecureDelete(event) {
 async function toggleItem(collection, id) {
   const item = (state.collections.get(collection) || []).find(value => value.id === id);
   if (!item) return;
-  try { await saveEntity(collection, id, { active: item.active === false }); await loadCollection(collection, true); if (state.section === "mobileContent") renderMobileContent(); if (["inventoryItems", "drinks", "staff", "reviews"].includes(collection)) await loadBusiness(true); toast(item.active === false ? "تم التفعيل" : "تم الإيقاف"); }
+  try { await saveEntity(collection, id, { active: item.active === false }); if (["services", "packages", "offers", "inventoryItems", "drinks"].includes(collection)) serverPosCatalog?.invalidate({ reload: state.section === "pos" }); await loadCollection(collection, true); if (state.section === "mobileContent") renderMobileContent(); if (["inventoryItems", "drinks", "staff", "reviews"].includes(collection)) await loadBusiness(true); toast(item.active === false ? "تم التفعيل" : "تم الإيقاف"); }
   catch (error) { toast(error.message || "تعذر تعديل الحالة", true); }
 }
 
@@ -3184,7 +3814,7 @@ async function updateReview(id, action, featured = false) {
 }
 
 function openRefundDialog(id) {
-  const item = (state.receiptLookup?.get(id)||state.dashboard.bookings.find(value => value.id === id));
+  const item = ((state.section==="calendar"&&findWorkspaceBooking(id))||state.receiptLookup?.get(id)||state.dashboard.bookings.find(value => value.id === id));
   if (!item || !canRefundBooking(item)) return toast("الاسترداد يتطلب مديرًا أو صلاحية استرداد، ومعاملة مدفوعة", true);
   const form = $("#cashierRefundForm");
   form.dataset.bookingId = id;
@@ -3210,7 +3840,9 @@ async function updateBookingAction(id, action, options = {}) {
   if (action === "refund" && !options.reason) return openRefundDialog(id);
   if (bookingMutations.has(id)) { toast("في عملية جارية على نفس الحجز؛ انتظر تأكيدها", true); return false; }
   bookingMutations.add(id);
-  const original = (state.receiptLookup?.get(id)||state.dashboard.bookings.find(value => value.id === id));
+  const user = state.user, epoch = collectionRequestEpoch;
+  const current = () => state.user === user && collectionRequestEpoch === epoch;
+  const original = ((state.section==="calendar"&&findWorkspaceBooking(id))||state.receiptLookup?.get(id)||state.dashboard.bookings.find(value => value.id === id));
   const method = action === "refund" ? original?.paymentMethod : (($("#receiptDrawer")?.open ? $("#receiptDrawer").querySelector(`[data-payment-method="${CSS.escape(id)}"]`) : null) || document.querySelector(`[data-payment-method="${CSS.escape(id)}"]`))?.value || "cash";
   try {
     let reason = "";
@@ -3223,10 +3855,10 @@ async function updateBookingAction(id, action, options = {}) {
       idempotencyKey = state.bookingActionKeys.get(operationKey) || crypto.randomUUID();
       state.bookingActionKeys.set(operationKey, idempotencyKey);
     }
-    const item = (state.receiptLookup?.get(id)||state.dashboard.bookings.find(value => value.id === id));
-    const wasPaid = item?.paymentStatus === "paid";
-    if(action==='confirmed'&&item){const selected=document.querySelector(`[data-assign-worker-select="${CSS.escape(id)}"]`)?.value;if(selected&&selected!==item.staffId){const key='review-assignment:'+id+':'+selected,requestId=state.bookingActionKeys.get(key)||crypto.randomUUID();state.bookingActionKeys.set(key,requestId);const moved=await rescheduleBooking({id:item.id,date:item.bookingDate,time:item.bookingTime,staffId:selected,requestId});Object.assign(item,{staffId:moved.workerId,staffNameAr:moved.workerNameAr,...(moved.items?{items:moved.items,workerIds:moved.workerIds,orderRevision:moved.orderRevision}:{})});state.bookingActionKeys.delete(key);assignmentSuggestions.clear();}}
+    const item = ((state.section==="calendar"&&findWorkspaceBooking(id))||state.receiptLookup?.get(id)||state.dashboard.bookings.find(value => value.id === id));
+    if(action==='confirmed'&&item){const selected=document.querySelector(`[data-assign-worker-select="${CSS.escape(id)}"]`)?.value;if(selected&&selected!==item.staffId){const key='review-assignment:'+id+':'+selected,requestId=state.bookingActionKeys.get(key)||crypto.randomUUID();state.bookingActionKeys.set(key,requestId);const moved=await rescheduleBooking({id:item.id,date:item.bookingDate,time:item.bookingTime,staffId:selected,requestId});if(!current())return false;Object.assign(item,{staffId:moved.workerId,staffNameAr:moved.workerNameAr,...(moved.items?{items:moved.items,workerIds:moved.workerIds,orderRevision:moved.orderRevision}:{})});state.bookingActionKeys.delete(key);assignmentSuggestions.clear();}}
     const result = await changeBooking(id, action, method, reason, idempotencyKey,{expectedTotal:Number.isFinite(options.expectedTotal)?options.expectedTotal:Number(item?.total),expectedOrderRevision:Number.isFinite(options.expectedOrderRevision)?options.expectedOrderRevision:Number(item?.orderRevision||0)});
+    if (!current()) return false;
     // Discard reads started before the committed write. Never unlock on optimistic success.
     ++dashboardRequestVersion; ++cashierRequestVersion; ++calendarRequestVersion;
     invalidateBookingReads();
@@ -3236,47 +3868,31 @@ async function updateBookingAction(id, action, options = {}) {
       if (action === "checkout") { item.status = "completed"; item.paymentStatus = "paid"; item.paymentMethod = method; }
       if (action === "markPaid") { item.paymentStatus = "paid"; item.paymentMethod = method; }
       if (action === "refund") item.paymentStatus = "refunded";
-      if (action === "refund" && wasPaid) {
-        const stats = state.dashboard.stats || (state.dashboard.stats = {});
-        stats.paidCount = Math.max(0, Number(stats.paidCount || 0) - 1);
-        stats.todayRevenue = Number(stats.todayRevenue || 0) - Number(item.total || 0);
-        stats.monthRevenue = Number(stats.monthRevenue || 0) - Number(item.total || 0);
-        stats.totalRevenue = Number(stats.totalRevenue || 0) - Number(item.total || 0);
-        stats.monthNetProfit = Number(stats.monthNetProfit || 0) - Number(item.total || 0);
-      }
-      if (!wasPaid && ["checkout", "markPaid"].includes(action)) {
-        const stats = state.dashboard.stats || (state.dashboard.stats = {});
-        stats.unpaidCount = Math.max(0, Number(stats.unpaidCount || 0) - 1);
-        stats.paidCount = Number(stats.paidCount || 0) + 1;
-        stats.todayRevenue = Number(stats.todayRevenue || 0) + Number(item.total || 0);
-        stats.monthRevenue = Number(stats.monthRevenue || 0) + Number(item.total || 0);
-        stats.totalRevenue = Number(stats.totalRevenue || 0) + Number(item.total || 0);
-        stats.monthNetProfit = Number(stats.monthNetProfit || 0) + Number(item.total || 0);
-        stats.lastCollected = Number(item.total || 0);
-      }
+      // Dashboard counts and totals are scoped server aggregates. Reconcile them instead of fabricating deltas.
     }
-    if(item)for(const copy of [state.dashboard.bookings.find(row=>row.id===id),state.receiptLookup?.get(id),serverTransactions?.find(id)])if(copy&&copy!==item)Object.assign(copy,item);
-    state.loadedAt.cashier = Date.now();
+    if(item)for(const copy of [state.dashboard.bookings.find(row=>row.id===id),state.receiptLookup?.get(id),serverTransactions?.find(id),state.section==="calendar"?findWorkspaceBooking(id):null])if(copy&&copy!==item)Object.assign(copy,item);
     renderDashboard();
     if ($("#receiptDrawer")?.open) openReceiptDrawer(id);
     toast(action === "checkout" ? "تم التحصيل وإكمال الحجز ونقله إلى السجل" : action === "markPaid" ? "تم تسجيل الدفع مرة واحدة" : action === "refund" ? "تم الاسترداد وعكس الآثار المالية والمخزون" : action === "void" ? "تم إلغاء الشيك مع تسجيل السبب" : action === "completed" ? "تم إكمال الحجز ونقله إلى السجل" : "تم تحديث حالة الحجز");
     // Reconcile after confirmation; a rejected booking must not wait on cash/ledger reads.
     void Promise.resolve().then(async()=>{
-      if(!state.user)return;
-      if(["checkout","markPaid","refund","void","completed"].includes(action))await refreshCashierOperations();
+      if(!current())return;
+      // The booking refresh below already owns the dashboard snapshot.
+      if(["checkout","markPaid","refund","void","completed"].includes(action))await refreshCashierOperations({ refreshSnapshot: false });
       else if(state.section==='pos'&&serverTransactions)void serverTransactions.load();
+      if(!current())return;
       if(bookingSignalPump)bookingSignalPump.refresh();
       else await (['cashier','manager'].includes(state.role)?loadCashierDashboard(true):loadDashboard(true));
-      if(state.section==='calendar'&&!bookingSignalPump)await loadCalendar(true);
-    }).catch(()=>toast("اتحفظ التعديل؛ تعذر تحديث باقي البيانات مؤقتًا",true));
+      if(current()&&state.section==='calendar'&&!bookingSignalPump)await loadCalendar(true);
+    }).catch(()=>{if(current())toast("اتحفظ التعديل؛ تعذر تحديث باقي البيانات مؤقتًا",true);});
     return true;
   }
-  catch (error) { toast(error.message || "تعذر تحديث الحجز", true); return false; }
+  catch (error) { if(current())toast(error.message || "تعذر تحديث الحجز", true); return false; }
   finally { bookingMutations.delete(id); }
 }
 
 async function promptRescheduleBooking(id) {
-  const item = (state.receiptLookup?.get(id)||state.dashboard.bookings.find(value => value.id === id));
+  const item = ((state.section==="calendar"&&findWorkspaceBooking(id))||state.receiptLookup?.get(id)||state.dashboard.bookings.find(value => value.id === id));
   if (!item) return;
   const date = prompt("التاريخ الجديد YYYY-MM-DD", item.bookingDate || cairoDateKey())?.trim();
   if (!date) return;
@@ -3361,6 +3977,11 @@ function detectNewBookings(items) {
 }
 function playAdminNotificationSound(){void bookingLiveUi.sound.play();}
 function notifyNewBooking(item = {}) {
+  const section = operationalPushSection("new_booking");
+  if (!section || !authorizedNoticeBranch(item.branchId)) return;
+  rememberOperationalNotice({data:{type:"new_booking",entityId:item.id,branchId:item.branchId,createdAt:item.createdAt},
+    notification:{title:"حجز جديد",body:[item.bookingDate,item.bookingTime].filter(Boolean).join(" · ")}});
+  renderAdminAlerts();
   if(!bookingLiveUi.notify(item))return;
   if("Notification" in window&&Notification.permission==="granted"&&document.hidden)try{new Notification("حجز جديد وصل الآن",{body:branchLabel(item.branchId),icon:"/assets/icon-192.png",tag:item.id});}catch{}
   toast(`حجز جديد: ${item.customerName||'عميل'} • ${item.bookingTime||''} • ${item.code||''}`);
@@ -3386,6 +4007,74 @@ let pushSyncing = false;
 let pushConnectionPromise;
 const connectAdminPush = () => pushConnectionPromise ||= enablePush().finally(() => { pushConnectionPromise = null; });
 const operationalNotices=[];
+const branchNeedAlerts=new Map();
+const seenOperationalNotices=new Set();
+let noticeOwner, alertDashboardScope, alertDrawer, markingAlerts=false;
+
+const alertBranch = () => $("#headerBranchFilter").value;
+const scopeForAlerts = () => JSON.stringify([state.user?.uid, state.role, alertBranch(), collectionRequestEpoch]);
+const authorizedNoticeBranch = branchId => Boolean(branchId && state.branchIds.includes(branchId)
+  && (alertBranch() === "all" || branchId === alertBranch()));
+
+function updateBranchNeedAlerts(branchId, items, append, hasOlder) {
+  const current = append ? branchNeedAlerts.get(branchId)?.items || [] : [];
+  const unique = [...new Map([...current, ...items].map(row => [row.id, row])).values()];
+  const pending = unique.filter(row => ["NEW","IN_PROGRESS"].includes(row.status));
+  branchNeedAlerts.set(branchId, {items:pending.slice(0,60),hasOlder:hasOlder || pending.length>60});
+  renderAdminAlerts();
+}
+
+function updateActiveBranchNeed(branchId, id, status) {
+  const cached = branchNeedAlerts.get(branchId);
+  if (!cached) return;
+  cached.items = cached.items.map(row => row.id === id ? {...row,status} : row)
+    .filter(row => ["NEW","IN_PROGRESS"].includes(row.status));
+  renderAdminAlerts();
+}
+
+function operationalPushSection(type) {
+  const section = {
+    new_booking:"bookings", booking_changed:"bookings", worker_task:"tasks", worker_request:"workerRequests",
+  }[type];
+  return section && canOpenSection(section) ? section : null;
+}
+
+function rememberOperationalNotice(payload) {
+  const { type, branchId, entityId, bookingId } = payload.data || {};
+  const section = operationalPushSection(type);
+  if (!section || !authorizedNoticeBranch(branchId)) return;
+  const id = entityId || bookingId;
+  if (!id) return;
+  const key = JSON.stringify(type === "new_booking" ? [branchId,type,id]
+    : [branchId,type,id,payload.notification?.title,payload.notification?.body]);
+  if (operationalNotices.some(row => row.key === key) || seenOperationalNotices.has(key)) return;
+  operationalNotices.unshift({type,branchId,id,key,section,title:payload.notification?.title || "تحديث التشغيل",
+    body:payload.notification?.body || "",createdAt:payload.data?.createdAt});
+  operationalNotices.splice(20);
+}
+
+async function markVisibleAdminAlerts() {
+  if (markingAlerts) return;
+  const owner = state.user?.uid;
+  const items = state.role === "admin" ? targetAchievementNotices.filter(row => !row.read && authorizedNoticeBranch(row.branchId)) : [];
+  for (const row of operationalNotices) {
+    if (authorizedNoticeBranch(row.branchId) && operationalPushSection(row.type)) seenOperationalNotices.add(row.key);
+  }
+  while (seenOperationalNotices.size > 100) seenOperationalNotices.delete(seenOperationalNotices.values().next().value);
+  markingAlerts=true;
+  renderAdminAlerts();
+  try {
+    if (items.length) await markTargetAchievementNotificationsRead(items.map(row => row.id));
+    if (owner !== state.user?.uid) return;
+    const ids = new Set(items.map(row => row.id));
+    for (const row of targetAchievementNotices) if (ids.has(row.id)) row.read=true;
+  } catch (error) {
+    if (owner === state.user?.uid) toast(error.message || "تعذر حفظ قراءة الإشعار",true);
+  } finally {
+    markingAlerts=false;
+    renderAdminAlerts();
+  }
+}
 let completedNotices=[],completionPollVersion=0,completionPollAt=0,completionPollScope='';
 async function pollCompletedServices(){
  if(!['admin','manager','cashier'].includes(state.role)||!canOpenSection('pos'))return;
@@ -3398,33 +4087,119 @@ async function pollCompletedServices(){
  }catch{if(version===completionPollVersion){completionPollAt=0;completedNotices=[];renderAdminAlerts();}}
 }
 
-let targetAchievementNotices=[],targetNoticeCursor=null;
-async function loadTargetAchievementAlerts(full=false){if(state.role!=="admin"){targetAchievementNotices=[];targetNoticeCursor=null;return;}try{const previous=targetNoticeCursor;const result=await getTargetAchievementNotifications({branchId:"all",...(!full&&previous?{after:previous}:{})});if(state.role!=="admin")return;const incoming=result.items||[];if(previous&&!full&&incoming.some(x=>!x.read&&!targetAchievementNotices.some(y=>y.id===x.id)))toast('عامل حقق التارجت — راجع جرس التنبيهات');targetAchievementNotices=(full||!previous?incoming:[...new Map([...incoming,...targetAchievementNotices].map(x=>[x.id,x])).values()]).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,50);targetNoticeCursor=result.cursor||previous;renderAdminAlerts();}catch(error){console.warn('Target achievement inbox unavailable',error.message);}}
+let targetAchievementNotices=[],targetNoticeCursor=null,targetNoticesLoadedAt=0;
+async function loadTargetAchievementAlerts(full=false){if(state.role!=="admin"){targetAchievementNotices=[];targetNoticeCursor=null;return;}try{const owner=state.user?.uid,previous=targetNoticeCursor;const result=await getTargetAchievementNotifications({branchId:"all",...(!full&&previous?{after:previous}:{})});if(state.role!=="admin"||owner!==state.user?.uid)return;const incoming=result.items||[];if(previous&&!full&&incoming.some(x=>!x.read&&!targetAchievementNotices.some(y=>y.id===x.id)))toast('عامل حقق التارجت — راجع جرس التنبيهات');targetAchievementNotices=(full||!previous?incoming:[...new Map([...incoming,...targetAchievementNotices].map(x=>[x.id,x])).values()]).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,50);targetNoticeCursor=result.cursor||previous;targetNoticesLoadedAt=Date.now();renderAdminAlerts();}catch(error){console.warn('Target achievement inbox unavailable',error.message);return false;}}
 
 function renderAdminAlerts() {
-  const stats = state.dashboard.stats || {};
-  const alerts = [];
-  if (Number(stats.unpaidCount || 0) > 0 && canOpenSection("bookings")) alerts.push({ type: "warning", title: `${Number(stats.unpaidCount)} عملية غير مدفوعة`, body: "راجع الحجوزات والشيكات المفتوحة.", section: "bookings" });
-  if (Number(stats.lowStockCount || 0) > 0 && canOpenSection("inventory")) alerts.push({ type: "danger", title: `${Number(stats.lowStockCount)} صنف منخفض المخزون`, body: "راجع حد إعادة الطلب قبل نفاد الصنف.", section: "inventory" });
-  if (Number(stats.openShifts || 0) === 0 && canOpenSection("cash")) alerts.push({ type: "warning", title: "لا توجد وردية كاش مفتوحة", body: "افتح الوردية قبل بدء التحصيل النقدي.", section: "cash" });
-  if (Number(stats.noShowToday || 0) > 0 && canOpenSection("bookings")) alerts.push({ type: "info", title: `${Number(stats.noShowToday)} حالة عدم حضور اليوم`, body: "راجع الحجوزات والعملاء المتأثرين.", section: "bookings" });
-  const now = cairoDateKey();
-  const currentTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
-  const bookingNotices = canOpenSection("bookings") ? (state.dashboard.bookings || [])
-    .filter(item => item.source !== "pos" && (item.status === "pending" || (item.status === "confirmed" && item.bookingDate === now) || (item.status === "no_show" && item.bookingDate === now)))
-    .sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending") || `${a.bookingDate || ""} ${a.bookingTime || ""}`.localeCompare(`${b.bookingDate || ""} ${b.bookingTime || ""}`))
-    .slice(0, 15) : [];
-  const scopedNotices=[...completedNotices,...operationalNotices.filter(row=>row.type!=='service_completed'),...(state.role==="admin"?targetAchievementNotices:[])].filter(n=>$("#headerBranchFilter").value==="all"||n.branchId===$("#headerBranchFilter").value);
-  const additionAlerts=canOpenSection('orderAdditions')?additionNotices.filter(n=>$('#headerBranchFilter').value==='all'||n.branchId===$('#headerBranchFilter').value):[];
-  const unreadNotices=scopedNotices.filter(n=>!n.read&&n.type!=='order_addition').length+additionAlerts.length;
+  const branchId = alertBranch();
+  const stats = alertDashboardScope === scopeForAlerts() ? state.dashboard.stats || {} : {};
+  const followups = [];
+  const notices = [];
+  const addWarning = (key,title,body,section,tone) => followups.push({key,title,body,section,tone,branchId,label:"متابعة التشغيل"});
+  if (Number(stats.unpaidCount) > 0 && canOpenSection("bookings"))
+    addWarning("unpaid",Number(stats.unpaidCount)+" عملية غير مدفوعة","راجع الحجوزات والشيكات المفتوحة.","bookings","warning");
+  if (canOpenSection("inventory")) {
+    const lowStock = inventoryBusinessScope === businessReadScope()
+      ? state.business.stats?.lowStockCount ?? stats.lowStockCount : stats.lowStockCount;
+    if (Number(lowStock) > 0)
+      addWarning("inventory",Number(lowStock)+" صنف منخفض المخزون","راجع حد إعادة الطلب قبل نفاد الصنف.","inventory","danger");
+  }
+  const noShift = alertDrawer?.scope === scopeForAlerts() ? !alertDrawer.open : stats.openShifts === 0;
+  if (noShift && canOpenSection("cash"))
+    addWarning("cash","لا توجد وردية كاش مفتوحة","افتح الوردية قبل بدء التحصيل النقدي.","cash","warning");
+  if (Number(stats.noShowToday) > 0 && canOpenSection("bookings"))
+    addWarning("no-show",Number(stats.noShowToday)+" حالة عدم حضور اليوم","راجع الحجوزات والعملاء المتأثرين.","bookings","info");
+
+  const day = cairoDateKey();
+  const currentTime = new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Cairo",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());
+  const bookingEvents = new Map();
+  for (const row of operationalNotices) {
+    const section = operationalPushSection(row.type);
+    if (!section || !authorizedNoticeBranch(row.branchId)) continue;
+    const notice = {...row,label:section === "bookings" ? "الحجوزات" : sectionTitles[section],tone:"info",unread:!seenOperationalNotices.has(row.key)};
+    if (section === "bookings") {
+      const key = JSON.stringify([row.branchId,row.id]);
+      if (!bookingEvents.has(key)) bookingEvents.set(key,notice);
+    } else notices.push(notice);
+  }
+
+  if (canOpenSection("bookings") && alertDashboardScope === scopeForAlerts()) {
+    const bookings = (state.dashboard.bookings || []).filter(item => authorizedNoticeBranch(item.branchId) && item.source !== "pos"
+      && (item.status === "pending" || (["confirmed","no_show"].includes(item.status) && item.bookingDate === day)))
+      .sort((a,b) => Number(b.status === "pending") - Number(a.status === "pending")
+        || (a.bookingDate+" "+a.bookingTime).localeCompare(b.bookingDate+" "+b.bookingTime)).slice(0,15);
+    for (const item of bookings) {
+      const key = JSON.stringify([item.branchId,item.id]);
+      const event = bookingEvents.get(key);
+      const attention = item.status === "pending" ? "يحتاج تأكيد" : item.status === "no_show" ? "لم يحضر · متابعة"
+        : item.bookingTime < currentTime ? "موعد متأخر" : "موعد اليوم";
+      followups.push({ ...event,key:"booking:"+key,bookingId:item.id,branchId:item.branchId,tone:"info",
+        label:event ? event.title+" · "+attention : attention,title:item.customerName || "عميل",
+        body:[item.phone,item.bookingDate,item.bookingTime].filter(Boolean).join(" · ") });
+      bookingEvents.delete(key);
+    }
+  }
+  notices.push(...bookingEvents.values());
+
+  if (canOpenSection("pos")) for (const row of completedNotices) {
+    if (authorizedNoticeBranch(row.branchId)) followups.push({...row,key:"completed:"+row.bookingId,tone:"success",label:"التحصيل"});
+  }
+  if (canOpenSection("orderAdditions")) for (const row of additionNotices) {
+    if (authorizedNoticeBranch(row.branchId)) followups.push({key:"addition:"+row.id,requestId:row.id,branchId:row.branchId,
+      title:"طلب إضافة من "+(row.staffNameAr || "عامل"),body:[row.customerName,row.bookingId,money(row.quotedTotal)].filter(Boolean).join(" · "),
+      createdAt:row.createdAt,tone:"info",label:"طلبات الإضافة"});
+  }
+  const olderNeeds = [];
+  if (canOpenSection("branchNeeds")) for (const id of state.branchIds.filter(authorizedNoticeBranch)) {
+    const needs=branchNeedAlerts.get(id);
+    if(needs?.hasOlder)olderNeeds.push(id);
+    for (const row of needs?.items || []) {
+      if (["NEW","IN_PROGRESS"].includes(row.status)) followups.push({key:"fault:"+id+":"+row.id,branchId:id,
+        title:row.title,body:row.details,createdAt:row.createdAt,section:"branchNeeds",tone:"warning",
+        label:row.type === "SUPPLY" ? "نقص مستلزمات" : "عطل جهاز"});
+    }
+  }
+  if (state.role === "admin") for (const row of targetAchievementNotices) {
+    if (authorizedNoticeBranch(row.branchId)) notices.push({...row,key:"target:"+row.id,label:"الأهداف",tone:"success",unread:!row.read,
+      section:row.staffId ? "staff" : "dashboard"});
+  }
+
+  const unique = rows => [...new Map(rows.map(row => [row.key,row])).values()];
+  const events = unique(notices);
+  const actions = unique(followups);
+  const unread = [...events,...actions].filter(row => row.unread).length;
   const count = $("#adminAlertsCount");
-  if (count) { count.textContent = String(bookingNotices.length+unreadNotices); count.hidden = bookingNotices.length+unreadNotices === 0; count.setAttribute("aria-label", `${bookingNotices.length} حجوزات للمتابعة • ${unreadNotices} تنبيه جديد`); }
-  if ($("#adminAlertsNewCount")) $("#adminAlertsNewCount").textContent = `${bookingNotices.length} حجوزات للمتابعة • ${unreadNotices} تنبيه جديد`;
+  count.textContent=String(unread);
+  count.hidden=unread===0;
+  count.setAttribute("aria-label",unread+" إشعار غير مقروء");
+  $("#adminAlertsNewCount").textContent=unread+" غير مقروء · "+actions.length+(olderNeeds.length ? " بنود متابعة محمّلة" : " للمتابعة");
+  const mark = $("#markAdminAlertsRead");
+  mark.hidden=unread===0;
+  mark.disabled=markingAlerts;
+
+  const icon = {info:"i",success:"✓",warning:"!",danger:"!"};
+  const rowMarkup = row => {
+    const attributes = row.requestId ? 'href="#'+additionRoute(row.requestId,row.branchId)+'" data-addition-request="'+escapeAttr(row.requestId)+'" data-addition-branch="'+escapeAttr(row.branchId)+'"'
+      : row.bookingId ? 'data-calendar-booking="'+escapeAttr(row.bookingId)+'"'
+      : 'data-go="'+escapeAttr(row.section || "pos")+'"'
+        +(row.section === "branchNeeds" ? ' data-alert-branch="'+escapeAttr(row.branchId)+'"' : '');
+    const tag = row.requestId ? "a" : "button";
+    const meta = [row.label,row.branchId === "all" ? "كل الفروع" : branchLabel(row.branchId),row.createdAt && dateTime(row.createdAt)].filter(Boolean);
+    return '<'+tag+(tag === "button" ? ' type="button"' : '')+' class="admin-alert-item" data-tone="'+row.tone+'" '+attributes+'>'
+      +'<span class="admin-alert-icon" aria-hidden="true">'+icon[row.tone]+'</span>'
+      +'<b>'+escapeHtml(row.title)+'</b><span>'+escapeHtml(row.body || "")+'</span>'
+      +'<small>'+escapeHtml(meta.join(" · ")+(row.unread ? " · جديد" : ""))+'</small></'+tag+'>';
+  };
+  const group = (name,rows) => rows.length ? '<section class="admin-alert-group"><h3>'+name+'</h3>'+rows.map(rowMarkup).join("")+'</section>' : "";
+  const older = olderNeeds.map(id => '<button type="button" class="small-button" data-go="branchNeeds" data-alert-branch="'
+    +escapeAttr(id)+'">عرض باقي الأعطال والنواقص المفتوحة · '+escapeHtml(branchLabel(id))+'</button>').join("");
+  const html = group("الإشعارات",events)+group("تحتاج متابعة",actions)+older
+    || '<p class="empty-state">لا توجد إشعارات أو عناصر متابعة في البيانات المحمّلة.</p>';
   const target = $("#adminAlertsList");
-  const additionMarkup=additionAlerts.map(row=>`<a class="admin-alert-item" href="#${additionRoute(row.id,row.branchId)}" data-addition-request="${escapeAttr(row.id)}" data-addition-branch="${escapeAttr(row.branchId)}"><b>طلب إضافة من ${escapeHtml(row.staffNameAr||'عامل')}</b><span>${escapeHtml(row.customerName||'عميل')} · ${escapeHtml(row.bookingId)} · ${money(row.quotedTotal)}</span><small>عرض الطلب ومراجعته ←</small></a>`).join('');
-  if (target) target.innerHTML = additionMarkup+scopedNotices.filter(n=>n.type!=='order_addition').map(n=>`<button type="button" class="admin-alert-item" ${n.type==='service_completed'?`data-completed-booking="${escapeAttr(n.bookingId)}"`:`data-go="${n.staffId?'staff':'dashboard'}"`}><b>${escapeHtml(n.title)}</b><span>${escapeHtml(n.body)}</span><small>${n.read?"مقروء":"جديد"}</small></button>`).join("") + bookingNotices.map(item => { const attention = item.status === "pending" ? item.source === "website" ? "حجز جديد من الموقع · يحتاج تأكيد" : "يحتاج تأكيد" : item.status === "no_show" ? "لم يحضر · متابعة" : item.bookingTime < currentTime ? "موعد متأخر" : "موعد اليوم"; return `<button type="button" class="admin-alert-item booking-notice" data-calendar-booking="${escapeAttr(item.id)}"><b>${escapeHtml(item.customerName || "عميل")} <small>${escapeHtml(attention)}</small></b><span>${escapeHtml(item.phone || "")} · ${escapeHtml(item.bookingDate || "—")} ${escapeHtml(item.bookingTime || "")} · ${escapeHtml(branchLabel(item.branchId))} · ${Number(item.serviceNamesAr?.length || 0)} خدمات</span></button>`; }).join("") || '<p class="empty-state">لا توجد إشعارات حجوزات في السجلات المحمّلة.</p>';
-  const preview = $("#dashboardAlertsPreview");
-  if (preview) preview.innerHTML = alerts.slice(0, 3).map(item => `<button type="button" class="admin-alert-item ${item.type}" data-go="${escapeAttr(item.section)}"><b>${escapeHtml(item.title)}</b><span>${escapeHtml(item.body)}</span></button>`).join("") || '<p class="empty-state">لا توجد تنبيهات تشغيلية حاليًا.</p>';
+  if (target.renderedAlerts !== html) {
+    target.innerHTML=html;
+    target.renderedAlerts=html;
+  }
   const health = $("#pushHealth");
   if (health) {
     const permission = "Notification" in window ? Notification.permission : "unsupported";
@@ -3452,8 +4227,8 @@ function syncPushButtons() {
   const desktop = $("#pushButton");
   if (desktop) {
     desktop.disabled = false;
-    desktop.title = "إشعارات الحجوزات";
-    desktop.setAttribute("aria-label", "إشعارات الحجوزات");
+    desktop.title = "الإشعارات";
+    desktop.setAttribute("aria-label", "الإشعارات");
     desktop.dataset.permission = permission;
   }
   renderAdminAlerts();
@@ -3486,16 +4261,28 @@ async function requestAdminPush(button) {
 async function handlePushButton(button) {
   renderAdminAlerts();
   const dialog=$("#adminAlertsDialog");if(!dialog.open)dialog.showModal();
-  let status=$('#adminAlertsLoadState');if(!status){status=document.createElement('p');status.id='adminAlertsLoadState';status.setAttribute('role','status');dialog.querySelector('header')?.after(status);}
+  const status=$("#adminAlertsLoadState");
+  const scope=scopeForAlerts();
   status.hidden=false;status.textContent='جاري تحديث الإشعارات…';dialog.setAttribute('aria-busy','true');
   try{
     const tasks=[];
-    if(canOpenSection('orderAdditions'))tasks.push(orderAdditionView?.poll(true));
-    if(state.role==="admin")tasks.push(loadTargetAchievementAlerts(true));
-    if (state.role === "cashier" && Date.now() - state.loadedAt.cashier > 30_000) tasks.push(loadCashierDashboard(true));
-    else if (state.role !== "cashier" && Date.now() - state.loadedAt.dashboard > 30_000) tasks.push(loadDashboard(true));
-    const results=await Promise.allSettled(tasks);renderAdminAlerts();
-    status.hidden=!results.some(result=>result.status==='rejected');
+    if(canOpenSection("orderAdditions"))tasks.push(orderAdditionView?.poll());
+    if(canOpenSection("branchNeeds")) for(const branchId of state.branchIds.filter(authorizedNoticeBranch))
+      tasks.push(branchWorkspace.loadNeeds(branchId));
+    const dashboardFresh = alertDashboardScope === scope && Date.now() - state.loadedAt.dashboard <= 30_000;
+    if (canOpenSection("inventory") && !(dashboardFresh && Number.isFinite(state.dashboard.stats?.lowStockCount))
+        && (state.role === "manager" || !canOpenSection("dashboard"))
+        && !(inventoryBusinessScope === businessReadScope() && Date.now() - state.loadedAt.inventoryBusiness < 45_000))
+      tasks.push(loadBusiness(true,"inventory"));
+    if (["cashier","manager"].includes(state.role)) {
+      if (alertDashboardScope !== scope || Date.now() - state.loadedAt.cashier > 30_000) tasks.push(loadCashierDashboard(true));
+    } else if (canOpenSection("dashboard") && (alertDashboardScope !== scope || Date.now() - state.loadedAt.dashboard > 30_000)) {
+      tasks.push(loadDashboard(true));
+    } else if (state.role === "admin" && Date.now()-targetNoticesLoadedAt>30_000) tasks.push(loadTargetAchievementAlerts());
+    const results=await Promise.allSettled(tasks);
+    if (scope !== scopeForAlerts()) { status.hidden=true; return; }
+    renderAdminAlerts();
+    status.hidden=!results.some(result=>result.status==="rejected" || result.value===false);
     status.textContent=status.hidden?'':'تعذر تحديث بعض الإشعارات؛ المعروض من آخر بيانات محمّلة.';
   }finally{dialog.setAttribute('aria-busy','false');}
 }
@@ -3510,14 +4297,16 @@ function paymentLabel(value) { return ({ unpaid: "لم يدفع", paid: "مدف�
 function paymentMethod(value) { return ({ cash: "نقدي", card: "بطاقة", vodafone_cash: "فودافون كاش", instapay: "إنستاباي", other: "أخرى" })[value] || value || "—"; }
 function emptyRow(columns) { return `<tr><td colspan="${columns}">لا توجد بيانات.</td></tr>`; }
 
-async function withButtonBusy(button, task) {
+async function withButtonBusy(button, task, { spinnerOnly = false, loadingLabel = "جارٍ..." } = {}) {
   if (!button || button.disabled) return;
   const label = button.innerHTML;
+  const ariaLabel = button.getAttribute?.("aria-label");
   button.disabled = true;
   button.setAttribute("aria-busy", "true");
-  button.innerHTML = '<span class="button-spinner" aria-hidden="true"></span><span>جارٍ...</span>';
+  if (spinnerOnly) { button.innerHTML = ""; button.setAttribute("aria-label", loadingLabel); }
+  else button.innerHTML = `<span>${loadingLabel}</span>`;
   try { return await task(); }
-  finally { button.disabled = false; button.removeAttribute("aria-busy"); button.innerHTML = label; }
+  finally { button.disabled = false; button.removeAttribute("aria-busy"); button.innerHTML = label; if (ariaLabel == null) button.removeAttribute("aria-label"); else button.setAttribute("aria-label", ariaLabel); }
 }
 
 function renderAdminSearch() {
@@ -3526,7 +4315,7 @@ function renderAdminSearch() {
   const query = input.value.trim().toLowerCase();
   let canonicalQuery = ""; try { canonicalQuery = normalizePhone(query); } catch {}
   if (!query) { results.hidden = true; results.innerHTML = ""; return; }
-  const sections = Object.entries(sectionTitles).filter(([id, label]) => $("#" + id) && (state.role === "admin" || state.permissions.has(id)) && label.toLowerCase().includes(query)).slice(0, 5);
+  const sections = Object.entries(sectionTitles).filter(([id, label]) => canOpenSection(id) && label.toLowerCase().includes(query)).slice(0, 5);
   const customers = (state.collections.get("customers") || []).filter(item => [item.firstName, item.lastName, item.phone, item.email, item.action, item.key, item.questionAr, item.questionEn, `${item.firstName || ""} ${item.lastName || ""}`].some(value => String(value || "").toLowerCase().includes(query)) || (canonicalQuery && whatsappPhone(item.phone) === `2${canonicalQuery}`)).slice(0, 5);
   const operations = state.dashboard.bookings.filter(item => [item.code, item.customerName, item.phone].some(value => String(value || "").toLowerCase().includes(query))).slice(0, 6);
   results.innerHTML = sections.map(([id, label]) => `<button type="button" data-admin-search-section="${escapeAttr(id)}"><span>قسم</span><b>${escapeHtml(label)}</b></button>`).join("") + customers.map(item => `<button type="button" data-admin-search-customer="${escapeAttr(item.id)}"><span>عميل</span><b>${escapeHtml(`${item.firstName || ""} ${item.lastName || ""}`.trim() || item.phone)}</b><small>${escapeHtml(item.phone || "")}</small></button>`).join("") + operations.map(item => `<button type="button" data-admin-search-operation="${escapeAttr(item.id)}" data-operation-kind="${item.source === "pos" ? "pos" : "booking"}"><span>${item.source === "pos" ? "شيك" : "حجز"}</span><b>${escapeHtml(item.code || item.id)}</b><small>${escapeHtml(item.customerName || item.phone || "")}</small></button>`).join("") || '<p>لا توجد نتيجة. جرّب اسم قسم أو رقم عميل أو شيك أو حجز.</p>';
@@ -3534,6 +4323,13 @@ function renderAdminSearch() {
 }
 
 document.addEventListener("click", async event => {
+  const workspaceButton = event.target.closest('[data-unified-workspace]');
+  if (workspaceButton) {
+    const workspace = UNIFIED_WORKSPACES.find(item => item.id === workspaceButton.dataset.unifiedWorkspace);
+    const destination = workspaceDefaultSection(workspace?.id);
+    if (!destination) return toast('لا توجد صفحات متاحة في مساحة العمل دي', true);
+    return withButtonBusy(workspaceButton, () => navigateUnifiedWorkspace(destination));
+  }
   const cashierJump = event.target.closest("[data-cashier-jump]");
   if(cashierJump&&state.role==='manager'){await showSection(cashierJump.dataset.cashierJump==='tasks'?'tasks':'branchOperations');return;}
   if (cashierJump && state.role === "cashier") {
@@ -3584,7 +4380,11 @@ document.addEventListener("click", async event => {
   }
   if (event.target.closest("[data-cashier-more]") && ["manager","cashier"].includes(state.role)) { $("#cashierMoreSheet").showModal(); return; }
   if(event.target.closest("[data-section=workerTargets]"))$("#cashierMoreSheet")?.close();
-  if (event.target.closest("[data-cashier-password]") && ["manager","cashier"].includes(state.role)) { $("#cashierMoreSheet").close(); $("#staffPasswordDialog").showModal(); return; }
+  const staffSettings = event.target.closest("[data-staff-settings]");
+  if (staffSettings) {
+    staffSettings.closest("dialog")?.close();
+    return withButtonBusy(staffSettings, () => showSection(canOpenSection("settings") ? "settings" : "personalSettings"));
+  }
   if (event.target.closest("#ownerMoreNotifications")) return void $("#pushButton").click();
   if (event.target.closest("#mobileContentAdd")) return void $("#mobileContentTypes").showModal();
   const contentTypeButton = event.target.closest("[data-mobile-content-create]");
@@ -3632,25 +4432,43 @@ document.addEventListener("click", async event => {
     });
   }
   const startShift = event.target.closest("[data-start-shift]"); if (startShift) { await showSection("cash"); if (state.loadedAt.cash && state.cash.state?.status !== "OPEN") $("#openShiftDialog").showModal(); return; }
-  const searchSection = event.target.closest("[data-admin-search-section]"); if (searchSection) { $("#adminSearchResults").hidden = true; $("#adminGlobalSearch").value = ""; await showSection(searchSection.dataset.adminSearchSection); }
+  const searchSection = event.target.closest("[data-admin-search-section]");
+  if (searchSection) {
+    const id = searchSection.dataset.adminSearchSection;
+    if (!canOpenSection(id)) return;
+    $("#adminSearchResults").hidden = true;
+    $("#adminGlobalSearch").value = "";
+    await navigateUnifiedWorkspace(id);
+    return;
+  }
   const searchCustomer = event.target.closest("[data-admin-search-customer]"); if (searchCustomer) { $("#adminSearchResults").hidden = true; $("#adminGlobalSearch").value = ""; await showSection("customers"); openCustomerDrawer(searchCustomer.dataset.adminSearchCustomer); }
   const searchOperation = event.target.closest("[data-admin-search-operation]"); if (searchOperation) { $("#adminSearchResults").hidden = true; $("#adminGlobalSearch").value = ""; if (searchOperation.dataset.operationKind === "pos") { await showSection("pos"); setPosView("receipts"); $("#posReceiptSearch").value = searchOperation.querySelector("b")?.textContent || ""; renderPosReceipts(); } else { await showSection("bookings"); $("#bookingSearch").value = searchOperation.querySelector("b")?.textContent || ""; renderBookings(); } }
-  const section = event.target.closest("[data-section]"); if (section) await withButtonBusy(section, async()=>{if (section.dataset.section === "expenses") state.expenseInventoryKind = "all";await showSection(section.dataset.section)});
+  const section = event.target.closest("[data-section]"); if (section) {
+    await withButtonBusy(section, async()=>{if (section.dataset.section === "expenses") state.expenseInventoryKind = "all";await navigateUnifiedWorkspace(section.dataset.section)});
+  }
   const publicBooking = event.target.closest("[data-open-public-booking]"); if (publicBooking) {
     if(!canOpenSection('bookings'))return toast('لا تملك صلاحية إضافة حجز',true);
-    branchBookingView ||= mountBranchBooking({getContext:()=>({uid:state.user?.uid,role:state.role,branchIds:state.branchIds.filter(id=>['talkha','mashaya'].includes(id)),branchId:$('#calendarBranchFilter').value,date:$('#calendarDate').value}),onCreated:async result=>{$('#calendarBranchFilter').value=result.branchId;$('#calendarDate').value=result.date;await loadCalendar();toast('تم تأكيد الحجز '+result.bookingCode);}});
-    return withButtonBusy(publicBooking,()=>branchBookingView.open());
+    return openBranchBooking(publicBooking);
   }
   const todayBookings = event.target.closest("[data-booking-today]"); if (todayBookings) { $("#bookingDateFilter").value = cairoDateKey(); renderBookings(); return; }
-  const cashShortcut = event.target.closest("[data-cash-shortcut]"); if (cashShortcut) { if(cashierReferenceUI)await loadCashOperations(true);else await showSection("cash"); $(`[data-cash-movement="${cashShortcut.dataset.cashShortcut}"]`)?.click(); return; }
+  const cashShortcut = event.target.closest("[data-cash-shortcut]");
+  if (cashShortcut) {
+    const type = cashShortcut.dataset.cashShortcut;
+    if (!cashierReferenceUI || type === "ADVANCE") await showSection("cash");
+    else await loadCashOperations(true);
+    $(`[data-cash-movement="${cashShortcut.dataset.cashShortcut}"]`)?.click();
+    return;
+  }
   const cashierPayments = event.target.closest("[data-cashier-payments]"); if (cashierPayments) { await showSection("bookings"); $("#bookingPaymentFilter").value = "unpaid"; $("#bookingStatusFilter").value = "active"; renderBookings(); return; }
-  const go = event.target.closest("[data-go]"); if (go) { go.closest("dialog")?.close(); await withButtonBusy(go,()=>showSection(go.dataset.go)); }
+  const go = event.target.closest("[data-go]"); if (go) {
+    go.closest("dialog")?.close(); await withButtonBusy(go,()=>navigateUnifiedWorkspace(go.dataset.go, "", {workspaceBranch:go.dataset.alertBranch}));
+  }
   const cashierTarget = event.target.closest("[data-cashier-target]"); if (cashierTarget) await withButtonBusy(cashierTarget, openCashierTargets);
   const todayCalendar = event.target.closest("[data-calendar-today]"); if (todayCalendar) { $("#calendarDate").value = cairoDateKey(); $("#calendarView").value = "day"; await loadCalendar(); }
   const cashMovement = event.target.closest("[data-cash-movement]"); if (cashMovement) {
     if (state.cash.state?.status !== "OPEN" || state.cash.shift?.status !== "OPEN") return toast("افتح الوردية أولًا", true);
     const type = cashMovement.dataset.cashMovement;
-    if(type === "ADVANCE") { await cashierAdvanceCenter.show(); return; }
+    if(type === "ADVANCE") { const center=await ensureCashierAdvanceCenter(); await center?.show(); return; }
     const form = $("#cashMovementForm");
     const mode = type === "ADVANCE" ? "advance" : type;
     if (form.dataset.mode !== mode) form.dataset.key = "";
@@ -3674,13 +4492,16 @@ document.addEventListener("click", async event => {
   const stockExpense = event.target.closest("[data-open-stock-expense]"); if (stockExpense) { state.expenseInventoryKind = stockExpense.dataset.openStockExpense; await showSection("expenses"); $("#expenseCategory").value = "inventory"; toggleExpenseInventory(); renderBusiness(); $("#expenseForm")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
   const serviceDraft=event.target.closest('[data-service-draft-worker]');if(serviceDraft){const draft={staffId:serviceDraft.dataset.serviceDraftWorker,serviceId:serviceDraft.dataset.serviceDraftId,serviceKind:serviceDraft.dataset.serviceDraftKind,branchId:$("#posBranch").value,durationMinutes:Number(serviceDraft.dataset.serviceDraftDuration),bookingId:state.posBookingId||''};await showSection('teamAvailability');document.dispatchEvent(new CustomEvent('mz:service-start-draft',{detail:draft}));return;}
   const availabilityButton=event.target.closest('[data-worker-availability]');if(availabilityButton){await showSection('teamAvailability');document.dispatchEvent(new CustomEvent('mz:worker-availability',{detail:{staffId:availabilityButton.dataset.workerAvailability,branchId:availabilityButton.dataset.workerBranch}}));return;}
+  const inventoryDetails = event.target.closest("#inventory [data-inventory-details]");
+  if (inventoryDetails) return openInventoryDetails(inventoryDetails.dataset.inventoryDetails);
   const edit = event.target.closest("[data-edit-collection]"); if (edit) openEditor(edit.dataset.editCollection, edit.dataset.editId);
   const remove = event.target.closest("[data-delete-collection]"); if (remove) await withButtonBusy(remove,()=>deleteItem(remove.dataset.deleteCollection, remove.dataset.deleteId));
   const toggle = event.target.closest("[data-toggle-collection]"); if (toggle) await withButtonBusy(toggle,()=>toggleItem(toggle.dataset.toggleCollection, toggle.dataset.toggleId));
   const booking = event.target.closest("[data-booking-action]"); if (booking) await withButtonBusy(booking,()=>updateBookingAction(booking.dataset.bookingId, booking.dataset.bookingAction,{expectedTotal:Number(booking.dataset.expectedTotal),expectedOrderRevision:Number(booking.dataset.expectedRevision)}));
   const notify = event.target.closest("[data-notify-worker]"); if (notify) await sendWorkerAlert(notify);
+  const openAssignment=event.target.closest("[data-open-booking-assignment]");if(openAssignment)openBookingAssignmentDialog(openAssignment.dataset.openBookingAssignment);
   const suggest=event.target.closest("[data-suggest-worker]");if(suggest)await suggestBookingWorker(suggest.dataset.suggestWorker,suggest);
-  const assign = event.target.closest("[data-assign-booking]"); if (assign) { const select = document.querySelector(`[data-assign-worker-select="${CSS.escape(assign.dataset.assignBooking)}"]`); await assignBookingToWorker(assign.dataset.assignBooking, select?.value || "", assign); }
+  const assign = event.target.closest("[data-assign-booking]"); if (assign) { const select = $("#bookingAssignmentDialog")?.querySelector(`[data-assign-worker-select="${CSS.escape(assign.dataset.assignBooking)}"]`); await assignBookingToWorker(assign.dataset.assignBooking, select?.value || "", assign); }
   const workerTaskStatus = event.target.closest("[data-worker-task-status]"); if (workerTaskStatus) await withButtonBusy(workerTaskStatus, async () => { await updateWorkerTask(workerTaskStatus.dataset.taskId, workerTaskStatus.dataset.workerTaskStatus); await loadWorkerWorkspace(); toast("تم تحديث حالة المهمة"); });
   const adminTaskCancel = event.target.closest("[data-admin-task-cancel]"); if (adminTaskCancel && confirm("إلغاء هذه المهمة؟")) await withButtonBusy(adminTaskCancel, async () => { await updateWorkerTask(adminTaskCancel.dataset.adminTaskCancel, "CANCELLED"); await Promise.all([loadAttendance(),loadWorkerRanking()]); toast("تم إلغاء المهمة"); });
   const reschedule = event.target.closest("[data-reschedule-booking]"); if (reschedule) await withButtonBusy(reschedule,()=>promptRescheduleBooking(reschedule.dataset.rescheduleBooking));
@@ -3711,7 +4532,7 @@ document.addEventListener("click", async event => {
   const editExpense = event.target.closest("[data-edit-expense]"); if (editExpense) startExpenseEdit(editExpense.dataset.editExpense);
   const posAdd = event.target.closest("[data-pos-add]"); if (posAdd) addPosItem(posAdd.dataset.posAdd, posAdd.dataset.posKind);
   const posRemove = event.target.closest("[data-pos-remove]"); if (posRemove) { state.posCart = state.posCart.filter(line => line.id !== posRemove.dataset.posRemove || line.kind !== posRemove.dataset.posKind); renderPosCart(); }
-  const serviceCategory = event.target.closest("[data-service-category]"); if (serviceCategory) { $("#serviceCategoryFilter").value = serviceCategory.dataset.serviceCategory; void loadCollection("services",true); $(".services-column")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  const serviceCategory = event.target.closest("#services [data-service-category]"); if (serviceCategory) { $("#serviceCategoryFilter").value = serviceCategory.dataset.serviceCategory; $$('#services [data-service-category]').forEach(button => { const selected = button === serviceCategory; button.classList.toggle('is-active', selected); button.setAttribute('aria-pressed', String(selected)); }); void loadCollection("services",true); $(".services-column")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
   const salary = event.target.closest("[data-pay-salary]"); if (salary) await withButtonBusy(salary,()=>paySalary(salary.dataset.paySalary));
   const editServiceTarget = event.target.closest("[data-edit-service-target]"); if (editServiceTarget) {
     const item = (state.business.serviceTargets || []).find(value => value.id === editServiceTarget.dataset.editServiceTarget);
@@ -3726,15 +4547,18 @@ document.addEventListener("click", async event => {
   const consent=event.target.closest("[data-whatsapp-consent]");if(consent){const optedIn=consent.dataset.currentConsent!=="true";if(confirm(optedIn?"أكد أن العميل وافق صراحة على رسائل واتساب التسويقية":"إلغاء موافقة العميل على التسويق؟"))await withButtonBusy(consent,async()=>{try{await updateWhatsappConsent(consent.dataset.whatsappConsent,optedIn);await loadCollection("customers",true);toast("تم تحديث الموافقة وحفظ سجلها")}catch(error){toast(error.message,true)}})}
 });
 document.addEventListener("input", event => {
+  if (event.target.id === "posDiscountReason" && event.target.value.trim()) event.target.setCustomValidity("");
   if (event.target.id === "manualOfferMessage") state.manualOffer.message = event.target.value;
   if (event.target.id === "adminGlobalSearch") renderAdminSearch();
   if (event.target.matches("[data-entity-search]")&&!event.target.dataset.serverSearch) renderCollection(event.target.dataset.entitySearch);
   if (event.target.id === "posReceiptSearch") renderPosReceipts();
   if (event.target.id === "dashboardOperationSearch") { dashboardPage = 1; renderRecentOperations(); }
+  if (event.target.id === "posDiscount" && Number(event.target.value || 0) <= 0) $("#posDiscountReason")?.setCustomValidity("");
   if (event.target.id === "posItemSearch" || event.target.id === "posDiscount") event.target.id === "posItemSearch" ? renderPos() : renderPosCart();
   if (event.target.matches("[data-pos-qty]")) { const line = state.posCart.find(item => item.id === event.target.dataset.posQty && item.kind === event.target.dataset.posKind); if (line) { const catalogItem = posCatalogItems().find(item => item.id === line.id && item.kind === line.kind); const max = line.kind === "inventory" ? Math.max(1, Number(catalogItem?.stockQty || 1)) : 20; line.qty = Math.max(1, Math.min(max, Math.floor(Number(event.target.value || 1)))); renderPosCart(); } }
 });
 document.addEventListener("change", async event => {
+  if (["headerBranchFilter", "calendarBranchFilter", "calendarDate", "calendarView"].includes(event.target.id)) cancelCalendarSearch();
   if (event.target.id === "customerSegmentFilter") renderCollection("customers");
   if(event.target.matches("[data-pos-worker]")){const line=state.posCart.find(item=>item.id===event.target.dataset.posWorker&&item.kind===event.target.dataset.posKind);if(line){line.workerId=event.target.value;renderPosCart()}}
   if (event.target.matches("[data-pos-option]")) { const line = state.posCart.find(item => item.id === event.target.dataset.posOption && item.kind === event.target.dataset.posKind); if (line) { line.option = event.target.value; renderPosCart(); } }
@@ -3746,6 +4570,7 @@ document.addEventListener("change", async event => {
   if (event.target.id === "taskBranch") renderAdminTasks();
   if (event.target.id === "dashboardBranchFilter") { dashboardPage = 1; $("#headerBranchFilter").value = event.target.value; $("#calendarBranchFilter").value = event.target.value; [$("#dashboardTargetBranch"), $("#desktopTargetBranch")].filter(Boolean).forEach(targetBranch => { if ([...targetBranch.options].some(option => option.value === event.target.value)) targetBranch.value = event.target.value; }); void $("#headerBranchFilter").dispatchEvent(new Event("change", {bubbles:true})); }
   if (event.target.id === "headerBranchFilter") {
+    $("#headerBranchLabel").textContent = branchLabel(event.target.value);
     $("#dashboardBranchFilter").value = event.target.value;
     $("#calendarBranchFilter").value = event.target.value;
     dashboardPage = 1;
@@ -3767,21 +4592,28 @@ document.addEventListener("change", async event => {
     for(const id of ['auditResults','reportResult','cashierReportResult']) $('#'+id)?.replaceChildren();
     if($('#reportPrint'))$('#reportPrint').disabled=true;
     if(globalThis.Notification?.permission === "granted") void enablePush().catch(()=>{});
-    await Promise.allSettled([loadDashboard(), loadWorkerRanking(), loadBusiness(true)]);
+    // Reload only branch-scoped data consumed by the active workspace. The
+    // previous eager trio blocked unrelated sections on payroll/leaderboard
+    // reads (notably inventory, which has its own narrower request scope).
+    if (state.section === "dashboard") {
+      await loadDashboard();
+      if(state.role!=="admin")void loadWorkerRanking();
+    }
     if ((managementSections.has(state.section) || socialSections.has(state.section)) && !['dashboard','users','calendar'].includes(state.section)) await showSection(state.section);
     if (state.role === "cashier") await loadCashierDashboard(true);
     if (state.section === "calendar") await loadCalendar(true);
   }
   if (event.target.id === "calendarBranchFilter") {
-    $("#dashboardBranchFilter").value = event.target.value;
-    $("#headerBranchFilter").value = event.target.value;
-    $("#headerBranchFilter").dispatchEvent(new Event("change",{bubbles:true}));
+    if (!bookingWorkspace.isHistory()) await loadCalendar();
   }
   if (["dashboardOperationFilter", "dashboardPaymentMethodFilter", "dashboardDateFilter", "dashboardStaffFilter", "dashboardPageSize"].includes(event.target.id)) { dashboardPage = 1; renderRecentOperations(); }
 });
 
 const sidebarController=createSidebarController({app:$("#adminApp"),sidebar:$("#sidebar"),menu:$("#adminMenu"),backdrop:$("#sidebarBackdrop"),collapse:$("#sidebarCollapse"),save:collapsed=>saveStaffTabPreference("mz-admin-sidebar-collapsed",collapsed?"true":"false")});
-function closeAdminMenu() { sidebarController.close(); }
+function closeAdminMenu(selectRoute = false) {
+  if (selectRoute === true) syncUnifiedWorkspaceNavigation(document, canOpenSection, state.section);
+  sidebarController.close();
+}
 function toggleAdminMenu() { sidebarController.toggle(); }
 function setSidebarCollapsed(collapsed, options = {}) { sidebarController.setCollapsed(collapsed, options); }
 $("#adminMenu").addEventListener("click", toggleAdminMenu);
@@ -3876,7 +4708,7 @@ $("#bookingDateFilter")?.addEventListener("change", renderBookings);
 [$("#cashierTransactionSearch"), $("#cashierTransactionType"), $("#cashierTransactionPayment"), $("#cashierTransactionStaff")].filter(Boolean).forEach(input => input.addEventListener(input.tagName === "INPUT" ? "input" : "change", () => { cashierTransactionsPage = 1; renderCashierTransactions(); }));
 $("#cashierTransactionsPrev")?.addEventListener("click", () => { cashierTransactionsPage--; renderCashierTransactions(); });
 $("#cashierTransactionsNext")?.addEventListener("click", () => { cashierTransactionsPage++; renderCashierTransactions(); });
-serverTransactions=mountTransactionPages({getPage:getBookingPage,getBranch:()=>$('#headerBranchFilter')?.value||'all',offline:()=>isOfflineMode()||navigator.onLine===false,onRows:rows=>state.receiptLookup=new Map(rows.map(row=>[row.id,row])),money,dateTime,paymentMethod,paymentLabel});
+serverTransactions=mountTransactionPages({getPage:getBookingPage,getBranch:()=>$('#headerBranchFilter')?.value||'all',getSession:()=>JSON.stringify([state.user?.uid||'',state.role,[...state.permissions].sort(),[...state.branchIds].sort(),collectionRequestEpoch]),getWorkers:()=>state.collections.get('staff')||[],canNotifyWorker:()=>state.role==='admin'||state.permissions.has('tasks')||state.permissions.has('bookings'),onOfflineRender:renderCashierTransactions,offline:()=>isOfflineMode()||navigator.onLine===false,onRows:rows=>state.receiptLookup=new Map(rows.map(row=>[row.id,row])),money,dateTime:transactionCreatedTime,paymentMethod,paymentLabel});
 const additionPage=document.createElement('section');additionPage.id='orderAdditions';additionPage.className='admin-section';$('#pos').after(additionPage);
 function openAdditionRequest(row){$('#adminAlertsDialog').close();if(!row)return void showSection('pos');const url=new URL(location.href);url.hash=additionRoute(row.id,row.branchId);history.pushState({...history.state,adminSection:'orderAdditions',adminDepth:Math.max(0,Number(history.state?.adminDepth||0))+1},'',url);state.hub='';void showSection('orderAdditions',{historyMode:'none'});}
 orderAdditionView=mountAdditionInbox({anchor:additionPage,context:()=>{const route=new URLSearchParams(location.hash.slice(1)),selected=$('#headerBranchFilter').value,allowedBranches=state.role==='admin'?['talkha','mashaya']:state.branchIds.filter(id=>['talkha','mashaya'].includes(id));return {uid:state.user?.uid,allowed:canOpenSection('orderAdditions'),branches:selected==='all'?allowedBranches:allowedBranches.filter(id=>id===selected),branchId:route.get('branch')||$('#posBranch').value,requestId:route.get('admin')==='orderAdditions'?route.get('request')||'':''};},api:{get:getOrderAdditions,decide:decideOrderAddition},onNotices:rows=>{additionNotices=rows;renderAdminAlerts();},onOpen:openAdditionRequest,onChanged:()=>refreshCashierOperations()});
@@ -3885,9 +4717,16 @@ $('#headerBranchFilter').addEventListener('change',()=>{orderAdditionView.contex
 serverPosCatalog=mountPosCatalogPaging({target:$('#posItems'),decorateRow:item=>({...item,category:item.section==='service'?((state.collections.get('categories')||[]).find(row=>row.id===item.categoryId)?.nameAr||item.category||'خدمات'):item.section==='package'?(item.kind==='offer'?'العروض':'الباقات'):item.section==='product'?'المنتجات':item.section==='drink'?'المشروبات':item.category}),getContext:()=>({branchId:$('#posBranch').value,section:$('#posSectionFilter').value||'all',category:$('#posCategoryFilter').value||'',search:$('#posItemSearch').value.trim(),uid:state.user?.uid||''}),getPage:options=>getCollection('posCatalog',options.take,options.cursor||'',options.branchId,options),offline:()=>isOfflineMode()||navigator.onLine===false,onRows:(rows,context)=>{const pinned=new Set(state.posCart.map(x=>`${x.kind}:${x.id}`));state.posRemoteItems=[...new Map([...(state.posRemoteItems||[]).filter(x=>x.branchId===context.branchId&&pinned.has(`${x.kind}:${x.id}`)),...rows].map(x=>[`${x.kind}:${x.id}`,x])).values()];},onRender:renderPos});
 collectionPaging=collectionPageNavigation({state,scope:collectionReadScope,getPage:getCollection,getBranch:()=>$('#headerBranchFilter').value,render:renderCollection,getOptions:collectionSearchOptions,onError:message=>toast(message,true)});
 mountCollectionSearch({reload:loadCollection,render:collection=>{for(const target of $$(`[data-list="${collection}"]`))target.innerHTML='<p role="status">جاري البحث في السجلات…</p>';}});
+const bookingWorkspace=mountBookingWorkspace({
+  getContext:()=>state.user&&state.section==="calendar"&&canOpenSection("calendar")
+    ? JSON.stringify([state.user.uid,state.role,state.branchIds,[...state.permissions].sort(),collectionRequestEpoch]) : "",
+  getPage:options=>getBookingPage({...options,strictWorkspace:true}),loadCalendar,renderCalendar,
+  formatDate:formatBookingDate,formatTime:formatBookingTime,escapeHtml,money,branchLabel,statusLabel,paymentLabel,cairoDateKey
+});
 calendarPhoneLayout.addEventListener("change", renderCalendar);
 $("#calendarMobileStatus")?.addEventListener("change", renderCalendar);
-[$("#calendarSearch"), $("#calendarStaffFilter"), $("#calendarPaymentFilter")].filter(Boolean).forEach(input => input.addEventListener(input.tagName === "INPUT" ? "input" : "change", renderCalendar));
+$("#calendarSearch")?.addEventListener("input", scheduleCalendarSearch);
+[$("#calendarStaffFilter"), $("#calendarPaymentFilter")].filter(Boolean).forEach(input => input.addEventListener("change", renderCalendar));
 $("#applyRevenueFilter").addEventListener("click", renderRevenue);
 $("#exportBookings").addEventListener("click", event => void exportRecordHistory("bookings",event.currentTarget));
 $("#exportRevenue").addEventListener("click", event => void exportRecordHistory("revenue",event.currentTarget));
@@ -3916,6 +4755,7 @@ $("#mobileContentMore")?.addEventListener("click", async event => { for (const c
 $("#refreshCashierTeam")?.addEventListener("click", event => withButtonBusy(event.currentTarget, loadCashierTeam));
 $("#refreshCalendar")?.addEventListener("click", () => loadCalendar());
 $("#calendarView")?.addEventListener("change", () => loadCalendar());
+$("#calendarDate")?.addEventListener("change", () => loadCalendar());
 $("#openShiftForm")?.addEventListener("submit", submitOpenShift);
 $("#cashMovementForm")?.addEventListener("submit", submitCashMovement);
 $("#closeShiftForm")?.addEventListener("submit", submitCloseShift);
@@ -3960,7 +4800,6 @@ $("#auditNext")?.addEventListener("click", event => withButtonBusy(event.current
 $("#adminPasswordForm")?.addEventListener("submit", submitOwnPassword);
 $("#staffPasswordForm")?.addEventListener("submit", submitOwnPassword);
 $("#cashierRefundForm")?.addEventListener("submit", submitRefund);
-$("#cashierAccountButton")?.addEventListener("click", () => $("#staffPasswordDialog").showModal());
 $("#openAdminPassword")?.addEventListener("click", async () => { if (state.role === "admin") { await showSection("users"); $("#adminPasswordForm")?.scrollIntoView({ behavior: "smooth", block: "center" }); } else $("#staffPasswordDialog").showModal(); });
 $("#dailyClosingForm")?.addEventListener("submit", submitDailyClosing);
 $("#dailyClosingForm [name=branchId]")?.addEventListener("change", syncDailyClosingScope);
@@ -4004,6 +4843,7 @@ $("#userAccountForm").addEventListener("submit", submitUserAccount);
 $("#refreshUsers").addEventListener("click", () => loadAccessCenter(true));
 $("#refreshAttendance")?.addEventListener("click", event => withButtonBusy(event.currentTarget, () => loadAttendance()));
 $("#retryDashboard")?.addEventListener("click", event => withButtonBusy(event.currentTarget, () => loadDashboard()));
+$("#retryDashboardShift")?.addEventListener("click", event => withButtonBusy(event.currentTarget, () => loadDashboardShiftState($("#dashboardBranchFilter")?.value || "all")));
 $("#attendanceDate")?.addEventListener("change", () => loadAttendance());
 $("#attendanceBranch")?.addEventListener("change", () => loadAttendance());
 $("#workerTaskForm")?.addEventListener("submit", submitWorkerTask);
@@ -4020,8 +4860,27 @@ window.addEventListener("appinstalled", () => { deferredInstallPrompt = null; $(
 $("#installAdmin").addEventListener("click", async () => { if (!deferredInstallPrompt) return toast("استخدم تثبيت التطبيق من قائمة المتصفح", true); deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; $("#installAdmin").hidden = true; });
 
 setupPanels();
+$("#inventory").addEventListener("click", event => {
+  const disclosure = event.target.closest(".mz-stock-disclosure > summary")?.parentElement;
+  if (disclosure && !disclosure.open) renderInventoryActions(disclosure, true);
+});
+$("#inventory").addEventListener("toggle", event => {
+  if (event.target.matches(".mz-stock-disclosure")) renderInventoryActions(event.target);
+}, true);
 mountAdminClarity();
 initializeLineIcons();
+function initializeInventoryIcons() {
+  const inventoryIcons = {
+    purchase: '#sidebar [data-section="expenses"] svg',
+    stock: '#sidebar [data-section="inventory"] svg',
+    alert: '#pushButton svg',
+    search: '.admin-command-search svg',
+  };
+  $$('#inventory [data-inventory-icon]').forEach(container => {
+    const icon = $(inventoryIcons[container.dataset.inventoryIcon]);
+    if (icon) container.append(icon.cloneNode(true));
+  });
+}
 $("#reviewStatusFilter").addEventListener("change", () => renderCollection("reviews"));
 setTheme(sessionStorage.getItem("mz-admin-theme") || "light");
 syncPushButtons();
@@ -4045,11 +4904,31 @@ window.addEventListener("popstate", event => {
 });
 updateConnectionState();
 if ("serviceWorker" in navigator) {
-  if (["localhost", "127.0.0.1"].includes(location.hostname) && !new URLSearchParams(location.search).has("offlineQA")) navigator.serviceWorker.getRegistrations().then(registrations => Promise.all(registrations.filter(item => new URL(item.scope).origin === location.origin).map(item => item.unregister()))).catch(() => {});
-  else if (location.protocol === "https:" || new URLSearchParams(location.search).has("offlineQA")) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  const localHost = ["localhost", "127.0.0.1"].includes(location.hostname);
+  const localOfflinePreview = localHost && globalThis.__USE_EMULATORS__ === true;
+  const offlineQA = new URLSearchParams(location.search).has("offlineQA");
+  const offlineShellAllowed = location.protocol === "https:" || offlineQA || localOfflinePreview;
+  if (localHost && !offlineShellAllowed) navigator.serviceWorker.getRegistrations().then(registrations => Promise.all(registrations.filter(item => new URL(item.scope).origin === location.origin).map(item => item.unregister()))).catch(() => {});
+  else if (offlineShellAllowed) navigator.serviceWorker.register("/sw.js").catch(() => {});
 }
 let dashboardRefreshTimer;
+const temporaryPasswordGate=$('#temporaryPasswordGate'),temporaryPasswordForm=$('#temporaryPasswordForm');
+temporaryPasswordForm?.addEventListener('submit',async event=>{
+  event.preventDefault();if(!temporaryPasswordForm.reportValidity())return;
+  const data=new FormData(temporaryPasswordForm),status=$('#temporaryPasswordStatus'),button=temporaryPasswordForm.querySelector('[type="submit"]');
+  if(data.get('newPassword')!==data.get('confirmPassword')){status.textContent='تأكيد كلمة المرور غير مطابق.';return;}
+  button.disabled=true;status.textContent='جارٍ تحديث كلمة المرور والتحقق من الحساب…';
+  try{
+    const result=await changeOwnPassword(data.get('currentPassword'),data.get('newPassword'));
+    if(!result?.mustChangePasswordCleared)throw new Error('لم يكتمل التحقق من تغيير كلمة المرور.');
+    location.replace('/login/');
+  }catch(error){status.textContent=error?.message||'تعذر تغيير كلمة المرور؛ راجع البيانات وحاول مرة أخرى.';}
+  finally{temporaryPasswordForm.reset();button.disabled=false;}
+});
+$('#temporaryPasswordLogout')?.addEventListener('click',async()=>{await logout();location.replace('/login/');});
 async function bootstrapAdmin(user) {
+  cancelCalendarSearch();
+  cashRequestVersion++; // Auth changes invalidate any cash read from a previous session immediately.
   pageGuide.refresh({uid:'',role:'admin',section:''});
   stopBookingInbox();newBookingTracker.reset();bookingLiveUi.reset();
   branchBookingView?.dispose();branchBookingView=null;
@@ -4058,11 +4937,28 @@ async function bootstrapAdmin(user) {
   if (!user) { location.replace("/login/"); return; }
   try {
     const access = await currentAccess(user);
+    if((access.mustChangePassword||access.passwordChangePending)&&access.role!=='worker'){
+      $('#authLoading').hidden=true;$('#adminApp').hidden=true;temporaryPasswordGate.hidden=false;
+      temporaryPasswordForm?.querySelector('[name="currentPassword"]')?.focus();return;
+    }
     const destination=staffRouteGuard(location.pathname,access.role); if(destination){location.replace(destination);return;}
     if (!["admin", "manager", "cashier", "worker", "media"].includes(access.role) || (access.role !== "admin" && !access.branchIds?.length)) {
       await logout();
       location.replace("/login/?reason=access");
       return;
+    }
+    if (noticeOwner !== user.uid) {
+      noticeOwner=user.uid;
+      operationalNotices.length=0;
+      seenOperationalNotices.clear();
+      branchNeedAlerts.clear();
+      completedNotices=[];
+      completionPollVersion++;
+      targetAchievementNotices=[];
+      targetNoticeCursor=null;
+      targetNoticesLoadedAt=0;
+      alertDashboardScope=null;
+      alertDrawer=null;
     }
     state.user = user; state.role = access.role; state.staffId = access.staffId || ""; document.documentElement.dataset.adminRole = access.role || "unknown"; state.permissions = effectivePermissions(access.role, access.permissions); state.branchIds = access.role === "admin" ? ["talkha", "mashaya"] : access.branchIds;
     for(const id of ['headerBranchFilter','dashboardBranchFilter','calendarBranchFilter','attendanceBranch','taskBranch','reportBranch','auditBranch','expenseBranchFilter','serviceTargetBranchFilter','posBranch','campaignBranchFilter']) if($('#'+id)) $('#'+id).value=state.branchIds[0];
@@ -4074,20 +4970,17 @@ async function bootstrapAdmin(user) {
     $("#workspaceRoleName").textContent = `${roleName} • ${state.branchIds.map(branchLabel).join(" / ")}`;
     $("#headerUserName").textContent = userName;
     $("#headerUserRole").textContent = roleName;
-    $("#visualRoleBadge").textContent = roleName;
+    $("#headerBranchLabel").textContent = branchLabel($("#headerBranchFilter").value);
     $(".header-user-avatar").textContent = String(userName).trim().charAt(0) || "م";
-    $("#headerBranchLabel").textContent = state.branchIds.length > 1 ? "طلخا والمشاية" : branchLabel(state.branchIds[0]);
     $("#cashierBranchLabel").textContent = state.branchIds.map(branchLabel).join(" / ") || "الفرع";
     $("#managerBranchLabel").textContent = state.branchIds.length === 1 ? branchLabel(state.branchIds[0]) : "الفروع المصرح بها";
     $("#cashierBranchLabel").hidden = !["manager","cashier"].includes(access.role);
     $("#logoutButton").dataset.avatar = String(userName).trim().charAt(0) || "م";
-    personalAttendanceView?.dispose();
+    personalAttendanceView?.dispose();personalAttendanceView=null;attendanceManagementView=null;attendanceComponentsUser=null;
     for(const [id,label] of [['myAttendance','حضوري وساعات عملي'],['attendanceManagement','مدد وسجل الحضور']]){
       managementSections.add(id);sectionTitles[id]=label;
       if(!document.getElementById(id)){const section=document.createElement('section');section.id=id;section.className='admin-section';$('.admin-main').append(section);const button=document.createElement('button');button.type='button';button.dataset.section=id;button.textContent=label;$('#sidebar nav[aria-label="أقسام لوحة الإدارة"] .sidebar-primary').append(button);}
     }
-    personalAttendanceView=mountSelfAttendance({role:state.role,uid:user.uid,currentUid:()=>state.user?.uid,anchor:$('#myAttendance')});
-    if(state.role==='admin')attendanceManagementView=mountAttendanceManagement($('#attendanceManagement'));
     renderRoleShell();
     offlineDeskView ||= mountOfflineDesk({desk:offlineDesk,onError:error=>toast(error.message,true)});
     const connectionHost=document.querySelector(document.documentElement.dataset.adminLayout==='cashier'?'#cashierHeader .cashier-header-tools':'.admin-header .header-actions');
@@ -4108,9 +5001,7 @@ async function bootstrapAdmin(user) {
     Object.assign(sectionTitles,branchWorkspace.labels);
     if(['admin','cashier','manager'].includes(state.role))mountMonthlyTargetPanel({anchor:$('#branchTargetPanel'),role:state.role,branchIds:state.branchIds});
     if(state.role==='admin'||['manager','cashier'].includes(state.role)&&state.permissions.has('teamOperations'))mountMonthlyTargetPanel({anchor:$('#workerTargetPanel'),role:state.role,branchIds:state.branchIds,mode:'workers'});
-    mountWorkerAvailability({anchor:$('#teamAvailability'),role:state.role,branchIds:state.branchIds,canManage:state.role==='admin'||state.permissions.has('teamOperations'),getCatalog:branchId=>posCatalogItems(branchId)});
-    mountBranchWorkerAccounts({anchor:$('#teamAvailability'),role:state.role,branchIds:state.branchIds});
-    if(state.role==="admin"||state.role==="manager")mountDashboardScope({branchIds:state.branchIds});
+    if(state.role==="admin"||state.role==="manager")mountDashboardScope();
     if (["manager","cashier"].includes(state.role) && state.branchIds.length === 1) {
       $("#dashboardBranchFilter").value = state.branchIds[0];
       $("#headerBranchFilter").value = state.branchIds[0];
@@ -4120,20 +5011,18 @@ async function bootstrapAdmin(user) {
       $("#openShiftForm [name=branchId]").value = state.branchIds[0];
       $("#openShiftForm [name=branchId]").disabled = true;
     }
-    if (["manager","cashier"].includes(state.role)) void loadCashOperations(true);
     syncDashboardTargetBranchOptions();
     syncPushButtons();
     if ("Notification" in window && Notification.permission === "granted") void connectAdminPush().then(() => { pushRegistrationReady = true; syncPushButtons(); }).catch(error => console.debug("Push token refresh deferred", error?.message || error));
-    if(canOpenSection('tasks'))workerTaskDrawer ||= mountWorkerTaskDrawer({getCatalog:()=>posCatalogItems($('#taskBranch').value),prepareDraft:async draft=>{if(state.branchIds.includes(draft.branchId))$('#taskBranch').value=draft.branchId;await loadAttendance();if([...$('#taskStaff').options].some(option=>option.value===draft.staffId))$('#taskStaff').value=draft.staffId;}});
     if(canOpenSection('pos'))cashierReferenceUI ||= mountCashierReference({
       getCustomers:()=>recentCashierCustomers(state.collections.get('customers')||[],state.dashboard.bookings||[]),
-      getBookings:()=>state.dashboard.bookings||[],getCatalog:()=>posCatalogItems(),getVisibleCatalog:()=>serverPosCatalog?.rows()??posCatalogItems(),
+      getBookings:()=>state.dashboard.bookings||[],getCatalog:()=>posCatalogItems(),getVisibleCatalog:()=>serverPosCatalog?.rows()??posCatalogItems(),getCatalogStatus:()=>serverPosCatalog?.status()||{},getCategories:()=>state.collections.get('categories')||[],onCategorySelect:(categoryId,section='service',retry=false)=>{const category=section==='service'?categoryId:'all',changed=$('#posCategoryFilter').value!==category||$('#posSectionFilter').value!==section;$('#posSectionFilter').value=section;$('#posCategoryFilter').value=category;if(retry)serverPosCatalog?.refresh({immediate:true});else if(changed)serverPosCatalog?.ensure({immediate:true});else renderPos();},
       searchCustomers:options=>getCollection('posCustomers',options.take,options.cursor||'',$('#posBranch').value,options),isOffline:()=>isOfflineMode()||navigator.onLine===false,getCustomerScope:()=>JSON.stringify([state.user?.uid,$('#posBranch').value]),
       getDraft:()=>({firstName:$('#posFirstName').value,phone:$('#posPhone').value,existingOrder:Boolean(state.posBookingId),paymentStatus:state.posBookingSnapshot?.paymentStatus,items:state.posBookingId&&state.posBookingSnapshot?state.posBookingSnapshot.items:state.posCart}),
       getPricingContext:()=>({uid:state.user?.uid,branchId:$('#posBranch').value,customer:{firstName:$('#posFirstName').value,lastName:$('#posLastName').value,phone:$('#posPhone').value},staffId:$('#posStaff').value,items:state.posCart.map(line=>({...line,workerId:line.workerId||$('#posStaff').value})),discountAmount:Number($('#posDiscount').value||0),couponCode:$('#posCouponCode').value.trim(),redeemPoints:Number($('#posRedeemPoints')?.value||0),redeemCashback:Number($('#posRedeemCashback')?.value||0),paymentMethod:$('#posPaymentMethod').value,paid:$('#posPaid').checked}),
       previewOrder:()=>previewPosOrder({branchId:$('#posBranch').value,customer:{firstName:$('#posFirstName').value,lastName:$('#posLastName').value,phone:$('#posPhone').value},staffId:$('#posStaff').value,items:state.posCart.map(line=>({...line,workerId:line.workerId||$('#posStaff').value})),discountAmount:Number($('#posDiscount').value||0),couponCode:$('#posCouponCode').value.trim(),redeemPoints:Number($('#posRedeemPoints')?.value||0),redeemCashback:Number($('#posRedeemCashback')?.value||0),paymentMethod:$('#posPaymentMethod').value,paid:$('#posPaid').checked}),
       validatePhone:phone=>Boolean(normalizePhone(phone)),
-      selectCustomer:customer=>{clearPosCustomerIntake();if(customer.id)rememberPosCustomer(customer);else{$('#posCustomer').value='';$('#posFirstName').value=customer.firstName||'';$('#posLastName').value=customer.lastName||'';$('#posPhone').value=customer.phone||'';}},
+      selectCustomer:(customer,{deferRender=false}={})=>{clearPosCustomerIntake();if(customer.id)rememberPosCustomer(customer,{render:!deferRender});else{$('#posCustomer').value='';$('#posFirstName').value=customer.firstName||'';$('#posLastName').value=customer.lastName||'';$('#posPhone').value=customer.phone||'';}},
       lookupCustomer:async phone=>{const uid=state.user?.uid;if(isOfflineMode())return recentCashierCustomers(state.collections.get('customers')||[],state.dashboard.bookings||[]).find(c=>normalizePhone(c.phone)===normalizePhone(phone))||null;const result=await findCustomerByPhone(phone);if(uid!==state.user?.uid)throw Error('الحساب اتغير؛ افتح الفاتورة من الحساب الحالي');return result.customer;},
       onClose:()=>setPosView('receipts'),onError:error=>toast(error.message,true),
       onExpense:()=>{if(state.role!=='admin'&&!state.permissions.has('expenses'))throw Error('حسابك لا يملك صلاحية تسجيل مصروف');resetExpenseForm();$('#expenseForm [name="branchId"]').value=$('#posBranch').value;}
@@ -4142,6 +5031,7 @@ async function bootstrapAdmin(user) {
     const desktopInitialSection = access.role === "worker" ? "worker" : access.role === "media" ? ["mobileContent","offers","campaigns"].find(canOpenSection) : ["manager","cashier"].includes(access.role) ? ["pos", "calendar", "bookings"].find(canOpenSection) : (access.role === "admin" && adminMobileViewport.matches) || (matchMedia("(min-width: 1024px)").matches && access.role !== "worker") ? ["dashboard", "pos", "bookings", "attendance", "customers"].find(canOpenSection) : "";
     const requestedSection = new URLSearchParams(location.hash.slice(1)).get("admin");
     const initialSection = requestedSection && canOpenSection(requestedSection) ? requestedSection : desktopInitialSection;
+    if (initialSection !== "pos" && ["manager","cashier"].includes(state.role)) void loadCashOperations(true);
     if (initialSection) {
       state.hub = sectionHub(initialSection);
       $("#adminApp").dataset.hub = state.hub;
@@ -4172,11 +5062,11 @@ async function bootstrapAdmin(user) {
         bookingSignalPump?.refresh();
         if(payload.data.type==='new_booking')notifyNewBooking({id:bookingId,branchId:branch});
       }
-      operationalNotices.unshift({type:payload.data?.type,entityId:payload.data?.entityId,branchId:branch,title:payload.notification?.title||'تحديث التشغيل',body:payload.notification?.body||'',read:false});operationalNotices.splice(20);renderAdminAlerts();
+      rememberOperationalNotice(payload);
+      renderAdminAlerts();
       state.workerRankingKey=null;
       if(['branchOperations','teamAvailability'].includes(state.section))document.dispatchEvent(new Event('mz:service-board-refresh'));
       else if(['attendance','tasks'].includes(state.section))void loadAttendance(true);
-      else if(state.section==='pos')void loadCashierDashboard(true);
       else if(state.section==='calendar')void loadCalendar(true);
       else if(['dashboard','bookings','revenue','expenses'].includes(state.section))void loadDashboard(true);
       if(payload.data?.type==='worker_task'&&['staff','workerTargets'].includes(state.section))void loadWorkerRanking();
@@ -4189,7 +5079,7 @@ async function bootstrapAdmin(user) {
       void pollCompletedServices();
       if(canOpenSection('orderAdditions'))void orderAdditionView?.poll();
       if(state.role==="admin"&&!["dashboard","bookings","revenue","expenses"].includes(state.section))void loadTargetAchievementAlerts();
-      if (state.section === "pos" || (state.section === "bookings" && state.role === "cashier")) loadCashierDashboard(true);
+      if (state.section === "bookings" && state.role === "cashier") loadCashierDashboard(true);
       else if (state.section === "calendar") loadCalendar(true);
       else if (["dashboard", "bookings", "revenue", "expenses"].includes(state.section)) loadDashboard(true);
       else if (["attendance", "tasks"].includes(state.section)) loadAttendance(true);
@@ -4298,7 +5188,6 @@ async function loadWorkerRanking() {
   finally{if(version===rankingRequest)target.removeAttribute('aria-busy');}
 }
 
-document.querySelector("#adminAlertsDialog")?.addEventListener("click",()=>{for(const n of operationalNotices)if($("#headerBranchFilter").value==="all"||n.branchId===$("#headerBranchFilter").value)n.read=true;renderAdminAlerts();});
 
 // Operational selectors share the canonical workspace branch. Account management remains global.
 document.addEventListener("change",event=>{
@@ -4309,11 +5198,11 @@ document.addEventListener("change",event=>{
   }
 },true);
 
-document.querySelector('#adminAlertsDialog')?.addEventListener('click',async()=>{if(state.role!=='admin')return;const branch=$('#headerBranchFilter').value,items=targetAchievementNotices.filter(x=>!x.read&&(branch==='all'||x.branchId===branch));if(!items.length)return;try{await markTargetAchievementNotificationsRead(items.map(x=>x.id));items.forEach(x=>x.read=true);renderAdminAlerts();}catch(error){toast(error.message||'تعذر حفظ قراءة الإشعار',true);}});
+$("#markAdminAlertsRead").addEventListener("click",markVisibleAdminAlerts);
 
 let offlineRefreshTimer;
 window.addEventListener('offline-pos-confirmed',()=>{clearTimeout(offlineRefreshTimer);offlineRefreshTimer=setTimeout(()=>{if(navigator.onLine!==false)void refreshCashierOperations().catch(error=>toast(error.message,true));},1000);});
 
-document.addEventListener('click',event=>{const button=event.target.closest('[data-manual-attendance]');if(!button)return;openManualAttendance({staffId:button.dataset.manualStaff,branchId:button.dataset.manualBranch,label:button.dataset.manualName,action:button.dataset.manualAttendance,uid:state.user?.uid,currentUid:()=>state.user?.uid,onRecorded:async()=>{await loadAttendance();await personalAttendanceView?.load();}});});
+document.addEventListener('click',async event=>{const button=event.target.closest('[data-manual-attendance]');if(!button)return;const user=state.user,role=state.role;button.disabled=true;try{const {openManualAttendance}=await import('./manual-attendance.js');if(user!==state.user||role!==state.role)return;openManualAttendance({staffId:button.dataset.manualStaff,branchId:button.dataset.manualBranch,label:button.dataset.manualName,action:button.dataset.manualAttendance,uid:user?.uid,currentUid:()=>state.user?.uid,onRecorded:async()=>{await loadAttendance();await personalAttendanceView?.load();}});}catch(error){if(user===state.user)toast(error.message||'تعذر فتح التسجيل اليدوي',true);}finally{button.disabled=false;}});
 
 $('#headerBranchFilter').addEventListener('change',()=>{completionPollVersion++;completionPollAt=0;completedNotices=[];renderAdminAlerts();void pollCompletedServices();});

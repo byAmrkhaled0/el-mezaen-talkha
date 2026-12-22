@@ -12,6 +12,14 @@ html[data-theme="dark"] :is(.admin-app,.editor-dialog,.customer-drawer){--ui-con
 :is(.admin-app,.editor-dialog,.customer-drawer) :is(.small-button.primary,.receipt-print):hover:not(:disabled){background:var(--ui-action-hover)!important}
 :is(.admin-app,.editor-dialog,.customer-drawer) :is(.dialog-close,.square-button){min-width:44px;width:44px;height:44px;padding:0;flex-shrink:0;display:inline-grid;place-items:center;border:1px solid var(--ui-control-border);background:var(--ui-control-bg);color:var(--ui-control-text);font-size:22px}
 .admin-app .admin-section{scroll-margin-top:90px}.admin-app .panel-head{gap:12px;align-items:center}.admin-app .panel-head h2{line-height:1.6;font-size:18px}.admin-app .toolbar{gap:9px;max-width:100%}.admin-app .toolbar>*{max-width:100%;min-width:0}.admin-app .toolbar :is(input,select){flex:1 1 150px}.admin-app .row-actions{gap:8px;align-items:center}.admin-app .row-actions button{min-width:44px}.admin-app .admin-panel{border-radius:16px}.admin-app :is(.settings-form,.editor-fields){gap:16px}.admin-app :is(.settings-form,.editor-fields) label,.editor-dialog .editor-fields label{display:grid;gap:7px;line-height:1.7;font-size:13px;color:var(--ui-control-text)}.editor-dialog .editor-fields{gap:16px;padding:20px}.editor-dialog .editor-shell>header,.editor-dialog .editor-shell>footer{padding:16px 20px;gap:12px}.editor-dialog .editor-shell>footer{display:flex;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line)}.editor-dialog .editor-shell>header h2{font-size:19px;line-height:1.6;margin:0}.editor-dialog .editor-shell{border-radius:18px;background:var(--panel);color:var(--text)}
+#adminApp #adminToast{display:flex;align-items:center;gap:10px;max-inline-size:min(520px,calc(100vw - 32px));overflow-wrap:anywhere;border:1px solid #176b4d;background:#176b4d;color:#fff;box-shadow:0 10px 30px #10223235;line-height:1.65;pointer-events:none}
+#adminApp #adminToast.success{border-color:#176b4d;background:#176b4d;color:#fff}
+#adminApp #adminToast.error{border-color:#a5222a;background:#a5222a;color:#fff;pointer-events:auto}
+#adminApp #adminToast.warning{border-color:#77500c;background:#77500c;color:#fff}
+#adminApp #adminToast.info{border-color:#225673;background:#225673;color:#fff}
+#adminApp #adminToast .admin-toast-dismiss{flex:0 0 30px;width:30px;min-width:30px;min-height:30px;height:30px;padding:0;border:1px solid #ffffff80;border-radius:50%;background:transparent;color:inherit;font-size:20px;line-height:1}
+#adminApp #adminToast:focus-within{outline:2px solid var(--ui-focus);outline-offset:3px}
+@media(max-width:720px){#adminApp #adminToast{inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-inline-size:none}}
 /* Transaction and ledger detail views share one readable hierarchy. */
 #receiptDrawer{--receipt-surface:var(--panel);--receipt-inset:var(--bg2)}
 #receiptDrawer .receipt-drawer-shell{width:min(660px,100vw);max-width:100%;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--receipt-surface)}
@@ -44,3 +52,27 @@ html[data-theme="dark"] :is(.admin-app,.editor-dialog,.customer-drawer){--ui-con
 #receiptDrawer .receipt-drawer-actions button.primary{background:var(--ui-action)!important;color:#fff;border-color:var(--ui-action)}
 
 @media(max-width:720px){html[data-admin-role="admin"] .admin-header .header-actions{display:flex;flex:0 0 94px;gap:6px}html[data-admin-role="admin"] .admin-header .header-actions #pushButton{display:inline-flex!important;align-items:center;justify-content:center;width:44px;min-width:44px;min-height:44px}html[data-admin-role="admin"] .admin-header .header-scope{flex-basis:100px}}
+
+/* Worker notification control: the only permitted Transactions visual addition. */
+#cashierTransactionsTable .transaction-row-actions{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#cashierTransactionsTable .transaction-worker-notify{inline-size:36px;min-inline-size:36px;block-size:36px;min-block-size:36px;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);line-height:1}
+
+@media(pointer:coarse),(max-width:720px){#cashierTransactionsTable .transaction-worker-notify{inline-size:44px;min-inline-size:44px;block-size:44px;min-block-size:44px}}
+
+
+#cashierTransactionsTable .worker-notification-state,#bookingsTable .worker-notification-state{display:inline-flex;align-items:center;justify-content:center;inline-size:34px;min-inline-size:34px;block-size:34px;min-block-size:34px;margin-inline:2px;border:1px solid currentColor;border-radius:50%;background:transparent;line-height:1}
+#cashierTransactionsTable .worker-notification-bell,#bookingsTable .worker-notification-bell{display:block;inline-size:16px;block-size:16px;flex:none}
+#cashierTransactionsTable button.worker-notification-state,#bookingsTable button.worker-notification-state{cursor:pointer}
+.worker-notification-state.is-unsent,.worker-notification-state.is-failed{color:#b42318;background:#fff1f0}
+.worker-notification-state.is-pending_delivery{color:#526170;background:#eef1f4}
+.worker-notification-state.is-acknowledged{color:#9a5b00;background:#fff4d6}
+.worker-notification-state.is-accepted{color:#167347;background:#e8f7ef}
+.worker-notification-state.is-na{color:#6b7280;background:#f1f2f4}
+@media(pointer:coarse),(max-width:720px){#cashierTransactionsTable .worker-notification-state,#bookingsTable .worker-notification-state{inline-size:44px;min-inline-size:44px;block-size:44px;min-block-size:44px}}
+html[data-theme="dark"] :is(#cashierTransactionsTable,#bookingsTable) .worker-notification-state.is-unsent,
+html[data-theme="dark"] :is(#cashierTransactionsTable,#bookingsTable) .worker-notification-state.is-failed{color:#ffb4ad;background:#4a211f}
+html[data-theme="dark"] :is(#cashierTransactionsTable,#bookingsTable) .worker-notification-state.is-pending_delivery{color:#c4cbd4;background:#2b3642}
+html[data-theme="dark"] :is(#cashierTransactionsTable,#bookingsTable) .worker-notification-state.is-acknowledged{color:#ffd27a;background:#453516}
+html[data-theme="dark"] :is(#cashierTransactionsTable,#bookingsTable) .worker-notification-state.is-accepted{color:#86e0ad;background:#183c2b}
+html[data-theme="dark"] :is(#cashierTransactionsTable,#bookingsTable) .worker-notification-state.is-na{color:#c5cbd2;background:#333840}
+

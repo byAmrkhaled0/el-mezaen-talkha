@@ -7,6 +7,7 @@ import './global-navigation.js';
 import { safeMediaUrl } from "./media.js";
 import "./styles.css";
 import "./premium-components.css";
+import "./targeted-closure.css";
 import { getCatalog, trackEvent } from "./firebase-client.js";
 import { bindSafeBack } from "./navigation.js";
 import { activeBranch, publicSubset, reconcileBranchCart, packageEligible } from "./public-branch.js";

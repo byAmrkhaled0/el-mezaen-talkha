@@ -1,0 +1,84 @@
+#adminApp #calendar .booking-workspace-header {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-block-end:10px}
+#adminApp #calendar .booking-workspace-header h2 {font-size:20px;margin:0}
+#adminApp #calendar .booking-workspace-header p {color:var(--muted);margin:2px 0;font-size:13px}
+#adminApp #calendar :is(.booking-workspace-views,.booking-workspace-filter-grid,.booking-workspace-pager) {display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-block:8px}
+#adminApp #calendar .booking-workspace-toolbar {display:grid;grid-template-columns:minmax(180px,1fr) auto auto;align-items:center;gap:6px;margin-block:8px;min-width:0}
+#adminApp #calendar .booking-workspace-day {display:grid;grid-template-columns:repeat(3,minmax(0,auto)) minmax(130px,1fr) auto;align-items:center;gap:6px;margin-block:8px;min-width:0}
+#adminApp #calendar .booking-calendar-panel :is(button,input,select,summary) {min-block-size:36px;max-inline-size:100%;min-inline-size:0}
+#adminApp #calendar .booking-calendar-panel button {border-radius:8px;padding:5px 9px}
+#adminApp #calendar .booking-workspace-views button {flex:1 1 94px}
+#adminApp #calendar .booking-workspace-toolbar #calendarSearch {width:100%;min-width:0}
+#adminApp #calendar .booking-workspace-filter-grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;gap:6px;width:100%;min-width:0;margin-block:6px;padding:6px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel),var(--bg2) 20%)}
+#adminApp #calendar .booking-workspace-filter-grid > :is(select,label,button) {width:100%;min-width:0;max-width:100%;min-height:34px;height:34px}
+#adminApp #calendar .booking-workspace-filter-grid .calendar-workspace-status {display:grid;grid-template-columns:1fr;align-items:stretch;gap:2px;min-width:0;font-size:11px}
+#adminApp #calendar .booking-workspace-filter-grid .calendar-workspace-status select {width:100%;min-width:0}
+#adminApp #calendar .booking-workspace-filter-grid > * {min-width:0;max-width:100%}
+#adminApp #calendar .booking-workspace-day > * {min-width:0;max-width:100%}
+#adminApp #calendar .booking-workspace-day button {white-space:nowrap}
+#adminApp #calendar .booking-workspace-toolbar span,
+#adminApp #calendar .booking-workspace-notice {font-size:12px;color:var(--muted)}
+#adminApp #calendar .booking-workspace-filters {border:1px solid var(--line);border-radius:9px;padding-inline:8px}
+#adminApp #calendar .booking-workspace-filters summary {cursor:pointer;align-content:center}
+#adminApp #calendar .booking-workspace-filter-grid select {min-inline-size:104px}
+#adminApp #calendar .calendar-workspace-status {display:flex;align-items:center;gap:6px;color:var(--muted)}
+#adminApp #calendar .booking-workspace-history-row {display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px;border-block-end:1px solid var(--line);overflow-wrap:anywhere}
+#adminApp #calendar .booking-workspace-history-row > div:first-child {display:grid;gap:3px;min-inline-size:0}
+#adminApp #calendar .booking-workspace-history-row small {color:var(--muted)}
+#adminApp #calendar .booking-timeline-scroll {grid-column:1/-1;overflow:auto;max-block-size:min(78dvh,760px);max-inline-size:100%;border:1px solid var(--line);border-radius:10px}
+#adminApp #calendar .booking-timeline {display:grid;grid-template-columns:64px var(--columns);inline-size:max-content;min-inline-size:100%;direction:rtl}
+#adminApp #calendar .booking-timeline :is(.booking-timeline-axis,.booking-timeline-worker) {min-inline-size:0;border-inline-end:1px solid var(--line)}
+#adminApp #calendar .booking-timeline-axis {position:sticky;inset-inline-start:0;z-index:4;background:var(--panel)}
+#adminApp #calendar .booking-timeline header {position:sticky;inset-block-start:0;z-index:3;display:grid;align-content:center;block-size:46px;padding:5px 7px;background:var(--panel);border-block-end:1px solid var(--line);font-weight:700;overflow-wrap:anywhere}
+#adminApp #calendar .booking-timeline header small {font-size:11px;color:var(--muted)}
+#adminApp #calendar .booking-timeline :is(.booking-timeline-axis>div,.booking-timeline-track) {position:relative;block-size:var(--height);background:repeating-linear-gradient(to bottom,var(--line) 0 1px,var(--bg2) 1px 75px)}
+#adminApp #calendar .booking-timeline-axis span {position:absolute;inset-block-start:var(--top);padding:2px 4px;font-size:11px;background:var(--panel);white-space:nowrap}
+#adminApp #calendar .booking-timeline-hours {position:absolute;inset-inline:0;inset-block-start:var(--top);block-size:var(--span);background:repeating-linear-gradient(to bottom,var(--line) 0 1px,var(--panel) 1px 75px)}
+#adminApp #calendar .booking-timeline-now {position:absolute;inset-inline:0;inset-block-start:var(--top);border-block-start:2px solid var(--control-primary,var(--cyan));z-index:1}
+#adminApp #calendar #bookingCalendar .booking-timeline-event {position:absolute;z-index:2;inset-inline-start:var(--left);inset-block-start:var(--top);inline-size:var(--width);block-size:var(--span);display:grid;align-content:start;gap:2px;padding:4px;text-align:start;line-height:1.3;background:var(--bg2);color:var(--text);border:1px solid var(--line);border-inline-start:0;overflow:hidden;--event-accent:var(--control-primary,var(--cyan))}
+#adminApp #calendar .booking-timeline-event[data-state="pending"]{--event-accent:#a76717}
+#adminApp #calendar .booking-timeline-event:is([data-state="cancelled"],[data-state="rejected"],[data-state="no_show"]){--event-accent:#a54c48}
+#adminApp #calendar .booking-timeline-event :is(b,small,span){display:-webkit-box;-webkit-box-orient:vertical;max-inline-size:100%;white-space:normal;overflow:hidden;overflow-wrap:anywhere;text-overflow:clip}
+#adminApp #calendar .booking-timeline-event b {font-size:12px;line-height:1.3;-webkit-line-clamp:2}
+#adminApp #calendar .booking-timeline-event small {font-size:11px;line-height:1.3;-webkit-line-clamp:2;font-variant-numeric:tabular-nums}
+#adminApp #calendar .booking-timeline-event span {-webkit-line-clamp:2}
+#adminApp #calendar .booking-timeline-event[data-short="true"] span{display:none}
+@media(max-width:720px){
+ #adminApp #calendar .booking-workspace-toolbar {grid-template-columns:minmax(0,1fr) auto}
+ #adminApp #calendar .booking-workspace-toolbar #calendarSearch {grid-column:1/-1}
+ #adminApp #calendar .booking-workspace-day {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #adminApp #calendar .booking-workspace-day #calendarDate {grid-column:1/-1;width:100%}
+ #adminApp #calendar .booking-workspace-day > * {width:100%}
+ #adminApp #calendar .booking-calendar-panel :is(button,input,select,summary){min-block-size:44px}
+ #adminApp #calendar .booking-workspace-filter-grid > :is(select,label) {flex:1 1 120px}
+ #adminApp #calendar .booking-workspace-day #calendarDate {flex:1 1 140px}
+}
+#adminApp #calendar .booking-workspace-summary {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:6px;margin-block:8px}
+#adminApp #calendar .booking-workspace-summary:empty {display:none}
+#adminApp #calendar .booking-workspace-summary > div {display:grid;grid-template-columns:1fr auto;gap:3px;border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+#adminApp #calendar .booking-workspace-summary small:last-child {grid-column:1/-1;color:var(--muted)}
+
+#adminApp #calendar .booking-timeline-event::before{content:"";position:absolute;inset-inline-start:0;inset-block-start:0;block-size:var(--actual);inline-size:3px;background:var(--event-accent)}
+#adminApp #calendar #bookingWorkspaceFilterState:empty {display:none}
+
+#adminApp #calendar .booking-compact-workers {grid-column:1/-1;display:grid;gap:6px;min-inline-size:0}
+#adminApp #calendar .booking-compact-workers > details {min-inline-size:0;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+#adminApp #calendar .booking-compact-workers summary {display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;cursor:pointer;padding:6px 9px;overflow-wrap:anywhere}
+#adminApp #calendar .booking-compact-workers summary::before {content:"";inline-size:7px;block-size:7px;flex:none;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg)}
+#adminApp #calendar .booking-compact-workers details[open] > summary::before {transform:rotate(225deg)}
+#adminApp #calendar .booking-compact-workers summary strong {min-inline-size:0;flex:1 1 90px}
+#adminApp #calendar .booking-compact-workers summary small {color:var(--muted)}
+#adminApp #calendar [data-compact-cards] {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:6px;padding:6px}
+#adminApp #calendar [data-compact-cards] [data-compact-more] {grid-column:1/-1;justify-self:start}
+#adminApp #calendar .booking-compact-workers .calendar-card-schedule {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px}
+#adminApp #calendar .booking-compact-workers .calendar-card-status {border:1px solid var(--line);border-radius:999px;padding:1px 6px;font-size:11px}
+
+#adminApp #calendar #bookingWorkspaceHistory {min-width:0}
+#adminApp #calendar .booking-history-empty {display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:3px 10px;margin:8px 0;padding:12px;border:1px dashed var(--line);border-radius:11px;background:var(--bg2);color:var(--text)}
+#adminApp #calendar .booking-history-empty svg {grid-row:1/3;width:22px;height:22px;justify-self:center;color:var(--muted)}
+#adminApp #calendar .booking-history-empty strong {font-size:13px;line-height:1.4}
+#adminApp #calendar .booking-history-empty small {color:var(--muted);font-size:11px;line-height:1.5}
+#adminApp #calendar .booking-workspace-history-row {align-items:center;min-height:0;padding:7px 9px}
+#adminApp #calendar .booking-workspace-history-row > div:last-child {display:flex;flex-wrap:wrap;gap:5px}
+@media(max-width:1100px){#adminApp #calendar .booking-workspace-filter-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){#adminApp #calendar .booking-workspace-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#adminApp #calendar .booking-workspace-filter-grid > :is(select,label,button){min-height:42px;height:42px}}
+@media(max-width:420px){#adminApp #calendar .booking-workspace-filter-grid{grid-template-columns:minmax(0,1fr)}}

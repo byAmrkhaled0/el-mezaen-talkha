@@ -1,0 +1,94 @@
+/* Worker-only hierarchy. The existing tabs retain their controls and order. */
+.worker-app .worker-panel{inline-size:min(100% - 20px,1100px);margin-inline:auto}
+.worker-app .worker-intro{display:grid;gap:6px;padding:clamp(12px,3vw,22px)}
+.worker-app .worker-intro h1{margin:0;font-size:clamp(22px,5vw,34px)}
+.worker-app .attendance-card{border-inline-start:4px solid var(--worker-accent,#4bd0dd)}
+.worker-app .worker-layout .worker-actions{display:flex;flex-wrap:wrap;gap:8px}
+.worker-app .worker-layout .worker-actions button{flex:1 1 8rem;min-block-size:44px}
+.worker-app .worker-nav button{min-inline-size:0;min-block-size:44px;white-space:normal;overflow-wrap:anywhere}
+.worker-app .worker-screen{min-inline-size:0}
+@media(max-width:620px){
+ .worker-app .worker-layout{gap:10px}
+ .worker-app .worker-overview{gap:8px}
+ .worker-app .worker-nav{padding-inline:5px;gap:3px}
+}
+
+/* Compact work context, then route-specific actions. */
+body.worker-app #workerMain .worker-intro {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 12px;
+}
+
+body.worker-app #workerMain .worker-intro img {
+  inline-size: 55px;
+  block-size: 55px;
+}
+
+body.worker-app #workerMain .worker-intro h1 {
+  font-size: clamp(20px, 4.5vw, 30px);
+  line-height: 1.4;
+}
+
+body.worker-app #workerMain .worker-intro :is(p,small) {
+  margin-block: 3px;
+}
+
+body.worker-app #workerMain .worker-context {
+  padding-block: 10px;
+}
+
+body.worker-app #workerMain .worker-context #activeBranchLabel {
+  margin-block: 5px 0;
+}
+
+body.worker-app #workerMain .worker-screen {
+  scroll-margin-block-start: 14px;
+}
+
+body.worker-app #workerMain .worker-account-actions {
+  padding: 14px;
+  border: 1px solid var(--worker-line);
+  border-radius: 14px;
+}
+
+body.worker-app #workerMain .worker-account-actions h3 {
+  margin-block: 0 8px;
+}
+
+body.worker-app #workerMain .worker-account-actions button {
+  min-block-size: 44px;
+}
+
+@media (max-width: 620px) {
+  body.worker-app #workerMain .worker-intro {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 13px;
+  }
+
+  body.worker-app #workerMain .worker-intro time {
+    grid-column: 2;
+    justify-self: start;
+    font-size: 12px;
+  }
+}
+
+html[data-theme="dark"] body.worker-app #workerMain .worker-workflow-card > small {
+  color: var(--worker-accent, #4bd0dd);
+}
+
+/* Compact employee shell, using the existing worker palette and mobile navigation. */
+.worker-app .worker-header :is(#workerThemeToggle, [data-view="notifications"]) {
+  border-radius: 12px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  box-shadow: none;
+}
+.worker-app .worker-nav [data-view] {
+  border-radius: 12px;
+  min-block-size: 44px;
+}
+.worker-app :is(.worker-header, .worker-nav) button:focus-visible {
+  outline: 2px solid #32739a;
+  outline-offset: 2px;
+}

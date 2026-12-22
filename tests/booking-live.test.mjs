@@ -44,6 +44,6 @@ test('actual bootstrap fills username fields using a node list; secure deletion 
  const source=read('src/admin.js'),line=source.split('\n').find(line=>line.includes('#secureDeleteForm [name="username"]'));const fields=[{},{},{}];const context=vm.createContext({$$:()=>fields,user:{email:'synthetic@example.invalid'}});vm.runInContext(line,context);assert(fields.every(field=>field.value==='synthetic@example.invalid'));assert.match(read('admin/index.html'),/id="secureDeleteUsername" autocomplete="username" hidden/);assert.match(read('admin/index.html'),/id="secureDeletePassword" type="password" autocomplete="current-password" required/);
 });
 test('account shortcuts no longer share the home navigation selector; booking header cannot change the selected branch',()=>{
- const account=read('account/index.html'),home=read('src/customer-simple.css');assert.match(account,/customer-account-shortcuts/);assert.doesNotMatch(account,/account-card customer-shortcuts/);assert.match(home,/#services \.filter-row\{position:static/);assert.doesNotMatch(read('index.html'),/data-change-branch/);
+  const account=read('account/index.html'),home=read('src/customer-simple.css');assert.match(account,/class="customer-sections"/);assert.doesNotMatch(account,/class="[^"]*customer-shortcuts/);assert.match(home,/#services \.filter-row\{position:static/);assert.doesNotMatch(read('index.html'),/data-change-branch/);
 });
 

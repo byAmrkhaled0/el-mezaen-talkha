@@ -1,0 +1,17 @@
+﻿{
+    "schema":  "elmezaen.getcatalog-appcheck-attempt.v1",
+    "checkedUtc":  "2026-12-19T17:38:54.0551656Z",
+    "status":  "BLOCKED_BEFORE_ACCOUNT_CREATION",
+    "project":  "el-mezaen-talkha",
+    "dedicatedAccountFoundInSavedQa":  "NO_LOCAL_REFERENCE_FOUND_NOT_AN_AUTH_USER_INVENTORY",
+    "syntheticAccountCreated":  false,
+    "getCatalogRequestsReachedProduction":  0,
+    "financialWrites":  0,
+    "reason":  [
+                   "PowerShell Invoke-WebRequest to the production Vercel config failed with WebException: remote server connection unavailable.",
+                   "Node fetch to the same public config failed: fetch failed.",
+                   "Computer-use browser access host returned unavailable; isolated Edge window could not be surfaced to the controlled browser session."
+               ],
+    "noCredentialsOrTokensWritten":  true,
+    "nextAction":  "Run RUN-APP-CHECK-PROBE-IN-EDGE-CONSOLE.js on the authorized Windows host at https://el-mezaen-talkha.vercel.app/robots.txt; the script obtains App Check before creating a user and then performs exactly two getCatalog calls. It does not retry or output tokens."
+}

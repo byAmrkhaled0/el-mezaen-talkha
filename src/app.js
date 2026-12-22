@@ -1,6 +1,6 @@
 import {browsingSubset,browsingPackageEligible} from './public-browsing.js';
 import {BOOKING_BARCODE_OPTIONS} from './booking-barcode.js';
-import {bookingScreen,nextBookingScreen,previousBookingScreen,mountBookingSummary} from './booking-experience.js';
+import {bookingScreen,nextBookingScreen,previousBookingScreen,mountBookingSummary,renderBookingStages} from './booking-experience.js';
 import {cairoAppointmentMillis} from '../functions/src/cairo-time.js';
 import {createSelectionCatalogWindow} from './selection-catalog-window.js';
 import {mountPublicBookingCatalog} from './public-booking-catalog.js';
@@ -17,6 +17,7 @@ import {bookingFaqKnowledge} from "./faq-knowledge.js";
 import { serviceMedia, packageMedia } from "./premium-media.js";
 import "./styles.css";
 import "./premium-components.css";
+import "./targeted-closure.css";
 import { applyStaticTranslations, getLang, t, translations } from "./i18n.js";
 import { isApprovedVideoEmbed, isVideoContent, safeMediaUrl, videoSource } from "./media.js";
 import { seedCatalog } from "./seed-data.js";
@@ -114,7 +115,7 @@ function itemIndex() {
 
 function cartItems() {
   const index = itemIndex();
-  const inCheckout = $("#bookingDialog").open;
+  const inCheckout = $("#bookingDialog").open && state.step !== 1 && Boolean(state.branchId);
   const valid = new Set((inCheckout ? reconcileBranchCart(state.cart, state.catalog, state.branchId).kept : state.cart.filter(line => browsingSubset([index.get(line.id)].filter(Boolean),state.catalog,{dated:true}).length)).map(line => line.id));
   return state.cart.filter(line => valid.has(line.id)).map(line => ({ ...index.get(line.id), qty: line.qty || 1, option: line.option || "", choices: line.choices && typeof line.choices === "object" ? line.choices : {} })).filter(item => item.id && item.active !== false && item.catalogVisible !== false && item.status !== "expired" && item.status !== "stopped" && (!item.startAt || new Date(item.startAt).getTime() <= Date.now()) && (!item.endAt || new Date(item.endAt).getTime() >= Date.now()) && (!inCheckout || availableAtBranch(item)));
 }
@@ -286,7 +287,7 @@ function renderServices() {
   applySiteMedia(state.catalog.settings);
   const active = dedupeCatalogCards(browsingSubset(state.catalog.services, state.catalog)).sort((a, b) => Number(b.featured === true) - Number(a.featured === true) || Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
   if (state.category !== "all" && !active.some(item => item.categoryId === state.category)) state.category = "all";
-  $("#categoryFilters").innerHTML = `<button class="filter-chip ${state.category === "all" ? "active" : ""}" type="button" data-category="all" role="tab">${t("all", state.lang)}</button>` + state.catalog.categories.filter(cat => cat.active !== false && cat.id !== "packages" && active.some(item => item.categoryId === cat.id)).map(cat => `<button class="filter-chip ${state.category === cat.id ? "active" : ""}" type="button" data-category="${escapeAttr(cat.id)}" role="tab">${escapeHtml(localized(cat))}</button>`).join("");
+  $("#categoryFilters").innerHTML = `<button class="filter-chip ${state.category === "all" ? "active" : ""}" type="button" data-category="all" role="tab" aria-selected="${state.category === "all"}" tabindex="${state.category === "all" ? "0" : "-1"}">${t("all", state.lang)}</button>` + state.catalog.categories.filter(cat => cat.active !== false && cat.id !== "packages" && active.some(item => item.categoryId === cat.id)).map(cat => `<button class="filter-chip ${state.category === cat.id ? "active" : ""}" type="button" data-category="${escapeAttr(cat.id)}" role="tab" aria-selected="${state.category === cat.id}" tabindex="${state.category === cat.id ? "0" : "-1"}">${escapeHtml(localized(cat))}</button>`).join("");
   const visible = (state.category === "all" ? active : active.filter(item => item.categoryId === state.category)).slice(0, 6);
   $("#serviceGrid").innerHTML = visible.map(item => `<article class="service-card reveal"><figure class="service-cover">
     <img class="service-image" src="${escapeAttr(serviceMedia(item))}" alt="${escapeAttr(localized(item))}" width="300" height="240" loading="lazy">
@@ -339,7 +340,7 @@ function renderGalleryMedia(item) {
 }
 
 function renderReviews() {
-  const published = (state.catalog.reviews || []).filter(item => item.active !== false && (!item.branchId || item.branchId === "all" || item.branchId === state.branchId) && (!item.branchIds?.length || item.branchIds.includes(state.branchId)));
+  const published = (state.catalog.reviews || []).filter(item => item.active !== false && (!state.branchId || ((!item.branchId || item.branchId === "all" || item.branchId === state.branchId) && (!item.branchIds?.length || item.branchIds.includes(state.branchId)))));
   const reviews = [...published].sort((a, b) => Number(b.featured || 0) - Number(a.featured || 0) || String(b.createdAt || "").localeCompare(String(a.createdAt || ""))).slice(0, 3);
   const average = published.length ? published.reduce((sum, item) => sum + Number(item.rating || 0), 0) / published.length : 0;
   $("#reviewAverage").textContent = published.length ? average.toFixed(1) : "—";
@@ -384,18 +385,7 @@ function renderSettings() {
   const selectedLabel = branch ? branchName(branch) : genericBranchLabel;
   $$('[data-branch-label]').forEach(el => { el.textContent = selectedLabel; });
   $$('[data-branch-switch-text], [data-branch-pill-text]').forEach(el => { el.textContent = branch ? branchName(branch) : t("chooseBranch", state.lang); });
-  $("#bookingBranchName").textContent = branch ? branchName(branch) : "—";
-  $("#bookingBranchAddress").textContent = branch ? branchAddress(branch) : "—";
   $("#summaryBranch").textContent = branch ? branchName(branch) : t("chooseBranch", state.lang);
-  if (branch) {
-    $("#mobileCall").href = phoneHref(branch.phone);
-    $("#mobileWhatsapp").href = `https://wa.me/${whatsappNumber(branch.whatsapp || branch.phone)}`;
-    $("#mobileMap").href = safeWebUrl(branch.mapsUrl) || "#contact";
-    $("#mobileQuickActions").classList.add("ready");
-  } else {
-    $("#mobileCall").href = $("#mobileWhatsapp").href = $("#mobileMap").href = "#contact";
-    $("#mobileQuickActions").classList.remove("ready");
-  }
   renderBranchPicker();
   const selected = Boolean(currentBranch());
   $("#fullBranchChoice").hidden = selected;
@@ -406,12 +396,26 @@ function renderSettings() {
 
 function renderBranchPicker() {
   const branches = state.catalog.branches.filter(item => item.active !== false);
-  $("#branchPicker").innerHTML = branches.map(branch => `<article class="branch-choice ${branch.id === state.branchId ? "selected" : ""}">
-    <div class="branch-choice-top"><figure class="branch-generic-media"><img src="${escapeAttr(branchMedia(branch))}" alt="${escapeAttr(safeMediaUrl(branch.imageUrl)?branchName(branch):(state.lang==='ar'?'صورة تعبيرية لأجواء صالون حلاقة':'Illustrative barbershop image'))}" width="160" height="160" loading="lazy">${safeMediaUrl(branch.imageUrl)?'':`<figcaption>${state.lang==='ar'?'صورة تعبيرية':'Illustration'}</figcaption>`}</figure><div><small>${state.lang === "ar" ? "مزين مصر" : "El Mezaen Egypt"}</small><h3>${escapeHtml(branchName(branch))}</h3></div>${branch.id === state.branchId ? `<b class="selected-check">✓</b>` : ""}</div>
-    <p>${escapeHtml(branchAddress(branch))}</p>
-    <div class="branch-quick-info"><span>${lineIcon("clock", 16)} ${escapeHtml(branch.openingTime || "—")} – ${escapeHtml(branch.closingTime || "—")}</span><span>${lineIcon("phone", 16)} ${escapeHtml(branch.phone)}</span></div>
-    <button class="btn btn-primary" type="button" data-select-branch="${escapeAttr(branch.id)}">${t("bookBranch", state.lang)}</button>
-  </article>`).join("") || `<div class="empty-state">${state.lang === "ar" ? "لا توجد فروع متاحة حاليًا" : "No branches are currently available"}</div>`;
+  $("#bookingBranchOptions").innerHTML = branches.map(branch => `<button type="button" class="btn btn-ghost" data-appointment-branch="${escapeAttr(branch.id)}" aria-pressed="${branch.id === state.branchId}">${escapeHtml(branchName(branch))}</button>`).join("");
+  $("#branchPicker").innerHTML = branches.map(branch => {
+    const selected = branch.id === state.branchId;
+    const hasPhoto = Boolean(safeMediaUrl(branch.imageUrl));
+    const openHours = branch.openingTime && branch.closingTime;
+    return `<button class="branch-choice ${selected ? "selected" : ""}" type="button"
+      data-select-branch="${escapeAttr(branch.id)}" aria-pressed="${selected}">
+      <span class="branch-choice-media"><img src="${escapeAttr(branchMedia(branch))}" alt="" width="80" height="80" loading="lazy">
+        ${hasPhoto ? "" : `<small>${state.lang === "ar" ? "صورة توضيحية" : "Illustration"}</small>`}
+      </span>
+      <span class="branch-choice-copy">
+        <strong>${escapeHtml(branchName(branch))}</strong>
+        <span>${escapeHtml(branchAddress(branch))}</span>
+        ${openHours ? `<span class="branch-choice-meta">${lineIcon("clock",16)} <bdi>${escapeHtml(branch.openingTime)} – ${escapeHtml(branch.closingTime)}</bdi></span>` : ""}
+        ${branch.phone ? `<span class="branch-choice-meta">${lineIcon("phone",16)} <bdi>${escapeHtml(branch.phone)}</bdi></span>` : ""}
+        <span class="branch-choice-action">${selected ? (state.lang === "ar" ? "الفرع المختار" : "Selected branch") : t("bookBranch", state.lang)}</span>
+      </span>
+      <span class="branch-choice-indicator" aria-hidden="true">${selected ? "✓" : ""}</span>
+    </button>`;
+  }).join("") || `<div class="empty-state">${state.lang === "ar" ? "لا توجد فروع متاحة حاليًا" : "No branches are currently available"}</div>`;
   $("#branchQuickGrid").innerHTML = branches.map(branch => `<article class="branch-quick-card ${branch.id === state.branchId ? "selected" : ""}"><div class="branch-card-main"><figure class="branch-thumb"><img class="branch-quick-photo" src="${escapeAttr(branchMedia(branch))}" alt="${escapeAttr(safeMediaUrl(branch.imageUrl)?branchName(branch):(state.lang==='ar'?'صورة تعبيرية':'Illustrative image'))}" width="160" height="110" loading="lazy" decoding="async">${safeMediaUrl(branch.imageUrl)?'':`<figcaption>${state.lang==='ar'?'تعبيرية':'Illustration'}</figcaption>`}</figure><div class="branch-quick-copy"><h3>${escapeHtml(branchName(branch))}</h3><p>${escapeHtml(branchAddress(branch))}</p></div><button class="branch-select-icon" type="button" data-choose-inline-branch="${escapeAttr(branch.id)}" aria-label="${escapeAttr((state.lang==='ar'?'اختيار ':'Choose ')+branchName(branch))}">${lineIcon('map',20)}</button></div><details class="branch-card-details"><summary>${state.lang==='ar'?'المواعيد والتواصل':'Hours and contact'}</summary><div class="branch-quick-info">${lineIcon('clock',16)}<bdi>${escapeHtml(branch.openingTime||'—')} – ${escapeHtml(branch.closingTime||'—')}</bdi></div><div class="branch-quick-actions"><button class="btn btn-primary" type="button" data-book-branch="${escapeAttr(branch.id)}">${t('bookBranch',state.lang)}</button>${branch.phone?`<a class="btn btn-ghost" href="${escapeAttr(phoneHref(branch.phone))}">${state.lang==='ar'?'اتصل بالفرع':'Call branch'}</a>`:''}</div></details></article>`).join("");
 }
 
@@ -450,7 +454,7 @@ function addToCart(id, option = "") {
   if (state.catalog.cached || state.catalog.offline) { showToast(state.lang === "ar" ? "حدّث البيانات قبل اختيار خدمات للحجز" : "Refresh the catalog before booking"); return false; }
   const item = itemIndex().get(id);
   if (!item || item.active === false || item.catalogVisible === false || item.available === false || item.published === false || ["draft", "unpublished", "expired", "stopped"].includes(item.status) || (item.startAt && (Number.isNaN(Date.parse(item.startAt)) || new Date(item.startAt).getTime() > Date.now())) || (item.endAt && (Number.isNaN(Date.parse(item.endAt)) || new Date(item.endAt).getTime() < Date.now()))) { showToast(state.lang === "ar" ? "العنصر غير متاح حاليًا" : "This item is unavailable"); return false; }
-  const inCheckout=$("#bookingDialog").open;
+  const inCheckout=$("#bookingDialog").open && state.step !== 1 && Boolean(state.branchId);
   if (!hasBranchScope(item,item.kind === "drink") || (inCheckout && !itemAvailableAtBranch(item,state.branchId,item.kind === "drink")) || (!inCheckout && !browsingSubset([item],state.catalog).length)) { showToast(state.lang === "ar" ? "الخدمة غير متاحة لهذا الحجز" : "Service unavailable for this booking"); return false; }
   if (item.kind === "package" && !(inCheckout?packageEligible(item,state.catalog,state.branchId):browsingPackageEligible(item,state.catalog))) return false;
   const existing = state.cart.find(line => line.id === id);
@@ -461,7 +465,10 @@ function addToCart(id, option = "") {
   state.coupon = null;
   if ($("#bookingDialog").open) renderCart();
   updateSummary();
-  if (state.date && needsAppointment() && item.kind !== "drink") void renderTimes();
+  if (state.date && needsAppointment() && item.kind !== "drink") {
+    if (state.step === 1) state.time = "";
+    else void renderTimes();
+  }
   showToast(t("added", state.lang));
   return true;
 }
@@ -496,8 +503,8 @@ function removeFromCart(id) {
   saveCart();
   renderCart();
   updateSummary();
-  if (state.date && needsAppointment()) void renderTimes();
-  else if (!needsAppointment()) { state.time = ""; $("#bookingTime").innerHTML = '<option value="">—</option>'; }
+  if (state.date && needsAppointment() && state.step !== 1) void renderTimes();
+  else { state.time = ""; $("#bookingTime").innerHTML = '<option value="">—</option>'; }
 }
 
 function renderCart() {
@@ -522,14 +529,17 @@ function updateProductOnlyUi() {
   const onlyProducts = cartItems().length > 0 && !needsAppointment();
   $("#productOnlyStaff").classList.toggle("show", onlyProducts);
   $("#productOnlyDate").classList.toggle("show", onlyProducts);
-  $("#staffPicker").hidden = onlyProducts;
-  $("#appointmentFields").hidden = onlyProducts;
-  $("#appointmentTimeFields").hidden = onlyProducts;
+  const visit = !onlyProducts && Boolean(currentBranch());
+  $("#staffPicker").hidden = !visit;
+  $("#appointmentFields").hidden = !visit;
+  $("#appointmentTimeFields").hidden = !visit;
   $("#productOnlyTime").hidden = !onlyProducts;
   if (onlyProducts) { state.staffId = "any"; state.date = ""; state.time = ""; }
 }
 
 function updateSummary() {
+  const applied = $("#bookingCouponApplied");
+  if (applied) applied.hidden = !state.coupon;
   $("#mobileBookingTotal").textContent = money(total());
   const items = cartItems();
   const branch = currentBranch();
@@ -545,6 +555,7 @@ function updateSummary() {
 }
 
 let catalogRefreshPromise;
+let lastCatalogRefreshAt = -Infinity;
 function refreshCatalog(silent = true) {
   if(!catalogReady)syncHomePresentation(document,{phase:'loading',lang:state.lang});
   if (!catalogRefreshPromise) catalogRefreshPromise = loadFreshCatalog(silent).finally(() => { catalogRefreshPromise = null; });
@@ -558,6 +569,7 @@ async function loadFreshCatalog(silent = true) {
     if(typeof bookingCatalogWindow!=='undefined')bookingCatalogWindow.reset(state.catalog);
     if(typeof bookingCatalogPicker!=='undefined')bookingCatalogPicker?.refresh();
     catalogReady = true;
+    lastCatalogRefreshAt = performance.now();
     if (state.branchId && !state.catalog.branches.some(item => item.id === state.branchId && item.active !== false)) {
       state.branchId = "";
       localStorage.removeItem("mz-branch");
@@ -620,7 +632,7 @@ async function loadFreshCatalog(silent = true) {
       if (reconciled.removed) { showToast(state.lang === "ar" ? "في السلة عناصر غير متاحة؛ راجع اختيارك قبل الحجز" : "Some cart items are unavailable; review before booking"); }
     }
     renderAll();
-    if (openEntryBooking && !$("#bookingDialog").open) openBranchDialog(true);
+    if (openEntryBooking && !$("#bookingDialog").open) showBookingDialog();
     // Branch choice lives in the Hero; booking actions still enforce branch selection.
     return true;
   } catch (error) {
@@ -658,14 +670,13 @@ async function openBooking(button) {
     trackEvent("booking_started", { branch_id: state.branchId || "unselected", cart_size: state.cart.length });
     // Paint a valid loaded branch shell before any network work.
     const hadLoadedCatalog=catalogReady;
-    if (catalogReady) openBranchDialog(true);
+    if (catalogReady) showBookingDialog();
     const dialog = $("#bookingDialog");
     dialog.setAttribute("aria-busy", "true");
     const results = await Promise.allSettled(firebaseConfigured ? [refreshCatalog(true), prefillCustomer()] : []);
     dialog.removeAttribute("aria-busy");
     if (results.some(item => item.status === "rejected")) showToast(t("loadError", state.lang));
-    if (!hadLoadedCatalog && !dialog.open && !$("#branchDialog").open) openBranchDialog(true);
-    else if (dialog.open && !currentBranch()) { dialog.close(); openBranchDialog(true); }
+    if (!hadLoadedCatalog && catalogReady && !dialog.open) showBookingDialog();
   } catch (error) {
     console.debug("Booking dialog unavailable", error?.message || error);
     showToast(t("loadError", state.lang));
@@ -692,21 +703,27 @@ function closeBranchDialog() {
 }
 
 function showBookingDialog() {
-  if (!currentBranch()) { openBranchDialog(true); return; }
   if (state.step === 7) resetBooking();
   $("#bookingDialog").showModal();
   document.body.style.overflow = "hidden";
   goToStep(1);
+  renderCart();
+  if (!cartItems().length) bookingCatalogPicker?.open();
 }
 
 function selectBranch(id, continueToBooking = false) {
   if (bookingSubmitting) { showToast(state.lang === "ar" ? "لا يمكن تغيير الفرع أثناء تأكيد الحجز" : "The branch cannot be changed while confirming the booking"); return false; }
   const branch = state.catalog.branches.find(item => item.id === id && item.active !== false);
   if (!branch) { showToast(state.lang === "ar" ? "هذا الفرع غير متاح حاليًا" : "This branch is currently unavailable"); return; }
-  if (state.branchId !== id) {
-    const removed = reconcileBranchCart(state.cart, state.catalog, id).removed;
-    if (removed && !confirm(state.lang === "ar" ? `تغيير الفرع سيحذف ${removed} من العناصر غير المتاحة في ${branchName(branch)}. هل تريد المتابعة؟` : `Changing branch removes ${removed} incompatible cart items. Continue?`)) return false;
+  const {kept, removed} = reconcileBranchCart(state.cart, state.catalog, id);
+  if (removed) {
+    const keptIds = new Set(kept.map(line => line.id));
+    const index = itemIndex();
+    const incompatible = state.cart.filter(line => !keptIds.has(line.id))
+      .map(line => index.has(line.id) ? localized(index.get(line.id)) : line.id).join("، ");
+    if (removed && !confirm(state.lang === "ar" ? `تغيير الفرع سيحذف ${removed} من العناصر غير المتاحة (${incompatible}) في ${branchName(branch)}. هل تريد المتابعة؟` : `Changing branch removes ${removed} incompatible cart items (${incompatible}). Continue?`)) return false;
   }
+  if (state.branchId === id && $("#bookingDialog").open && !removed) return true;
   const previousCount = state.cart.length;
   const retainedStaff = state.branchId === branch.id ? state.staffId : "any";
   state.branchId = branch.id;
@@ -715,6 +732,7 @@ function selectBranch(id, continueToBooking = false) {
   trackEvent("branch_selected", { branch_id: branch.id });
   state.cart = reconcileBranchCart(state.cart, state.catalog, branch.id).kept;
   availabilityRequestId++;
+  availabilityLoading = false;
   state.staffId = retainedStaff;
   state.date = "";
   state.time = "";
@@ -722,10 +740,12 @@ function selectBranch(id, continueToBooking = false) {
   $("#bookingDate").value = "";
   $("#bookingTime").innerHTML = '<option value="">—</option>';
   saveCart();
-  closeBranchDialog();
+  if ($("#branchDialog").open) closeBranchDialog();
+  renderBookingAvailability(null,$("#bookingTime"));
   // A branch change updates checkout, not the entire public homepage.
   renderSettings();
   renderCart();
+  renderReviews();
   updateSummary();
   if (previousCount !== state.cart.length) showToast(state.lang === "ar" ? "تم حذف عناصر غير متاحة في هذا الفرع" : "Unavailable items were removed from the cart");
   if (continueToBooking) showBookingDialog();
@@ -747,6 +767,7 @@ function resetBooking() {
   state.coupon = null;
   state.completedPreview = false;
   $("#customerForm").reset();
+  $$("#customerForm .booking-extra").forEach(section => { section.open = false; });
   $("#bookingDate").value = "";
   $("#bookingTime").innerHTML = '<option value="">—</option>';
   $("#previewNotice").classList.remove("show");
@@ -755,8 +776,9 @@ function resetBooking() {
 
 function goToStep(step) {
   $("#bookingDialog .booking-body")?.scrollTo({top:0});
-  const view=bookingScreen(step,needsAppointment()||!cartItems().length);
+  const view=bookingScreen(step,needsAppointment()||!cartItems().length,true);
   state.step = view.step;
+  clearBookingValidation();
   $('#bookingDialog').dataset.bookingStep=String(state.step);
   $$('.booking-step').forEach(section => section.classList.toggle("active", view.visible.includes(Number(section.dataset.step))));
   syncBookingProgress(view);
@@ -768,30 +790,40 @@ function goToStep(step) {
   const heading=$('#bookingDialog .booking-step.active h3');heading?.setAttribute('tabindex','-1');heading?.focus({preventScroll:true});
 }
 
-function syncBookingProgress(view=bookingScreen(state.step,needsAppointment()||!cartItems().length)) {
-  $$('#bookingProgress li').forEach((item, index) => {
-    const stage=Number(item.dataset.bookingStage||index+1);
-    item.hidden=!view.stages.includes(stage);
-    item.classList.toggle("active", stage === state.step);
-    item.classList.toggle("done", stage < state.step);
-    if(stage===state.step)item.setAttribute('aria-current','step');else item.removeAttribute('aria-current');
-    const number=item.querySelector('span');if(number)number.textContent=String(view.stages.indexOf(stage)+1);
-  });
+function syncBookingProgress(view=bookingScreen(state.step,needsAppointment()||!cartItems().length,true)) {
+  renderBookingStages($('#bookingProgress'), view, state.lang);
   $('#bookingProgress').style.setProperty('--booking-stages',String(view.stages.length));
   const status=$('#bookingStepStatus');if(status)status.textContent=state.step===7?(state.lang==='ar'?'تم استلام الطلب':'Request received'):(state.lang==='ar'?`الخطوة ${view.position} من ${view.stages.length}`:`Step ${view.position} of ${view.stages.length}`);
   $("#nextStep").textContent = state.step === 6 ? t("createBooking", state.lang) : state.step === 1 ? (state.lang === "ar" ? "متابعة الحجز" : "Continue booking") : t("next", state.lang);
 }
 
+function clearBookingValidation() {
+  const notice = $("#bookingValidation");
+  notice.hidden = true;
+  notice.textContent = "";
+}
+
+function showBookingValidation(message) {
+  const notice = $("#bookingValidation");
+  notice.hidden = false;
+  notice.textContent = message;
+  notice.scrollIntoView({block:"nearest"});
+}
+
 function canAdvance() {
-  if (!state.branchId || !currentBranch()) { showToast(t("chooseBranch", state.lang)); return false; }
-  if (state.step === 1 && (!cartItems().length || cartItems().length !== state.cart.length)) { showToast(state.lang === "ar" ? "بعض العناصر لم تعد متاحة؛ راجع السلة" : "Some items are unavailable; review your cart"); return false; }
+  if (state.step !== 1 && (!state.branchId || !currentBranch())) { showBookingValidation(t("chooseBranch", state.lang)); return false; }
+  if (state.step === 2 && cartItems().length !== state.cart.length) {
+    showBookingValidation(state.lang === "ar" ? "بعض اختياراتك غير متاحة في الفرع ده. اختار فرع مناسب أو ارجع وعدّل السلة." : "Some selections are unavailable at this branch. Choose a compatible branch or go back to edit the cart.");
+    return false;
+  }
+  if (!cartItems().length || cartItems().length !== state.cart.length) { showBookingValidation(state.lang === "ar" ? "بعض العناصر لم تعد متاحة؛ راجع السلة" : "Some items are unavailable; review your cart"); return false; }
   if (state.step === 1) {
     const missing = cartItems().map(item => ({ item, group: packageChoiceMissing(item) })).find(value => value.group);
-    if (missing) { showToast(`${state.lang === "ar" ? "اختر" : "Choose"} ${state.lang === "ar" ? missing.group.labelAr : missing.group.labelEn || missing.group.labelAr}`); document.querySelector(`[data-package-choice="${CSS.escape(missing.item.id)}"][data-choice-group="${CSS.escape(missing.group.id)}"]`)?.focus(); return false; }
+    if (missing) { showBookingValidation(`${state.lang === "ar" ? "اختر" : "Choose"} ${state.lang === "ar" ? missing.group.labelAr : missing.group.labelEn || missing.group.labelAr}`); document.querySelector(`[data-package-choice="${CSS.escape(missing.item.id)}"][data-choice-group="${CSS.escape(missing.group.id)}"]`)?.focus(); return false; }
   }
-  if ([2,4].includes(state.step) && needsAppointment() && availabilityLoading) { showToast(state.lang === "ar" ? "جاري تحميل المواعيد المتاحة" : "Available times are still loading"); return false; }
-  if ([2,4].includes(state.step) && needsAppointment() && (!state.date || !state.time)) { showToast(t("required", state.lang)); return false; }
-  if (state.step === 3 && needsAppointment() && !state.date) { showToast(t("required", state.lang)); return false; }
+  if ([2,4].includes(state.step) && needsAppointment() && availabilityLoading) { showBookingValidation(state.lang === "ar" ? "جاري تحميل المواعيد المتاحة" : "Available times are still loading"); return false; }
+  if ([2,4].includes(state.step) && needsAppointment() && (!state.date || !state.time)) { showBookingValidation(state.lang === "ar" ? "اختار اليوم والوقت المتاح عشان تكمل." : "Choose a date and an available time to continue."); $(state.date ? "#bookingTime" : "#bookingDate").focus({preventScroll:true}); return false; }
+  if (state.step === 3 && needsAppointment() && !state.date) { showBookingValidation(t("required", state.lang)); return false; }
   return true;
 }
 
@@ -804,9 +836,13 @@ function renderFinalBookingReview() {
 
 async function nextStep() {
   if (bookingSubmitting) return;
+  clearBookingValidation();
   if (!canAdvance()) return;
-  if (state.step === 5 && !$("#customerForm").reportValidity()) return;
-  if (state.step < 6) { if (state.step === 5) renderFinalBookingReview(); goToStep(nextBookingScreen(state.step,needsAppointment())); return; }
+  if (state.step === 5 && !$("#customerForm").reportValidity()) {
+    showBookingValidation(state.lang === "ar" ? "راجع الحقول المطلوبة الموضحة في النموذج." : "Check the required fields marked in the form.");
+    return;
+  }
+  if (state.step < 6) { if (state.step === 5) renderFinalBookingReview(); goToStep(nextBookingScreen(state.step,needsAppointment(),true)); return; }
   if (state.step === 6) await submitBooking();
 }
 
@@ -892,7 +928,7 @@ async function renderTimes() {
   state.time = "";
   updateSummary();
   const requestId = ++availabilityRequestId;
-  if (!selectedDate || !needsAppointment()) {
+  if (!selectedDate || !currentBranch() || !needsAppointment() || cartItems().length !== state.cart.length) {
     availabilityLoading = false;
     select.disabled = !selectedDate;
     select.innerHTML = '<option value="">—</option>';
@@ -1010,6 +1046,7 @@ async function submitBooking() {
     const result = await createBooking({ ...bookingPayload, clientRequestId });
     if (result.existing) showToast(state.lang === "ar" ? "أنت حجزت بالفعل — تم فتح نفس الحجز" : "You already booked — the existing booking is shown");
     $("#successCode").textContent = result.bookingCode;
+    $("#successBarcode").replaceChildren();
     try {
       const { default: JsBarcode } = await import("jsbarcode");
       JsBarcode("#successBarcode", result.bookingCode, {...BOOKING_BARCODE_OPTIONS});
@@ -1153,10 +1190,10 @@ document.addEventListener("click", event => {
   const cancelBooking = event.target.closest("[data-cancel-customer-booking]");
   if (cancelBooking && !cancelBooking.disabled) cancelManagedBooking(cancelBooking);
   const add = event.target.closest("[data-add-id]");
-  if(add && state.catalog.packages.some(item=>item.id===add.dataset.addId&&!($("#bookingDialog").open?packageEligible(item,state.catalog,state.branchId):browsingPackageEligible(item,state.catalog)))){showToast(state.lang==='ar'?'الباقة غير متاحة في الفرع المختار':'Package unavailable at this branch');return;}
+  if(add && state.catalog.packages.some(item=>item.id===add.dataset.addId&&!($("#bookingDialog").open&&state.step!==1&&state.branchId?packageEligible(item,state.catalog,state.branchId):browsingPackageEligible(item,state.catalog)))){showToast(state.lang==='ar'?'الباقة غير متاحة في الفرع المختار':'Package unavailable at this branch');return;}
   if (add) {
     const added = addToCart(add.dataset.addId);
-    if (added && (!$("#bookingDialog").open || ["offer", "package"].includes(add.dataset.kind))) void openBooking(add);
+    if (added && ["offer", "package"].includes(add.dataset.kind)) void openBooking(add);
     if (added && add.dataset.kind === "offer") trackEvent("offer_clicked", { offer_id: add.dataset.addId, branch_id: state.branchId });
   }
   const bookStaff = event.target.closest("[data-book-staff]");
@@ -1177,6 +1214,16 @@ document.addEventListener("click", event => {
   if (filter) { state.category = filter.dataset.category; renderServices(); }
   const staff = event.target.closest("[data-staff-id]");
   if (staff) { state.staffId = staff.dataset.staffId; state.time = ""; renderStaffPicker(); updateSummary(); if (state.date && needsAppointment()) void renderTimes(); }
+  const appointmentBranch = event.target.closest("[data-appointment-branch]");
+  if (appointmentBranch && selectBranch(appointmentBranch.dataset.appointmentBranch)) {
+    if (!cartItems().length) {
+      goToStep(1);
+      bookingCatalogPicker?.open();
+    } else {
+      clearBookingValidation();
+      $("#bookingBranchOptions").querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+    }
+  }
   const select = event.target.closest("[data-select-branch]");
   if (select) selectBranch(select.dataset.selectBranch, $("#branchDialog").dataset.continueBooking === "true");
   const inlineBranch = event.target.closest("[data-choose-inline-branch]");
@@ -1188,6 +1235,22 @@ document.addEventListener("click", event => {
   if (event.target.closest("[data-open-branch]")) openBranchDialog(true);
   if (event.target.closest("[data-close-booking]")) closeBooking();
   if (event.target.closest("[data-close-branch]")) closeBranchDialog();
+});
+$("#categoryFilters")?.addEventListener("keydown", event => {
+  if (!event.target.matches("[role=tab]")) return;
+  const tabs = [...event.currentTarget.querySelectorAll("[role=tab]")];
+  const index = tabs.indexOf(event.target);
+  const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+  let next = null;
+  if (event.key === "Home") next = 0;
+  else if (event.key === "End") next = tabs.length - 1;
+  else if (event.key === "ArrowRight") next = (index + (rtl ? -1 : 1) + tabs.length) % tabs.length;
+  else if (event.key === "ArrowLeft") next = (index + (rtl ? 1 : -1) + tabs.length) % tabs.length;
+  if (next === null || !tabs.length) return;
+  event.preventDefault();
+  tabs[next].focus({preventScroll:true});
+  tabs[next].click();
+  tabs[next].scrollIntoView({block:"nearest",inline:"nearest"});
 });
 
 $("#packageDetailsAdd").addEventListener("click", event => {
@@ -1211,7 +1274,7 @@ window.addEventListener("scroll", () => { if (!scrollFrame) scrollFrame = reques
 scrollTopButton.addEventListener("click", () => window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
 syncScrollControls();
 $("#nextStep").addEventListener("click", nextStep);
-$("#prevStep").addEventListener("click", () => goToStep(previousBookingScreen(state.step,needsAppointment())));
+$("#prevStep").addEventListener("click", () => goToStep(previousBookingScreen(state.step,needsAppointment(),true)));
 mountBookingSummary();
 $("#applyCoupon").addEventListener("click", applyCouponCode);
 $("#couponCode").addEventListener("input", () => { state.coupon = null; updateSummary(); });
@@ -1261,7 +1324,9 @@ async function init() {
   if (firebaseConfigured) {
     const refreshRemoteCatalog = () => { if(!catalogReady)void refreshCatalog(true); };
     refreshRemoteCatalog();
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshCatalog(true); });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && performance.now() - lastCatalogRefreshAt >= 30_000) void refreshCatalog(true);
+    });
   }
   if (!firebaseConfigured) document.documentElement.dataset.preview = "true";
   if (/^\/booking(?:\/|$)/.test(location.pathname) || new URLSearchParams(location.search).get("book") === "1") setTimeout(() => { void openBooking(); }, 0);
@@ -1270,9 +1335,13 @@ async function init() {
 window.addEventListener("offline", () => updateNetworkStatus());
 window.addEventListener("online", () => updateNetworkStatus(true));
 
-bookingCatalogPicker=mountPublicBookingCatalog({target:$('#bookingServiceChoices'),getContext:()=>({branchId:state.branchId,lang:state.lang}),getPage:options=>firebaseClient().then(module=>module.getCatalogPage(options)),onPage:(collection,page)=>{Object.assign(state.catalog,bookingCatalogWindow.page(collection,page,state.cart.map(x=>x.id)));},markup:(item,collection,page)=>`<button class="booking-service-choice" type="button" data-add-id="${escapeAttr(item.id)}" data-kind="${collection==='packages'?'package':collection==='offers'?'offer':item.type==='product'?'product':'service'}" ${page.offline||page.cached?'disabled':''}><img src="${escapeAttr(collection==='packages'?packageMedia(item):serviceMedia(item))}" alt="" width="56" height="56" loading="lazy"><span>${escapeHtml(localized(item))}<small>${money(item.newPrice??item.price)} • ${Number(item.duration)||0} ${t('minute',state.lang)}</small></span><b>＋</b></button>`});
+bookingCatalogPicker=mountPublicBookingCatalog({target:$('#bookingServiceChoices'),getContext:()=>({branchId:"",lang:state.lang}),getPage:options=>firebaseClient().then(module=>module.getCatalogPage(options)),onPage:(collection,page)=>{Object.assign(state.catalog,bookingCatalogWindow.page(collection,page,state.cart.map(x=>x.id)));},markup:(item,collection,page)=>{
+  const choices = state.catalog.branches.filter(branch => activeBranch(state.catalog,branch.id) && (collection === "packages" ? packageEligible(item,state.catalog,branch.id) : publicSubset([item],branch.id,{dated:true}).length));
+  if (!choices.length) return "";
+  const branchLabel = choices.map(branchName).join(" / ");
+  return `<button class="booking-service-choice" type="button" data-add-id="${escapeAttr(item.id)}" data-kind="${collection==='packages'?'package':collection==='offers'?'offer':item.type==='product'?'product':'service'}" ${page.offline||page.cached?'disabled':''}><img src="${escapeAttr(collection==='packages'?packageMedia(item):serviceMedia(item))}" alt="" width="56" height="56" loading="lazy"><span>${escapeHtml(localized(item))}<small>${money(item.newPrice??item.price)} • ${Number(item.duration)||0} ${t('minute',state.lang)}</small>${branchLabel ? `<small>${escapeHtml(branchLabel)}</small>` : ''}</span><b>＋</b></button>`;
+}});
 init();
 
-$("#mobileQuickActions").addEventListener("click",event=>{if(!currentBranch() && event.target.closest("a")){event.preventDefault();$("#contact").scrollIntoView({block:"start"});}});
 
 for(const [id,target] of [['bookingAddService','services'],['bookingAddPackage','packages']])document.getElementById(id)?.addEventListener('click',()=>{if(bookingSubmitting)return;bookingCatalogPicker?.selectCollection(target);document.querySelector('#bookingDialog .booking-catalog')?.scrollIntoView({block:'nearest'});});

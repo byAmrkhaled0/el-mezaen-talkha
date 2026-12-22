@@ -7,8 +7,8 @@
 #adminApp .admin-disclosure-content{margin-block:8px;border:0;min-width:0}
 #adminApp .admin-disclosure-content[open]{padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 #adminApp .booking-primary-actions>.admin-disclosure-button,#adminApp td>.admin-disclosure-button{width:100%}
-#adminApp #bookingListSummary{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-block:4px 18px}
-#adminApp #bookingListSummary .metric-card{min-height:78px;padding:12px 14px;gap:5px;border-radius:14px;box-shadow:none;justify-content:center}
+#adminApp #bookingListSummary{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--erp-grid-gap);margin-block:4px 18px}
+#adminApp #bookingListSummary .metric-card{min-height:var(--erp-card-height);padding:var(--erp-card-padding);gap:5px;border-radius:var(--erp-card-radius);box-shadow:none;justify-content:center}
 #adminApp #bookingListSummary .metric-card strong{font-size:23px;line-height:1.35}
 #adminApp #bookingListSummary .metric-card>span{font-size:12px;line-height:1.6}
 #adminApp #bookingListSummary .primary-metric{background:var(--bg2);border-color:var(--line)}
@@ -16,8 +16,13 @@
 #adminApp #bookings .panel-head{display:flex;align-items:stretch;flex-direction:column;gap:14px;margin-bottom:16px}
 #adminApp #bookings .panel-head h2{font-size:21px;margin:0 0 5px;line-height:1.6}
 #adminApp #bookings .panel-head p{margin:0;max-width:75ch;font-size:13px}
-#adminApp #bookings .panel-head .toolbar{width:100%;display:grid;grid-template-columns:minmax(140px,1fr) auto minmax(190px,2fr) repeat(3,minmax(112px,1fr)) auto auto;gap:8px;align-items:center}
-#adminApp #bookings .toolbar>:is(input,select,button){width:100%;min-width:0;min-height:42px;font-size:13px;border-radius:10px;margin:0;box-shadow:none}
+#adminApp #bookings .panel-head .toolbar{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"primary dates" "filters filters";gap:8px 12px;align-items:center}
+#adminApp #bookings .booking-reference-primary{grid-area:primary;grid-column:auto;min-width:0}
+#adminApp #bookings .booking-reference-dates{grid-area:dates;grid-column:auto;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;min-width:0}
+#adminApp #bookings .booking-reference-filters{grid-area:filters;grid-column:auto;display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(130px,1fr));gap:7px;min-width:0;width:100%}
+#adminApp #bookings .booking-reference-filters>*{min-width:0;max-width:100%}
+#adminApp #bookings .booking-reference-search{min-width:0;width:auto}
+#adminApp #bookings .toolbar>:is(input,select,button){width:100%;min-width:0;min-height:var(--erp-field-height);font-size:13px;border-radius:var(--erp-action-radius);margin:0;box-shadow:none}
 #adminApp #bookings .toolbar :is(input,select){background:var(--panel);border-color:var(--line)}
 #adminApp #bookings table{table-layout:auto;min-width:1120px}
 #adminApp #bookings th{padding:12px 10px;background:var(--bg2);font-size:12px;white-space:nowrap}
@@ -37,15 +42,19 @@ html[data-admin-role=admin] #adminApp #sidebar .sidebar-footer button{min-height
 #adminApp #payroll .service-target-filters{display:flex;flex-wrap:wrap;gap:12px}
 #adminApp #payroll .service-target-filters label{display:grid;gap:6px;min-width:170px;flex:1}
 #adminApp #payroll .service-target-form{padding:16px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;margin-block:14px}
-@media(max-width:1280px){#adminApp #bookingListSummary{grid-template-columns:repeat(4,minmax(0,1fr))}#adminApp #bookings .panel-head .toolbar{grid-template-columns:repeat(4,minmax(0,1fr))}#adminApp #bookings #bookingSearch{grid-column:span 2}}
+@media(max-width:1100px){#adminApp #bookingListSummary .metric-card{min-height:78px;padding:12px 14px;border-radius:14px}}
+@media(max-width:1280px){#adminApp #bookingListSummary{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:720px){
  #adminApp #bookingListSummary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
  #adminApp #bookingListSummary .metric-card{min-height:70px;padding:11px 12px}
  #adminApp #bookingListSummary .primary-metric{grid-column:1/-1;display:flex;flex-direction:row;justify-content:space-between;align-items:center;min-height:58px}
- #adminApp #bookings .panel-head .toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
- #adminApp #bookings #bookingSearch{grid-column:1/-1}
+ #adminApp #bookings .panel-head .toolbar{grid-template-columns:minmax(0,1fr);grid-template-areas:"primary" "dates" "filters"}
+ #adminApp #bookings .booking-reference-primary,#adminApp #bookings .booking-reference-dates,#adminApp #bookings .booking-reference-filters{grid-column:1}
+ #adminApp #bookings .booking-reference-dates{justify-content:flex-start}
+ #adminApp #bookings .booking-reference-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #adminApp #bookings .booking-reference-search{grid-column:1/-1}
  #adminApp #bookings .toolbar>:is(input,select,button){min-height:44px}
- #adminApp .admin-disclosure-button{min-height:44px;width:100%}
+ #adminApp #bookings .booking-primary-actions>.admin-disclosure-button{min-height:40px;width:100%;min-width:0;padding:6px 8px;gap:5px;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
  #adminApp #payroll .panel-head{display:flex;flex-direction:column;align-items:stretch}
  #adminApp #payroll .panel-head .toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:100%}
  #adminApp #payroll .panel-head .toolbar label{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}

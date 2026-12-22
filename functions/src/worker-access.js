@@ -1,4 +1,5 @@
 import { workerAccessMutation } from "./worker-access-state.js";
+import { isStrongStaffPassword } from './staff-password-change.js';
 import {normalizeWorkerUsername,workerAuthEmail} from './worker-username.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { HttpsError } from 'firebase-functions/v2/https';
@@ -30,8 +31,8 @@ export function workerAccessHandlers({ db, requireLiveAdmin, requireRecentAdmin,
         throw new HttpsError('permission-denied', 'أعد التحقق من كلمة المرور أولًا');
       await rateLimit(request, 'worker-password', 5, 900000, user.uid);
       const password = request.data?.newPassword;
-      if (typeof password !== 'string' || password.length < 8 || password.length > 128)
-        throw new HttpsError('invalid-argument', 'كلمة المرور يجب أن تكون من 8 إلى 128 حرفًا');
+      if (!isStrongStaffPassword(password))
+        throw new HttpsError('invalid-argument', 'كلمة المرور تتطلب 12 حرفًا على الأقل، مع حرف صغير وكبير ورقم ورمز');
       const account = await db.doc(`users/${user.uid}`).get();
       if (!account.exists || account.data().role !== 'worker'
           || user.customClaims.staffId !== request.auth.token.staffId

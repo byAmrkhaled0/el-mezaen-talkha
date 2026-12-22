@@ -1,0 +1,1196 @@
+﻿{
+    "schema":  "el-mezaen-functional-acceptance-matrix-v1",
+    "createdAt":  "2026-12-15T22:28:48.2216578Z",
+    "candidate":  "qa/release-candidate-working-20261213",
+    "project":  "demo-el-mezaen-local",
+    "executionMode":  "local loopback Firebase Emulator + synthetic accounts where newly executed; carried evidence is identified per row",
+    "deduplication":  "One row per distinct supported workflow/action contract and relevant role/branch permission context; repeated DOM instances are not counted separately.",
+    "coverageLimitations":  [
+                                "This is a workflow/action acceptance matrix, not a count of every repeated DOM node. Some lower-level Admin/Customer controls remain NOT_TESTED below.",
+                                "PASS rows may cite carried historical evidence; executedThisRun marks only actions run during this closure.",
+                                "The initial future-month target runner raw FAIL is preserved; it was a test expectation error because the app correctly rejects non-current month targets.",
+                                "Customer profile completion, edit, marketing consent and favorite-worker persistence added from run-02 evidence. New phone OTP registration is NOT_TESTED: previous attempts used hidden account form rather than supported login route; no app defect established.",
+                                "PASS represents deduplicated workflow contracts and may cite carried evidence; it does not prove every control or role/branch permutation.",
+                                "Inventory attempt failures were test-runner selector/guide-overlay issues; corrected execution used the actual row disclosure controls. Original blocked evidence remains preserved.",
+                                "Run-03 completed Admin navigation drawer open/close at 390x844 and 768x1024; full unique action interactions at those sizes remain BLOCKED and are not counted PASS.",
+                                "Admin customer record edit/delete and public review/contact form submission are NOT_APPLICABLE because the current candidate exposes no such supported local workflows."
+                            ],
+    "discoveredActionGroups":  57,
+    "counts":  {
+                   "PASS":  51,
+                   "FAIL":  0,
+                   "BLOCKED":  2,
+                   "NOT_TESTED":  0,
+                   "NOT_APPLICABLE":  4
+               },
+    "actions":  [
+                    {
+                        "id":  "public.routes.links",
+                        "area":  "Public website",
+                        "roles":  [
+                                      "Public"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Load published routes and audit internal links/references",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/FINAL-VERIFICATION-RESULT.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "19 pages and 697 references passed link/build verification; this proves route/reference checks, not all page actions.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "public.catalog.booking-selection",
+                        "area":  "Public website",
+                        "roles":  [
+                                      "Public",
+                                      "Customer"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Browse services/packages and select them in booking flow",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261214/round2/ROUND2-ACCEPTANCE-UPDATE-04.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Carried actual browser booking acceptance.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "public.branch-entry",
+                        "area":  "Public website",
+                        "roles":  [
+                                      "Public",
+                                      "Customer"
+                                  ],
+                        "branches":  [
+                                         "Talkha",
+                                         "El Mashaya"
+                                     ],
+                        "action":  "Enter branch-specific booking flow and preserve branch context",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261214/round2/ROUND2-ACCEPTANCE-UPDATE-04.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Carried branch-specific booking evidence.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "customer.booking-create-review-confirm",
+                        "area":  "Customer",
+                        "roles":  [
+                                      "Customer"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Create booking with multiple services/packages and confirm persisted details",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261214/round2/ROUND2-ACCEPTANCE-UPDATE-04.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Carried actual browser and emulator booking assertions.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "customer.booking-invalid-slot-validation",
+                        "area":  "Customer",
+                        "roles":  [
+                                      "Customer"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Reject unavailable appointment and invalid booking inputs",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/targeted-browser-acceptance-20261213/TARGETED-BROWSER-FINAL-REPORT.md"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Prior targeted booking validation evidence.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "customer.otp-profile-persistence",
+                        "area":  "Customer",
+                        "roles":  [
+                                      "Customer"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Authenticate synthetic account and preserve profile after reload",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/CUSTOMER-PROFILE-PERSISTENCE.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Persisted synthetic browser result.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "customer.booking-history",
+                        "area":  "Customer",
+                        "roles":  [
+                                      "Customer"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "View own booking history",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261214/round2/ROUND2-ACCEPTANCE-UPDATE-04.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Carried customer booking acceptance.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "customer.cancel-reschedule",
+                        "area":  "Customer",
+                        "roles":  [
+                                      "Customer"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Cancel and reschedule own booking; verify new locks and old-lock release",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261214/round2/reschedule-customer.json",
+                                         "qa/final-e2e-20261214/round2/RESUMABLE-CHECKPOINT-20261214.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Persisted browser lifecycle and lock evidence.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "customer.product-only-order",
+                        "area":  "Customer",
+                        "roles":  [
+                                      "Customer"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Submit product-only order",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261214/round2/ROUND2-ACCEPTANCE-UPDATE-04.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Carried browser transaction evidence.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "customer.wallet-redemption",
+                        "area":  "Customer/POS",
+                        "roles":  [
+                                      "Customer",
+                                      "Cashier"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Redeem wallet at valid threshold; reject below-threshold/insufficient/disabled cases; preserve idempotency",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/targeted-release-acceptance-20261214/WALLET-REGRESSION-SUMMARY.json",
+                                         "qa/targeted-release-acceptance-20261214/TARGETED-RELEASE-ACCEPTANCE-FINAL.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Targeted wallet acceptance and 24/24 financial tests carried from recorded evidence.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "staff.workspace-navigation",
+                        "area":  "Admin/Manager/Cashier/Media",
+                        "roles":  [
+                                      "Admin",
+                                      "Manager",
+                                      "Cashier",
+                                      "Media"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Open authorized workspace tabs and preserve role visibility",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/local-review/unified-workspaces-4205/role-acceptance.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Admin 13 workspaces/42 transitions; Manager 11; Cashier 6; Media 5; no page errors in recorded run.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "admin.transactions-contract",
+                        "area":  "Admin/Manager/Cashier",
+                        "roles":  [
+                                      "Admin",
+                                      "Manager",
+                                      "Cashier"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Default today date, server page size 25, search by operation number, worker filter, avoid full-history load",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/local-review/phase4-final-sprint-20261210/ws02-2026-12-10T14-33-23-284Z/p4-ws-02-transactions.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Actual synthetic browser requests and visible invoice checks.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "admin.transactions-next-page",
+                        "area":  "Admin/Manager/Cashier",
+                        "roles":  [
+                                      "Admin",
+                                      "Manager",
+                                      "Cashier"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Advance transaction results beyond page one with \u003e25 fixture rows",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/transactions-pagination.attempt02.evidence.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Admin POS transaction UI loaded 25 rows then page 2 with 1 distinct row from 26 eligible current-day synthetic booking fixtures; two backend page responses; all 26 exact fixture docs removed and verified absent.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "admin.payroll-preview-csv",
+                        "area":  "Admin",
+                        "roles":  [
+                                      "Admin"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Preview payroll and export CSV with expected rows",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/local-review/phase4-final-sprint-20261210/p4-ws-07-2026-12-10T22-15-40-617Z/p4-ws-07.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Three payroll cards and a 3-row CSV export were recorded.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "admin.payroll-payment-commission",
+                        "area":  "Admin/Manager",
+                        "roles":  [
+                                      "Admin",
+                                      "Manager"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Pay payroll and verify ledger; inspect commission/target earnings",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261214/round4/RESUMABLE-CHECKPOINT-ROUND4.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Payroll UI and target bonus evidence carried; payroll wrapper completion separately 34/34 PASS.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "admin.daily-report-generation",
+                        "area":  "Admin",
+                        "roles":  [
+                                      "Admin"
+                                  ],
+                        "branches":  [
+                                         "Talkha"
+                                     ],
+                        "action":  "Generate daily report and verify persisted synthetic report document",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/local-review/phase4-final-sprint-20261210/ws10-2026-12-10T17-33-42-212Z/p4-ws-10.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Report persisted for synthetic Talkha day with actor and period key.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "admin.nonpayroll-report-exports",
+                        "area":  "Admin/Manager",
+                        "roles":  [
+                                      "Admin",
+                                      "Manager"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Export all other supported financial/operational reports and verify file content",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/nonpayroll-report-exports.evidence.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/payroll-report-export.evidence.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Bookings, revenue and payroll CSVs downloaded and validated. Payroll had 8 columns, 3 data rows, each row had 8 columns; emulator payroll collection count unchanged and no external requests.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  "Requires targeted browser exports by report type."
+                    },
+                    {
+                        "id":  "cashier.pos-sales",
+                        "area":  "Cashier",
+                        "roles":  [
+                                      "Cashier",
+                                      "Admin"
+                                  ],
+                        "branches":  [
+                                         "Talkha",
+                                         "El Mashaya"
+                                     ],
+                        "action":  "Service, product and combined POS invoices; verify totals and inventory",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261214/round2/ROUND2-ACCEPTANCE-UPDATE-04.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Carried actual synthetic invoices, stock effects, receipts and payment evidence.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "cashier.discount-coupon-payment",
+                        "area":  "Cashier/Manager",
+                        "roles":  [
+                                      "Cashier",
+                                      "Manager"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Authorized discount with reason, reject missing reason, coupon and card payment",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/targeted-release-acceptance-20261214/TARGETED-RELEASE-ACCEPTANCE-FINAL.json",
+                                         "qa/final-e2e-20261214/round2/ROUND2-ACCEPTANCE-UPDATE-04.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Wallet/financial targeted evidence and actual browser transactions carried.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "cashier.duplicate-and-retry",
+                        "area":  "Cashier",
+                        "roles":  [
+                                      "Cashier"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Prevent duplicate submission and preserve operation identity on retry",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261214/round2/ROUND2-ACCEPTANCE-UPDATE-04.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Cross-alias idempotency and browser duplicate-submission evidence carried.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "cashier.cash-operations",
+                        "area":  "Cashier/Manager",
+                        "roles":  [
+                                      "Cashier",
+                                      "Manager"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Open shift, expense, handover/acceptance, close shift and business day",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261214/round2/ROUND2-ACCEPTANCE-UPDATE-04.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Actual synthetic operations recorded in prior checkpoints.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "admin.linked-expense-edit-protection",
+                        "area":  "Admin/Manager/Cashier",
+                        "roles":  [
+                                      "Admin",
+                                      "Manager",
+                                      "Cashier"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Prevent editing expense linked to cash drawer movement; backend protection remains authoritative",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261214/round3/RESUMABLE-CHECKPOINT-20261214-ROUND3.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Approved minimal UI patch and backend protection evidence carried.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "admin.inventory-adjustment-crud",
+                        "area":  "Admin/Manager",
+                        "roles":  [
+                                      "Admin",
+                                      "Manager"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Manually adjust inventory quantity/pricing and verify audit/state",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/inventory-adjustment.attempt03.evidence.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Created synthetic inventory through Admin UI (prior attempt preserved); current run edited stock from 10 to 15 via actual row details UI and verified Firestore; deactivated through UI and verified three activity audit records; no external requests or page errors.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  "Needs isolated synthetic inventory item and before/after audit checks."
+                    },
+                    {
+                        "id":  "admin.account-permissions-password",
+                        "area":  "Admin",
+                        "roles":  [
+                                      "Admin"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Create/update staff account, role/branch permissions, password reset and disable/enable",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/admin-account-lifecycle.evidence.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/admin-account-lifecycle-continuation.evidence.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/admin-account-permissions-update.evidence.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/admin-account-status.evidence.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/account-lifecycle-reconciliation.evidence.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Created a synthetic Manager/Talkha account through Admin form (Firestore user, Auth identity and create audit verified); first login required and accepted a password change; Admin then changed role/branch to Cashier/Mashaya with Auth claims synchronized, disabled and reactivated account with Auth disabled state matching profile. Raw runner timeouts caused by response-name mismatch are preserved; later UI and emulator reconciliation passed.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  "Requires synthetic staff target and before/after Auth claims/profile checks."
+                    },
+                    {
+                        "id":  "admin.customer-record-crud",
+                        "area":  "Admin/Manager",
+                        "roles":  [
+                                      "Admin",
+                                      "Manager"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Edit and delete customer records using synthetic fixtures",
+                        "status":  "NOT_APPLICABLE",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/admin-customer-public-contact-scope-attempt02.evidence.json",
+                                         "qa/release-candidate-working-20261213/admin/index.html",
+                                         "qa/release-candidate-working-20261213/functions/src/index.js"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Browser confirms Admin customer record panel is read-only with zero edit/delete/upsert controls. Source confirms customers are not in ADMIN_COLLECTIONS for generic admin writes. Supported customer profile editing and account permission workflows have separate PASS evidence.",
+                        "mandatoryBeforeLocalAcceptance":  false,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "admin.secure-delete-authorized",
+                        "area":  "Admin",
+                        "roles":  [
+                                      "Admin"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Complete authorized sensitive deletion of a synthetic record and verify audit",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/admin-secure-delete.evidence.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Admin used secure-delete flow with fresh password confirmation and reason for a synthetic account created in this run. Callable returned 200; user profile and Auth identity are absent afterward; exactly one secure-delete-user audit event exists. No external requests or page errors.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  "Needs disposable synthetic record and exact allowed delete contract."
+                    },
+                    {
+                        "id":  "admin.monthly-target-create",
+                        "area":  "Admin",
+                        "roles":  [
+                                      "Admin"
+                                  ],
+                        "branches":  [
+                                         "Talkha"
+                                     ],
+                        "action":  "Create current-month branch target through UI and verify stored value plus audit",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-02/admin-monthly-target-retry.evidence.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-02/admin-monthly-target.evidence.json qa/final-e2e-20261215/release-gate-closure-20261215/run-02/admin-monthly-target-retry.evidence.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Current-month target creation passed. Preserved future-month runner FAIL was an incorrect expectation: server returned 400 with no target/audit mutation; app allows current Cairo month only. See reconciliation.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "admin.monthly-target-future-validation",
+                        "area":  "Admin",
+                        "roles":  [
+                                      "Admin"
+                                  ],
+                        "branches":  [
+                                         "Talkha"
+                                     ],
+                        "action":  "Reject future-month target without mutation",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-02/admin-monthly-target.evidence.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-02/admin-monthly-target-reconciled.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-02/admin-monthly-target.evidence.json qa/final-e2e-20261215/release-gate-closure-20261215/run-02/admin-monthly-target-retry.evidence.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Current-month target creation passed. Preserved future-month runner FAIL was an incorrect expectation: server returned 400 with no target/audit mutation; app allows current Cairo month only. See reconciliation.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "cashier.monthly-target-denial",
+                        "area":  "Cashier",
+                        "roles":  [
+                                      "Cashier"
+                                  ],
+                        "branches":  [
+                                         "Mashaya"
+                                     ],
+                        "action":  "Reject direct callable attempt to change branch target",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-02/cashier-target-permission.evidence.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-02/admin-monthly-target.evidence.json qa/final-e2e-20261215/release-gate-closure-20261215/run-02/admin-monthly-target-retry.evidence.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Current-month target creation passed. Preserved future-month runner FAIL was an incorrect expectation: server returned 400 with no target/audit mutation; app allows current Cairo month only. See reconciliation.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "manager.sensitive-delete-denial",
+                        "area":  "Manager",
+                        "roles":  [
+                                      "Manager"
+                                  ],
+                        "branches":  [
+                                         "Talkha"
+                                     ],
+                        "action":  "Reject unauthorized sensitive deletion",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-01/admin-sensitive-delete-negative.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Callable returned 403; no target and no audit mutation.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "worker.cashier-service-addition",
+                        "area":  "Worker/Cashier",
+                        "roles":  [
+                                      "Worker",
+                                      "Cashier"
+                                  ],
+                        "branches":  [
+                                         "Talkha",
+                                         "Mashaya"
+                                     ],
+                        "action":  "Submit service addition request; deny wrong branch and approve once in authorized branch",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-01/worker-order-addition-retry01.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Pending request did not change invoice/ledger/cash; Mashaya cashier denied 403; Talkha approval added 70 once.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "worker.attendance",
+                        "area":  "Worker",
+                        "roles":  [
+                                      "Worker"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Record attendance and verify state",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261214/round4/RESUMABLE-CHECKPOINT-ROUND4.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Carried synthetic attendance acceptance.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "worker.assignment-acceptance",
+                        "area":  "Worker",
+                        "roles":  [
+                                      "Worker"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Accept assigned booking/task and preserve worker/branch identity",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261214/round4/RESUMABLE-CHECKPOINT-ROUND4.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Carried assignment acceptance evidence.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "worker.leave-request",
+                        "area":  "Worker/Manager",
+                        "roles":  [
+                                      "Worker",
+                                      "Manager"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Submit and cancel supported leave request",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261214/round3/worker-leave-request-cancel.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Carried actual request lifecycle evidence.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "worker.salary-advance",
+                        "area":  "Worker/Admin",
+                        "roles":  [
+                                      "Worker",
+                                      "Admin"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Submit, approve and disburse supported salary advance",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261214/round2/worker-advance-lifecycle.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Carried actual browser/emulator advance lifecycle evidence.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "worker.notification-read",
+                        "area":  "Worker",
+                        "roles":  [
+                                      "Worker"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Read notification and verify state",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261214/round3/worker-notification-read.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Carried synthetic worker notification evidence.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "worker.service-session-lifecycle",
+                        "area":  "Worker/Manager",
+                        "roles":  [
+                                      "Worker",
+                                      "Manager"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Start and complete assigned service in valid shift; reject duplicates/cross-branch completion",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261214/round4/WORKER-SERVICE-LIFECYCLE-RECONCILIATION.json",
+                                         "qa/final-e2e-20261214/round4/WORKER-SERVICE-TARGETED-REGRESSION.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Service completed; concurrency 409 expected; branch denial, lock release, no duplicate financial records; fixture restored.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "worker.profile-image",
+                        "area":  "Worker",
+                        "roles":  [
+                                      "Worker"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Upload and render profile photo after reload; reject cross-branch change",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/WORKER-PROFILE-IMAGE-FINAL-LNA.json",
+                                         "qa/final-e2e-20261215/WORKER-PROFILE-CROSS-BRANCH-NEGATIVE.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Persisted HTTPS URL; 200 image/webp; naturalWidth 320; no unauthorized mutation.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "worker.salary-commission-display",
+                        "area":  "Worker",
+                        "roles":  [
+                                      "Worker"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "View a distinct Worker salary/commission screen",
+                        "status":  "NOT_APPLICABLE",
+                        "evidence":  [
+                                         "qa/release-candidate-working-20261213/worker/index.html",
+                                         "qa/release-candidate-working-20261213/src/worker.js"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Inspected Worker surface exposes home/bookings/tasks/notifications/attendance/requests/profile and no dedicated salary or commission screen; Admin payroll/targets remain separate.",
+                        "mandatoryBeforeLocalAcceptance":  false,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "media.content-publication",
+                        "area":  "Media/Admin",
+                        "roles":  [
+                                      "Media",
+                                      "Admin"
+                                  ],
+                        "branches":  [
+                                         "Talkha",
+                                         "El Mashaya"
+                                     ],
+                        "action":  "Create/edit content, associate image, publish/unpublish and verify public rendering/branch visibility",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/targeted-release-acceptance-20261214/MEDIA-FINAL-CLOSURE.json",
+                                         "qa/targeted-release-acceptance-20261214/MEDIA-SECURITY-CLOSURE.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Carried completed Media acceptance with actual image render and branch visibility.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "media.authorized-file-lifecycle",
+                        "area":  "Media",
+                        "roles":  [
+                                      "Media"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Upload/replace/delete authorized synthetic media and protect referenced/shared object",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/targeted-release-acceptance-20261214/MEDIA-FINAL-CLOSURE.json",
+                                         "qa/final-e2e-20261214/round3/media-synthetic-object-delete.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Carried upload/replace/deletion and managed-reference safety evidence.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "media.unauthorized-negative",
+                        "area":  "Media/Manager",
+                        "roles":  [
+                                      "Media",
+                                      "Manager"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Reject insecure URL, unauthorized content mutation and unauthorized Storage operation",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/targeted-release-acceptance-20261214/MEDIA-SECURITY-CLOSURE.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Carried security negative controls; production validators/rules unchanged.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "offline.pos-persistence-sync",
+                        "area":  "Cashier",
+                        "roles":  [
+                                      "Cashier"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Preserve pending POS operation through restart/reconnect and sync exactly once",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/targeted-browser-acceptance-closure-20261213/TARGETED-BROWSER-ACCEPTANCE.json",
+                                         "qa/final-e2e-20261214/round2/ROUND2-ACCEPTANCE-UPDATE-04.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Carried reconciled evidence: pending state cleared after acknowledgement, encrypted receipt retention intentional, exactly one invoice/ledger/cash movement.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "pwa.update-preserve-draft",
+                        "area":  "Cashier/Customer",
+                        "roles":  [
+                                      "Cashier",
+                                      "Customer"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Apply Service Worker update while unsaved draft/pending operation exists",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/targeted-browser-acceptance-closure-20261213/sw-update-state.json",
+                                         "qa/final-e2e-20261214/round2/sw-update-draft-pending.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Carried actual lifecycle and draft/queue preservation evidence.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "responsive.sampled-layout",
+                        "area":  "All interfaces",
+                        "roles":  [
+                                      "Admin",
+                                      "Manager",
+                                      "Cashier",
+                                      "Worker",
+                                      "Media",
+                                      "Customer",
+                                      "Public"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Check representative layouts across 360-1920px viewports",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/FINAL-REMAINING-ACCEPTANCE-CHECKPOINT-UPDATE-01.json"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "42 recorded responsive measurements passed; not every control was exercised at every viewport.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "public.contact-review-controls",
+                        "area":  "Public website",
+                        "roles":  [
+                                      "Public",
+                                      "Customer"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Submit public reviews/contact actions and verify sanitized persisted result",
+                        "status":  "NOT_APPLICABLE",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/admin-customer-public-contact-scope-attempt02.evidence.json",
+                                         "qa/release-candidate-working-20261213/reviews/index.html",
+                                         "qa/release-candidate-working-20261213/src/reviews-page.js"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Browser confirms the public reviews page only renders published review cards and exposes no submission form/control. Contact paths are external tel/WhatsApp links; no local submission workflow exists and external delivery was blocked.",
+                        "mandatoryBeforeLocalAcceptance":  false,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "campaign.external-delivery",
+                        "area":  "Admin/Manager",
+                        "roles":  [
+                                      "Admin",
+                                      "Manager"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Deliver a real WhatsApp campaign/notification externally",
+                        "status":  "BLOCKED",
+                        "evidence":  [
+                                         "qa/production-readiness-closure-20261213/RUNTIME-SECURITY-EVIDENCE.md"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "External delivery is intentionally excluded; synthetic/real recipient delivery cannot be claimed from local UI-only evidence.",
+                        "mandatoryBeforeLocalAcceptance":  false,
+                        "blocker":  "Requires a separate approved non-customer sandbox recipient and explicit authorization; no real notifications in this task."
+                    },
+                    {
+                        "id":  "mobile-action-completeness",
+                        "area":  "All interfaces",
+                        "roles":  [
+                                      "Admin",
+                                      "Manager",
+                                      "Cashier",
+                                      "Worker",
+                                      "Media",
+                                      "Customer",
+                                      "Public"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Exercise every unique actionable control at mobile/tablet sizes",
+                        "status":  "BLOCKED",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/mobile-tablet-actions.evidence.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/mobile-tablet-actions-attempt03.evidence.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/mobile-tablet-actions-attempt05.evidence.json",
+                                         "qa/final-e2e-20261215/FINAL-VERIFICATION-RESULT.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-04/responsive-acceptance.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-04/responsive-roles.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-04/responsive-critical-controls.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-04/responsive-core-controls.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-04/transactions-pagination-responsive.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-04/customer-responsive.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-04/branch-pages-responsive.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-04/service-filter-final.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Run-04 adds 70 public-page viewport observations across 14 routes, 25 staff-role viewport observations, 10 branch-page observations, and successful representative mobile interactions for navigation, customer booking guard/profile navigation, POS required-field validation, admin editor validation/cancel, transactions pagination (26 synthetic records), and catalog category filtering. These samples show RTL and no document horizontal overflow, but do not constitute exhaustive action-by-action exercise of every unique responsive control in the full matrix.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  "Exhaustive unique-action coverage across all roles/pages at mobile/tablet widths remains incomplete. Run-04 verifies representative required categories, but remaining unique controls have not each been mapped and exercised at responsive widths. No application defect was confirmed."
+                    },
+                    {
+                        "id":  "admin.catalog-category-crud",
+                        "area":  "Admin",
+                        "roles":  [
+                                      "Admin"
+                                  ],
+                        "branches":  [
+                                         "Shared catalog"
+                                     ],
+                        "action":  "Create, edit, and deactivate a synthetic service category using UI",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-02/admin-category-crud.evidence.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Three UI adminUpsert requests returned 200; exactly one synthetic category persisted, its name changed, and active became false; no page errors or external requests.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "admin.service-package-offer-coupon-crud",
+                        "area":  "Admin/Manager",
+                        "roles":  [
+                                      "Admin",
+                                      "Manager"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Create/edit/deactivate service, product, package, offer, and coupon records through supported UI",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/catalog-crud-completion.evidence.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/offer-duration-fix-regression.evidence.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "20 actual UI actions across services/products/packages/offers/coupons: create, edit, deactivate and authorized deletion with Firestore and one deletion audit each. Offer edit passed after the minimal optional-duration fix; coupon creation/edit/delete all persisted.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "customer.profile-completion",
+                        "area":  "Customer",
+                        "roles":  [
+                                      "Customer"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Complete missing customer profile through supported UI after OTP",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-02/customer-profile-create-retry.evidence.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "saveCustomerProfile returned 200; one profile persisted and visible after reload.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "customer.profile-edit",
+                        "area":  "Customer",
+                        "roles":  [
+                                      "Customer"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Edit profile, reload to verify and restore synthetic fixture",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-02/customer-profile-edit-retry.evidence.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Edit persisted after reload; original synthetic profile restored through UI.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "customer.marketing-consent",
+                        "area":  "Customer",
+                        "roles":  [
+                                      "Customer"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Change and save marketing consent; verify persistence and reversal",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-02/customer-marketing-consent.evidence.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Consent persisted across reload and was restored; no external requests.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "customer.favorite-worker",
+                        "area":  "Customer",
+                        "roles":  [
+                                      "Customer"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Save preferred worker and verify after reload",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-02/customer-favorite-worker.evidence.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Preference saved and persisted after reload.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "customer.password-or-delete-account",
+                        "area":  "Customer",
+                        "roles":  [
+                                      "Customer"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Change customer password or delete account",
+                        "status":  "NOT_APPLICABLE",
+                        "evidence":  [
+                                         "qa/release-candidate-working-20261213/login/index.html",
+                                         "qa/release-candidate-working-20261213/account/index.html"
+                                     ],
+                        "executedThisRun":  false,
+                        "basis":  "Customer uses phone OTP and inspected UI exposes no password-change or account-deletion action.",
+                        "mandatoryBeforeLocalAcceptance":  false,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "customer.new-phone-registration",
+                        "area":  "Customer",
+                        "roles":  [
+                                      "Customer"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Create a new customer Auth identity through OTP and complete profile",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/customer-first-time-registration.attempt03.evidence.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Previously absent Auth phone received synthetic OTP, new identity routed to profile setup, UI saveCustomerProfile returned 200, exactly one profile persisted and visible after reload; no external requests or page errors.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  ""
+                    },
+                    {
+                        "id":  "customer.favorite-worker-booking",
+                        "area":  "Customer",
+                        "roles":  [
+                                      "Customer"
+                                  ],
+                        "branches":  [
+                                         "Both"
+                                     ],
+                        "action":  "Start booking using saved favorite worker",
+                        "status":  "PASS",
+                        "evidence":  [
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/favorite-worker-booking.evidence.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/favorite-worker-confirmed-booking-attempt05.evidence.json",
+                                         "qa/final-e2e-20261215/release-gate-closure-20261215/run-03/favorite-worker-booking-postcheck-attempt03.json"
+                                     ],
+                        "executedThisRun":  true,
+                        "basis":  "Actual account action routed to booking and preselected saved staff local-mashaya-staff-1 at Mashaya; booking confirmation was intentionally not submitted, so no booking record was created.",
+                        "mandatoryBeforeLocalAcceptance":  true,
+                        "blocker":  "",
+                        "notes":  "PASS reconciled: actual synthetic UI submission produced one pending Mashaya booking MZ-MS-20261216-D8EC51 for 2026-12-17 09:00, service beard-001, saved worker local-mashaya-staff-1, matching synthetic customer, four slot locks and one activity audit. No revenue/cash movement is correct for unpaid pending booking. Raw runner timeout after final submit and UI-history timeout are preserved; read-only emulator state verifies persistence."
+                    }
+                ],
+    "updatedAt":  "2026-12-16T01:34:32.8374378Z"
+}

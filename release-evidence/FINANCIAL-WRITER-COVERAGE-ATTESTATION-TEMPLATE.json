@@ -1,0 +1,23 @@
+{
+    "schema":  "elmezaen.financial-writer-coverage-attestation.v1",
+    "generatedAt":  null,
+    "project":  "el-mezaen-talkha",
+    "status":  "TEMPLATE_NOT_APPROVED",
+    "sourceManifestSha256":  "29743ad9734b55574c1f013a1a98ba072319bd104296e89cb6fb8d2f3f46983e",
+    "activeExistingFunctions":  128,
+    "bridgeAwareActiveFunctions":  null,
+    "inFlightOperations":  null,
+    "inDoubtOperations":  null,
+    "eventarcProtobufDelivery":  "NOT_VERIFIED",
+    "schedulerWriter":  "NOT_VERIFIED",
+    "pendingOfflineOperationInventoryPreserved":  null,
+    "groupImageDigests":  {
+                              "G4":  null,
+                              "G1":  null,
+                              "G3":  null,
+                              "G2":  null
+                          },
+    "activeRevisions":  [
+
+                        ]
+}

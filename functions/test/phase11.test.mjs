@@ -21,6 +21,8 @@ for(const status of ['cancelled','rejected','completed'])test(`${status} reminde
 test('unassigned reminder suppressed',()=>assert.equal(reminderEligible({...booking,staffId:'any'},0),false));
 test('expired appointment suppressed',()=>assert.equal(reminderEligible(booking,Date.parse('2027-01-01')),false));
 test('rescheduling changes reminder identity',()=>assert.notEqual(reminderVersion(booking),reminderVersion({...booking,bookingTime:'20:00'})));
+test('assignment to an additional POS worker changes notification identity even when primary worker and status stay fixed',()=>assert.notEqual(reminderVersion({...booking,source:'pos',workerIds:['worker-one'],orderRevision:1}),reminderVersion({...booking,source:'pos',workerIds:['worker-one','worker-two'],orderRevision:2})));
+test('product-only POS order without worker assignment has no assigned notification identity',()=>assert.equal(reminderVersion({...booking,source:'pos',staffId:'none',workerIds:[],items:[{workerId:'none'}]}),reminderVersion({...booking,source:'pos',staffId:'any',workerIds:[],items:[{workerId:'any'}]})));
 test('price change preserves reminder identity',()=>assert.equal(reminderVersion(booking),reminderVersion({...booking,total:500})));
 test('AI allowlist contains no confirmation or collection access tool',()=>{assert.ok(AI_TOOL_ALLOWLIST.every(t=>!/^confirm/.test(t)));assert.throws(()=>validateAiPlan({tool:'queryFirestore',args:{}}));});
 for(const key of ['role','branchIds','price','customerId','phone','url','collection','permissions'])test(`AI tool injection rejects ${key}`,()=>assert.throws(()=>validateAiPlan({tool:'prepareBooking',args:{[key]:'attacker'}})));

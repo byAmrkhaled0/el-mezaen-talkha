@@ -14,12 +14,12 @@ export function mountCustomerSimple(root=document) {
   const content=root.createElement('div');content.id='homeExploreContent';content.hidden=true;
   head.append(title,button);panel.append(head,content);
   // Move existing nodes rather than cloning: forms, IDs and delegated handlers remain intact.
-  const candidates=[...main.querySelectorAll('#hair-preview,.brand-statement,#team,#reviews,#about,#guests,#newsSection,#gallery-preview')];
+  const candidates=[...main.querySelectorAll('#hair-preview,.brand-statement,#team,#about,#guests,#newsSection,#gallery-preview')];
   const sections=candidates.filter(section=>!candidates.some(parent=>parent!==section&&parent.contains(section)));
   if(!sections.length)return;
   (main.querySelector('.final-booking')||main.querySelector('#contact'))?.before(panel);
   for(const section of sections)content.append(section);
-  function updateCopy(){title.textContent=en()?'More from El Mezaen':'اكتشف أكتر عن المزين';button.textContent=content.hidden?(en()?'Show team, reviews & more':'الفريق والتقييمات وباقي التفاصيل'):(en()?'Show less':'عرض أقل');for(const link of nav.children)link.textContent=en()?link.dataset.en:link.dataset.ar;}
+  function updateCopy(){title.textContent=en()?'More from El Mezaen':'اكتشف أكتر عن المزين';button.textContent=content.hidden?(en()?'Show team & more':'الفريق والتقييمات وباقي التفاصيل'):(en()?'Show less':'عرض أقل');for(const link of nav.children)link.textContent=en()?link.dataset.en:link.dataset.ar;}
   function show(open){content.hidden=!open;button.setAttribute('aria-expanded',String(open));updateCopy();}
   button.addEventListener('click',()=>{const open=content.hidden;show(open);if(!open)button.focus({preventScroll:true});});
   function revealAnchor(hash){if(hash==='#choose-branch'){root.querySelector('#contact')?.scrollIntoView({block:'start'});return;}let node;try{node=root.querySelector(hash);}catch{return;}if(node&&content.contains(node)){show(true);node.scrollIntoView({block:'start'});}}

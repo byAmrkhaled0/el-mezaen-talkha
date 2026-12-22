@@ -7,10 +7,11 @@ import {isOfflineMode,setDeviceOffline} from './offline-connectivity.js';
 import {createOfflineStore} from './offline-pos-store.js';
 import {createOfflinePos,OFFLINE_TTL,transientFailure} from './offline-pos.js';
 import {createReadCoordinator} from './admin-read-coordinator.js';
+import {recordLocalPerformance} from './local-performance.js';
 import { configureLocalAppCheck } from './local-environment.js';
 import { initializeApp } from "firebase/app";
 import { getToken, initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
-import { isAppCheckFailure, retryAuthenticatedCall } from "./admin-session.js";
+import { assertSameAdminSession, isAppCheckFailure, retryAuthenticatedCall } from "./admin-session.js";
 import { connectAuthEmulator, browserPopupRedirectResolver, browserSessionPersistence, EmailAuthProvider, initializeAuth, onAuthStateChanged, reauthenticateWithCredential, setPersistence, signInWithEmailAndPassword, signOut, updatePassword } from "firebase/auth";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { connectStorageEmulator, getDownloadURL, getStorage, ref, uploadBytes, uploadBytesResumable } from "firebase/storage";
@@ -78,8 +79,10 @@ export async function ensureAdminAppCheckReady(forceRefresh = false) {
 
 export async function login(email, password) {
   if (!configured) throw new Error("FIREBASE_NOT_CONFIGURED");
-  await setPersistence(auth, browserSessionPersistence);
-  return signInWithEmailAndPassword(auth, email, password);
+  const started=performance.now();let status='ok',errorCode='';
+  try { await setPersistence(auth, browserSessionPersistence);return await signInWithEmailAndPassword(auth, email, password); }
+  catch(error){status='error';errorCode=String(error?.code||error?.name||'Error').replace(/^auth\//,'').slice(0,48);throw error;}
+  finally {recordLocalPerformance({kind:'auth',name:'staff-login',status,errorCode,durationMs:performance.now()-started});}
 }
 
 export function watchAuth(callback) {
@@ -93,6 +96,8 @@ export async function currentRole(user) {
 }
 
 export async function currentAccess(user) {
+  const started=performance.now();let status='ok',errorCode='';
+  try {
   if(isOfflineMode()) {
     const cached=await offlineStore.get(`${config.projectId}:${user.uid}`,'access','current');
     if(!cached||Date.now()-cached.savedAt>OFFLINE_TTL)throw new Error('افتح الحساب بالإنترنت أولًا لتجهيز جلسة أوفلاين حديثة');
@@ -117,11 +122,14 @@ export async function currentAccess(user) {
     } catch { /* Optional marketing access fails closed; normal operations retain their claims. */ }
     permissions = permissions.filter(value => (role === "cashier" && ["offers", "campaigns", "gallery", "results", "hairMedia", "celebrities", "posts"].includes(value)) || (["manager","media"].includes(role) && ["offers","campaigns","gallery","results","hairMedia","celebrities","posts"].includes(value)) ? grants.includes(value) : true);
   }
-  const access = { role, staffId: token.claims.staffId || null, permissions, branchIds, mustChangePassword: token.claims.mustChangePassword === true };
+  const access = { role, staffId: token.claims.staffId || null, permissions, branchIds,
+    mustChangePassword: token.claims.mustChangePassword === true || token.claims.passwordChangePending === true };
   const previousAccess=await offlineStore.get(`${config.projectId}:${user.uid}`,'access','current').catch(()=>null);
   if(previousAccess&&JSON.stringify(previousAccess.access)!==JSON.stringify(access))await offlineStore.clearCached(`${config.projectId}:${user.uid}`);
   await offlineStore.put(`${config.projectId}:${user.uid}`,'access','current',{access,savedAt:Date.now()}).catch(()=>{});
   return access;
+  } catch(error) {status='error';errorCode=String(error?.code||error?.name||'Error').replace(/^(auth|functions)\//,'').slice(0,48);throw error;}
+  finally {recordLocalPerformance({kind:'auth',name:'staff-access-resolution',status,errorCode,durationMs:performance.now()-started});}
 }
 
 export async function logout() {
@@ -143,14 +151,26 @@ export async function logout() {
 async function call(name, data = {}, {probe=false} = {}) {
   if (!configured) throw new Error("FIREBASE_NOT_CONFIGURED");
   if (navigator.onLine === false || (!probe && isOfflineMode())) throw new Error("أنت غير متصل بالإنترنت؛ العملية تحتاج اتصالًا بالسيرفر");
+  const started = performance.now();
+  let appCheckMs = 0, networkMs = 0, status = 'ok', errorCode = '';
   try {
+    const user = auth?.currentUser;
+    const appCheckStarted = performance.now();
     await ensureAdminAppCheckReady();
+    appCheckMs = performance.now() - appCheckStarted;
+    assertSameAdminSession(auth, user);
     const invoke = httpsCallable(functions, name, { timeout: 30000 });
-    const result = await retryAuthenticatedCall(invoke, data, auth, signOut, () => ensureAdminAppCheckReady(true));
+    const networkStarted = performance.now();
+    let result;
+    try { result = await retryAuthenticatedCall(invoke, data, auth, signOut, () => ensureAdminAppCheckReady(true)); }
+    finally { networkMs = performance.now() - networkStarted; }
+    assertSameAdminSession(auth, user);
     assertBackendCompatibility(result.data);
     if(probe)setDeviceOffline(false);
     return result.data;
   } catch (error) {
+    status = 'error';
+    errorCode = String(error?.code || error?.cause?.code || error?.name || 'Error').replace(/^functions\//, '').slice(0, 48);
     if(transientFailure(error))setDeviceOffline(true);
     if (isAppCheckFailure(error)) throw appCheckError(error);
     const code = String(error?.code || "").replace(/^functions\//, "");
@@ -170,15 +190,18 @@ async function call(name, data = {}, {probe=false} = {}) {
       internal: "حدث خطأ داخل الخادم؛ لم يتم تأكيد حفظ العملية"
     };
     throw new Error(messages[code] || "تعذر تنفيذ العملية الآن", { cause: error });
-  }
+  } finally { recordLocalPerformance({kind:'callable',name,status,errorCode,appCheckMs,networkMs,durationMs:performance.now()-started}); }
 }
 
 // Share only concurrent reads; never cache successful business data or writes.
 const coordinatedRead = createReadCoordinator(call, {identity: () => auth?.currentUser?.uid || 'anonymous'});
 const offlineStore=createOfflineStore();
 async function offlineShellReady() {
-  const controller=navigator.serviceWorker?.controller;if(!controller)return false;
-  return new Promise(resolve=>{const channel=new MessageChannel();const timer=setTimeout(()=>{channel.port1.close();resolve(false);},4000);channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data?.ready===true);};controller.postMessage({type:'OFFLINE_READY'},[channel.port2]);});
+  const started=performance.now(), controller=navigator.serviceWorker?.controller;
+  if(!controller){recordLocalPerformance({kind:'offline-shell',name:'OFFLINE_READY',status:'no-controller',durationMs:performance.now()-started});return false;}
+  const ready=await new Promise(resolve=>{const channel=new MessageChannel();const timer=setTimeout(()=>{channel.port1.close();resolve(false);},4000);channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data?.ready===true);};controller.postMessage({type:'OFFLINE_READY'},[channel.port2]);});
+  recordLocalPerformance({kind:'offline-shell',name:'OFFLINE_READY',status:ready?'ready':'timeout-or-not-ready',durationMs:performance.now()-started});
+  return ready;
 }
 export const offlineDesk=createOfflinePos({store:offlineStore,ready:offlineShellReady,identity:()=>auth?.currentUser?`${config.projectId}:${auth.currentUser.uid}`:null,invoke:payload=>call('syncOfflinePosOrder',payload,{probe:true}),changed:()=>window.dispatchEvent(new Event('offline-pos-changed'))});
 export async function probeOfflineBackend(branchId){
@@ -213,7 +236,18 @@ export const getOwnerMobileHistory = options => readCall("getOwnerMobileHistory"
 export const setBranchMonthlyTarget = payload => call("setBranchMonthlyTarget", payload);
 export const getCashierSnapshot = (branchId = "all") => readCall("getCashierSnapshot", { branchId });
 export const getPosOffers = branchId => readCall("getPosOffers", { branchId });
-export const getBusinessDashboard = (month, branchId = "all") => readCall("getBusinessDashboard", { month, branchId });
+export const getBusinessDashboard = async (month, branchId = "all", scope) => {
+  try { return await readCall("getBusinessDashboard", { month, branchId, ...(scope === undefined ? {} : { scope }) }); }
+  catch (error) {
+    // Older offline preparations only contain the full response. Read it locally
+    // and project inventory; never fall back to an online financial request.
+    if (scope !== "inventory" || !auth?.currentUser || !isOfflineMode()
+        || /permission-denied|unauthenticated|invalid-argument|failed-precondition/.test(error.code || error.cause?.code || "")) throw error;
+    const full = await readCall("getBusinessDashboard", { month, branchId });
+    return { scope: "inventory", month: full.month, inventory: full.inventory,
+      stats: Object.fromEntries(["inventoryValue", "productPurchaseCost", "productStockValue", "productLowStock", "lowStockCount"].map(key => [key, full.stats?.[key]])) };
+  }
+};
 export const getServiceTargetsDashboard = (month, branchId = "all") => readCall("getServiceTargetsDashboard", { month, branchId });
 export const upsertServiceTarget = payload => call("upsertServiceTarget", payload);
 export const getCollection = (collection, limit = 100, cursor = "", branchId = "all", filters = {}) => collectionReadCompatible({ ...filters, collection, limit, cursor, branchId });
@@ -223,8 +257,13 @@ export const secureDeleteRecord = (kind, id, reason = "") => call("adminSecureDe
 export const changeBooking = (id, action, paymentMethod, reason = "", idempotencyKey = "", expected = {}) => call("updateBooking", { id, action, paymentMethod, reason, idempotencyKey, ...(Number.isFinite(expected.expectedTotal)?{expectedTotal:expected.expectedTotal,expectedOrderRevision:expected.expectedOrderRevision||0}:{}) });
 export const rescheduleBooking = payload => call("rescheduleBooking", payload);
 export const createPosOrder = payload => call("createPosOrder", payload);
+export const createPosOrderAudited = payload => call("createPosOrderAudited", payload).catch(error => {
+  const code = String(error?.cause?.code || error?.code || "").replace(/^functions\//, "");
+  if (code === "not-found") throw new Error("خدمة تدقيق الخصم غير متاحة حاليًا. لم يتم تأكيد الفاتورة؛ احتفظ بالبيانات وراجع الفواتير قبل إعادة المحاولة.", { cause: error });
+  throw error;
+});
 export const previewPosCoupon = payload => readCall("validateCoupon", payload);
-export const getBookingCalendar = (from, to, branchId = "all") => readCall("getBookingCalendar", { from, to, branchId });
+export const getBookingCalendar = (from, to, branchId = "all", workspace = false) => readCall("getBookingCalendar", { from, to, branchId, ...(workspace ? {workspace:true} : {}) });
 export const getCustomer360 = customerId => readCall("getCustomer360", { customerId });
 export const rotateCustomerQr = payload => call("rotateCustomerQr", payload);
 export const getCashOperations = (branchId, options = {}) => readCall("getCashOperations", { branchId, includeReports: options.includeReports === true, ...(options.payrollPreview === true ? { payrollPreview: true } : {}) });
@@ -252,7 +291,8 @@ export const updateExpense = payload => call("updateExpense", payload);
 export const recordPayrollPayment = payload => call("recordPayrollPayment", payload);
 export const changeUserRole = (uid, email, role, permissions = [], branchIds = [], staffId = "") => call("setUserRole", { uid, email, role, permissions, branchIds, staffId });
 export const createUserAccount = payload => call("createAdminUser", payload);
-export const getAttendanceDashboard = (dateKey, branchId = "all") => readCall("getAttendanceDashboard", { dateKey, branchId });
+export const retryStaffActivation = uid => call("retryStaffActivation", {uid});
+export const getAttendanceDashboard = (dateKey, branchId = "all", options = {}) => readCall("getAttendanceDashboard", { dateKey, branchId, ...(options.includeTasks === false ? { includeTasks: false } : {}) });
 export const recordWorkerAttendance = payload => call("recordWorkerAttendance", payload);
 export const getOwnStaffAttendance = () => readCall("getOwnStaffAttendance", {});
 export const recordOwnStaffAttendance = payload => call("recordOwnStaffAttendance", payload);
@@ -277,9 +317,29 @@ export async function changeOwnPassword(currentPassword, newPassword) {
   const user = auth?.currentUser;
   if (!user?.email || !currentPassword || !newPassword || newPassword.length < 8) throw new Error("كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل");
   await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, currentPassword));
+  const token = await user.getIdTokenResult(true);
+  const temporary = token.claims.mustChangePassword === true || token.claims.passwordChangePending === true;
+  if (temporary) {
+    const result = await call("recordPasswordChange", { newPassword });
+    if (result?.mustChangePasswordCleared) { await logout(); return { mustChangePasswordCleared: true }; }
+    throw new Error("لم يكتمل تغيير كلمة المرور المؤقتة؛ حاول مرة أخرى");
+  }
   await updatePassword(user, newPassword);
-  try { await call("recordPasswordChange"); } catch (error) { console.warn("Password change audit deferred", error?.message); }
+  await user.getIdToken(true);
+  await call("recordPasswordChange");
   return true;
+}
+
+export async function requestStaffPasswordRecovery(email) {
+  const userEmail=String(email||'').trim();
+  if(!configured||!userEmail||!/^\S+@\S+\.\S+$/.test(userEmail))throw new Error('اكتب البريد الإلكتروني المسجل بالحساب.');
+  const user=auth;
+  if(!user)throw new Error('خدمة تسجيل الدخول غير متاحة الآن.');
+  const {sendPasswordResetEmail}=await import('firebase/auth');
+  user.languageCode='ar';
+  const origin=globalThis.location?.origin;
+  if(!origin||!['https://el-mezaen-talkha.vercel.app','http://localhost:4203','http://localhost:4204','http://127.0.0.1:4203','http://127.0.0.1:4204'].includes(origin))throw new Error('رابط الاستعادة غير متاح لهذه البيئة.');
+  await sendPasswordResetEmail(user,userEmail,{url:`${origin}/login/?passwordReset=1`,handleCodeInApp:false});
 }
 
 async function optimizeImage(file) {
@@ -434,6 +494,7 @@ export async function staffPhoneLogin(phone, elementId) {
   finally { verifier.clear(); }
 }
 export const markWorkerNotificationRead = id => call('markWorkerNotificationRead', { id });
+export const acceptWorkerAssignment = bookingId => call('acceptWorkerAssignment', { bookingId });
 export async function watchWorkerPush(callback) {
   if (!configured || globalThis.__USE_EMULATORS__ || !globalThis.__FIREBASE_CONFIG__?.messagingSenderId) return () => {};
   try {
@@ -526,7 +587,24 @@ export const updateBranchWorkRequest=payload=>call('updateBranchWorkRequest',pay
 export const listBranchWorkerAccounts=data=>readCall('listBranchWorkerAccounts',data);
 export const createBranchWorkerAccount=data=>call('createBranchWorkerAccount',data);
 
-export const getBookingPage=options=>collectionReadCompatible({...options,collection:'bookings'});
+export const getBookingPage=async ({strictWorkspace=false,...options})=>{
+ if(strictWorkspace){
+  const result=await readCall('getAdminCollection',{...options,collection:'bookings'});
+  if(!Array.isArray(result.items)||result.take!==options.take||result.compatibility||result.hasMore&&!result.nextCursor)throw Error('تعذر التحقق من صفحة سجل الحجوزات.');
+  return result;
+ }
+ if(options.transactionScope==='currentShift'){
+  const result=await readCall('getAdminCollection',{...options,collection:'bookings'});
+  if(result.transactionScope!=='currentShift'||result.take!==25||result.compatibility)throw Object.assign(Error('فلتر الوردية يحتاج إصدار الخادم المتوافق'),{code:'SHIFT_SCOPE_UNSUPPORTED'});
+  return result;
+ }
+ if(options.createdDate!==undefined){
+  const result=await readCall('getAdminCollection',{...options,collection:'bookings'});
+  if(result.createdDate!==options.createdDate||result.take!==25||result.compatibility)throw Error('حدّث وظائف القائمة أولًا؛ لا يمكن عرض سجل تاريخي غير مكتمل.');
+  return result;
+ }
+ return collectionReadCompatible({...options,collection:'bookings'});
+};
 
 let legacyBackendUntil=0;
 async function collectionReadCompatible(data){

@@ -1,0 +1,374 @@
+{
+  "candidate": "qa/release-candidate-working-20261213",
+  "generatedAt": "2026-12-16T12:51:46.098Z",
+  "productionAccess": false,
+  "freshTests": [
+    {
+      "evidence": "targeted-static-security-tests.log",
+      "project": "local source only",
+      "command": "node --test tests/security-approved-hardening.test.mjs tests/security-v95.test.mjs functions/test/security-v95.test.mjs",
+      "skipped": 0,
+      "name": "targeted static/source security",
+      "fail": 0,
+      "pass": 21,
+      "exitCode": 0,
+      "status": "PASS",
+      "tests": 21,
+      "cases": [
+        "managed staff photo validator rejects wrong bucket, external lookalikes, encoded traversal and other workers",
+        "sensitive admin mutation checks current Auth user, not stale token role",
+        "verified live Auth user is reused within the same request",
+        "role downgrade revokes refresh tokens after claims and surfaces revocation failure",
+        "staff authorization fails closed on missing, inactive, inconsistent, or in-progress profiles",
+        "temporary-password restriction applies only to newly tagged provisioning and is server enforced",
+        "activation failure is surfaced and retries are recent-admin authenticated and bounded",
+        "password recovery uses Firebase provider reset with generic UI and a fixed origin allowlist",
+        "sensitive password forms are cleared after account creation and own-password attempts",
+        "legacy clients without optional compatibility metadata remain supported pending an approved write-fence contract",
+        "worker photo requires canonical project bucket and exact own staff path",
+        "dynamic media and embedded video reject active URL schemes and unknown iframe providers",
+        "runtime has no OS command or dynamic code execution primitives",
+        "Storage generic and staff writes are admin only; scoped media paths do not inherit wildcard grants",
+        "sensitive role changes revoke refresh tokens and fail visibly before success",
+        "Meta origin is fixed and phone ID cannot add path or URL components",
+        "public HTML contexts escape customer text and validate URL contexts",
+        "staff tab persistence and App Check session separation remain in place",
+        "webhook rejects unsigned, oversized and unsupported methods before mutation",
+        "old extra claims do not exceed role ceiling or known branch",
+        "Firestore collection allowlists and audit payloads exclude raw credentials"
+      ]
+    },
+    {
+      "reason": "Firebase CLI failed before test process start while probing/binding configured loopback ports; emulator shutdown reported; no rule assertions ran",
+      "exitCode": 126,
+      "project": "demo-el-mezaen-rules",
+      "name": "Firestore and Storage Rules emulator",
+      "status": "BLOCKED",
+      "command": "firebase.cmd emulators:exec --project demo-el-mezaen-rules --only firestore,storage \"node --test tests/firebase-rules.emulator.mjs\"",
+      "evidence": "firestore-storage-rules-emulator.log",
+      "tests": 0
+    },
+    {
+      "name": "Firestore and Storage Rules emulator (verified config)",
+      "project": "demo-el-mezaen-rules",
+      "command": "firebase.cmd emulators:exec --config firebase.delivery-gates.qa.json --project demo-el-mezaen-rules --only firestore,storage \"node --test tests/firebase-rules.emulator.mjs\"",
+      "tests": 24,
+      "pass": 24,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "status": "PASS",
+      "evidence": "firestore-storage-rules-emulator-final.log",
+      "cases": [
+        "Rules authorization suite",
+        "anonymous public object get allowed",
+        "anonymous public listing denied"
+      ]
+    },
+    {
+      "name": "Targeted auth/data Emulator prepatch",
+      "project": "demo-el-mezaen-local",
+      "status": "FOUR_AUTHORIZATION_FINDINGS_REPRODUCED; wallet/branch controls passed",
+      "scenarios": 11,
+      "findingsReproduced": 4,
+      "productionAccess": false,
+      "externalDelivery": false,
+      "evidence": "PREPATCH-EMULATOR-RESULT.json"
+    },
+    {
+      "name": "Targeted auth/data Emulator postpatch",
+      "project": "demo-el-mezaen-local",
+      "status": "PASS_AFTER_RAW_RESPONSE RECONCILIATION",
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "evidence": "POSTPATCH-EMULATOR-RESULT.json",
+      "reconciliation": "POSTPATCH-RESULT-RECONCILIATION.json"
+    },
+    {
+      "name": "WhatsApp cross-branch receipt denial",
+      "project": "demo-el-mezaen-local",
+      "status": "PASS",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "externalRequests": 0,
+      "evidence": "WHATSAPP-BRANCH-DENIAL-RESULT.json"
+    },
+    {
+      "name": "Revoked session and stale live-branch token",
+      "project": "demo-el-mezaen-local",
+      "status": "PASS",
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "evidence": "SESSION-FRESHNESS-RESULT-V2.json"
+    },
+    {
+      "name": "Focused auth/marketing/monthly-target/idempotency unit tests",
+      "project": "local source",
+      "command": "node --test functions/test/security-v95.test.mjs functions/test/authorization.test.mjs functions/test/marketing.test.mjs tests/monthly-targets.test.mjs tests/target-lock-achievements.test.mjs",
+      "status": "PASS",
+      "tests": 54,
+      "pass": 54,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "evidence": "POSTPATCH-FOCUSED-UNIT-TESTS.log"
+    },
+    {
+      "name": "Customer cross-account read/cancel boundary",
+      "project": "demo-el-mezaen-local",
+      "status": "DENIED_NO_DATA_NO_MUTATION_ERROR_CODE_UNRESOLVED",
+      "tests": 2,
+      "pass": 0,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "targeted-auth-data-closure/CUSTOMER-CROSS-ACCOUNT-RESULT.json",
+      "reconciliation": "targeted-auth-data-closure/CUSTOMER-CROSS-ACCOUNT-RECONCILIATION.json",
+      "positiveControl": "booking owner read succeeded",
+      "observedCodes": [
+        "FAILED_PRECONDITION",
+        "FAILED_PRECONDITION"
+      ],
+      "expectedCodes": [
+        "NOT_FOUND",
+        "NOT_FOUND"
+      ]
+    }
+  ],
+  "carriedEvidence": [
+    {
+      "scope": "nine isolated suites including rules suite per preserved verification report",
+      "name": "Firebase emulator gate",
+      "evidence": "qa/release-candidate-working-20261213/qa/release-freeze-20261212/FINAL-VERIFICATION-REPORT.md",
+      "result": "222/222",
+      "date": "2026-12-12",
+      "status": "PASS_CARRIED"
+    },
+    {
+      "evidence": "qa/final-e2e-20261215/FINAL-VERIFICATION-RESULT.json and targeted Media evidence",
+      "status": "PASS_CARRIED",
+      "result": "27/27",
+      "name": "Storage rules/media"
+    },
+    {
+      "evidence": "existing financial compatibility reports",
+      "status": "PASS_CARRIED",
+      "result": "37/37",
+      "name": "financial compatibility"
+    },
+    {
+      "evidence": "existing final verification evidence",
+      "status": "PASS_CARRIED",
+      "result": "178/178",
+      "name": "Functions unit"
+    }
+  ],
+  "limitations": [
+    "No production endpoints called",
+    "Effective production App Check/IAM remain unverified",
+    "Effective production callable Auth/App Check/IAM and active revisions remain unverified for all exports.",
+    "The earlier 133-export static-review phase had no runtime tests; a subsequent bounded authentication/data closure executed targeted local Emulator scenarios for seven named exports. Production runtime remains unverified.",
+    "New local Emulator coverage exercised seven named exports only; not all 133 source-reviewed exports.",
+    "OTP provider abuse quotas, deployed account-enumeration behavior, logout/offline-cache separation and actual CloudEvents retry delivery remain NOT_VERIFIED.",
+    "Initial session probe used Admin for branch restriction and revoked within token auth_time second; raw failed probe retained and replaced by corrected cashier/later-second tests."
+  ],
+  "environment": {
+    "causeOfPriorBlock": "Earlier command used default Firebase emulator config/ports. Verified firebase.delivery-gates.qa.json used the existing loopback ports and suite passed; no host intervention, duplicate emulator, process termination or firewall change.",
+    "currentDiskGiB": {
+      "c": 5.742,
+      "d": 194.103
+    },
+    "thresholdGiB": 5,
+    "productionAccess": false
+  },
+  "emulatorDebugArtifact": "Candidate root firestore-debug.log (164086 bytes) copied to firestore-emulator-debug.log; original remains in working candidate. Treat as local QA output and exclude from distributable packaging.",
+  "sourceReview": {
+    "exports": 133,
+    "sourceReviewed": 133,
+    "runtimeVerified": 0,
+    "runtimeNotVerified": 133,
+    "partiallyVerified": 0,
+    "sourceUnknownFields": 0,
+    "confirmedVulnerabilities": 0,
+    "newRuntimeTests": 0,
+    "sourceLocations": "FUNCTION-SECURITY-MATRIX.json",
+    "scope": "Per-export entry, invoked handler and relevant dependencies; no production source/runtime claims."
+  },
+  "targetedAuthenticationDataClosure": {
+    "evidence": [
+      "PREPATCH-EMULATOR-RESULT.json",
+      "POSTPATCH-EMULATOR-RESULT.json",
+      "POSTPATCH-RESULT-RECONCILIATION.json",
+      "WHATSAPP-BRANCH-DENIAL-RESULT.json",
+      "SESSION-FRESHNESS-RESULT-V2.json",
+      "POSTPATCH-FOCUSED-UNIT-TESTS.log"
+    ],
+    "prepatchFindings": 4,
+    "patchedLocally": 4,
+    "postpatchAssertionsPassed": 11,
+    "whatsAppCrossBranchDenied": 1,
+    "sessionChecksPassed": 2,
+    "externalDelivery": "disabled; zero external requests",
+    "project": "demo-el-mezaen-local",
+    "customerCrossAccount": {
+      "securityDenied": true,
+      "bookingUnchanged": true,
+      "contractCodeMismatch": true,
+      "errorEnumerationEquivalence": "NOT_VERIFIED",
+      "evidence": "targeted-auth-data-closure/CUSTOMER-CROSS-ACCOUNT-RESULT.json"
+    }
+  },
+  "finalLocalSecurityClosure": {
+    "generatedAt": "2026-12-16T12:51:46.098Z",
+    "scope": "bounded local security closure; source review is reused; no production calls, SMS, source edits, or heavy runtime tests in this pass",
+    "environment": {
+      "project": "demo-el-mezaen-local",
+      "loopbackOnlyEvidence": "prior OTP/profile/booking emulator result records 127.0.0.1 Auth 9099, Firestore 8080, Functions 5001",
+      "disk": {
+        "C_AvailableGiB": 4.67,
+        "D_AvailableGiB": 194,
+        "minimumCGiB": 5,
+        "heavyExecution": "STOPPED_BELOW_THRESHOLD"
+      }
+    },
+    "otp": {
+      "sourceFindings": {
+        "firebasePhoneOtp": "RecaptchaVerifier and signInWithPhoneNumber are used; consent is required",
+        "clientCooldown": "60 seconds, held only in page memory and therefore not a provider/server abuse control",
+        "explicitApplicationResendLimit": "No durable per-phone/server limiter identified in inspected send flow",
+        "profileCallableLimit": "saveCustomerProfile is source-limited to 12 per 15 minutes per UID",
+        "profileIdentity": "server derives phone/customer identity from verified token and live Auth account; rejects staff/disabled/revoked mismatches",
+        "enumeration": "No current production behavior inferred from source; provider behavior requires controlled authorized production verification"
+      },
+      "runtime": {
+        "otpChallengeSend": "NOT_EXECUTED; no SMS was sent; available runtime budget stopped by C: threshold",
+        "profileOwnership": "PASS_CARRIED_FROM_FRESH_LOCAL_EMULATOR_RESULT",
+        "forgedUidRoleAndBalances": "PASS; INVALID_ARGUMENT and no customer record created",
+        "validSyntheticProfile": "PASS; UID and phone bound by server; role absent; initial wallet balances zero"
+      },
+      "productionProviderQuotas": "NOT_VERIFIED; Emulator cannot establish Firebase production quotas, reCAPTCHA effectiveness, SMS abuse controls, or deployed enumeration behavior"
+    },
+    "bookingDisclosure": {
+      "priorRawFailure": "Preserved unchanged: earlier harness observed FAILED_PRECONDITION where it expected NOT_FOUND; that run did not compare existing and unknown booking codes reliably.",
+      "freshLocalResult": "PASS_EXISTENCE_NONDISCLOSURE_LOCAL",
+      "evidence": "targeted-auth-data-closure/OTP-PROFILE-BOOKING-DISCLOSURE-RESULT.json",
+      "assertions": {
+        "ownerRead": "HTTP 200 with booking data",
+        "foreignExisting": "HTTP 404 NOT_FOUND with no booking data",
+        "foreignUnknown": "HTTP 404 NOT_FOUND with no booking data",
+        "sameStatusAndCode": true,
+        "foreignCancel": "HTTP 404 NOT_FOUND",
+        "bookingUnchanged": true
+      },
+      "rootCauseOfPriorMismatch": "UNKNOWN; not reproduced with clean synthetic identities and consistent emulator fixtures; do not retroactively rewrite original failure."
+    },
+    "logoutAndOffline": {
+      "runtimeStatus": "BLOCKED_DISK_THRESHOLD",
+      "reason": "C: had 4.67 GiB available, below the mandatory 5 GiB floor; browser/emulator execution stopped before customer A/B, worker switching, branch switching, cache inspection, or live pending-queue ownership scenarios.",
+      "sourceReview": {
+        "staffQueue": "IndexedDB records use [projectId:UID,type,id] keys, AES-GCM encryption with UID as additional authenticated data, and a non-extractable per-UID key; queue listing, lease, retry, and sync use current UID; sync checks identity before invoke and does not delete pending entries at logout.",
+        "accessCache": "Access/context cache is UID-scoped; changed access clears that UID's read/context cache only; pending sale records are intentionally retained.",
+        "serviceWorker": "Account/worker/login protected navigation is network-only with a no-store 503 fallback. Admin navigation may cache the static shell; API and external Firebase/Cloud Functions requests are excluded. Static asset caches are origin-scoped.",
+        "customerStorage": "Firebase Auth uses browserLocalPersistence; logout calls signOut and resets the customer workspace. Session storage keeps repeat-booking selections. The no-Firebase preview path stores preview bookings (including entered customer fields) in same-origin localStorage; production isolation depends on Firebase being configured and that fallback remaining inactive.",
+        "limitation": "Code inspection is not browser evidence. Same-origin script execution/XSS or access to the local browser profile is outside the per-UID queue isolation guarantee."
+      },
+      "requiredRuntimeChecks": [
+        "Customer A logout then Customer B login; assert no A profile/portal data shown",
+        "Worker A to Worker B and staff role/branch session changes",
+        "Inspect localStorage/sessionStorage/CacheStorage for sensitive records after each switch",
+        "Create a synthetic pending POS operation through supported flow; preserve it across logout/restart; verify B cannot list/decrypt/sync it and A retains same operation ID",
+        "Reauthenticate A; verify operation submits only under A identity and pending record remains until server acknowledgement"
+      ]
+    },
+    "regression": {
+      "status": "NOT_RUN_DUE_DISK_THRESHOLD",
+      "historicalEvidence": "54/54 focused Functions tests and prior targeted auth/POS/WhatsApp results remain preserved as earlier evidence, not freshly rerun in this closure.",
+      "sourceChanged": false,
+      "buildAndManifest": "NOT_RERUN; no application source change in this pass"
+    },
+    "decision": {
+      "localSecurityAcceptance": "PARTIAL; profile ownership and booking existence nondisclosure have local synthetic runtime evidence; OTP send/provider abuse and logout/offline identity switching remain unverified/blocking for a complete local security acceptance.",
+      "productionSecurityReadiness": "NOT_VERIFIED_NO_GO"
+    }
+  },
+  "latestLocalSecurityClosure": {
+    "generatedAt": "2026-12-16T18:51:33.309Z",
+    "scope": "targeted local security closure resumed from latest persisted evidence; no app source changes in this closure",
+    "disk": {
+      "cFreeGiB": 7.95,
+      "dFreeGiB": 195.47,
+      "minimumCGiB": 5,
+      "source": "current host measurement"
+    },
+    "scenarios": {
+      "customerAccountSwitch": {
+        "status": "PASS_WITH_RECONCILED_RUNNER_ANOMALY",
+        "evidence": "CUSTOMER-AUTH-STORAGE-RECONCILIATION.json",
+        "detail": "A logout clears Auth localStorage; after B login no A UID/phone/name was found. Earlier broad boolean localStorage hit did not reproduce; exact cause unknown."
+      },
+      "staffRoleBranchSwitch": {
+        "status": "PASS",
+        "evidence": "STAFF-ROLE-BRANCH-SWITCH-RETRY03.json",
+        "detail": "Admin and Talkha Cashier switched identities; role/branch claims and UI state updated; prior shell hidden."
+      },
+      "logoutServiceWorkerCache": {
+        "status": "BLOCKED_NOT_VERIFIED",
+        "detail": "Preview had no service-worker registration/controller and no Cache Storage entries; source-level cache contract tests do not prove runtime isolation."
+      },
+      "offlineQueueOwnership": {
+        "status": "PASS_MODEL_TEST_BLOCKED_BROWSER",
+        "evidence": [
+          "offline-pos-ownership-unit-tests.log",
+          "OFFLINE-QUEUE-OWNER-SWITCH.json",
+          "qa/final-e2e-20261214/round2/offline-process-restart-retry01.json"
+        ],
+        "detail": "Fresh 14/14 ownership model tests passed; current browser runner could not load source module. Prior real browser restart/reconnect/single-mutation result is carried, not repeated."
+      },
+      "bookingErrorDisclosure": {
+        "status": "PASS_CLEAN_FIXTURE_PRIOR_MISMATCH_UNRESOLVED",
+        "evidence": "OTP-PROFILE-BOOKING-DISCLOSURE-RESULT.json",
+        "detail": "Foreign-existing and unknown bookings both returned 404 NOT_FOUND; no mutation. Historical FAILED_PRECONDITION raw response remains preserved; its cause is not established."
+      },
+      "otpProductionAbuse": {
+        "status": "PRODUCTION_ONLY_NOT_VERIFIED",
+        "detail": "Synthetic OTP login was exercised; no SMS sent. Provider quotas/reCAPTCHA and production enumeration behavior remain unverified."
+      }
+    },
+    "tests": {
+      "functions": "178/178 PASS, fresh in this closure",
+      "targetedAuthFinancialWhatsApp": "35/35 PASS, fresh in this closure",
+      "offlineQueueOwnership": "14/14 PASS, fresh model tests",
+      "serviceWorkerCacheContracts": "5/5 PASS, source-level tests only; not runtime SW verification",
+      "applicationSourceChanges": 0
+    },
+    "integrity": {
+      "sourceManifest": {
+        "total": 778,
+        "failures": 0,
+        "examples": []
+      },
+      "distManifest": {
+        "total": 224,
+        "failures": 0,
+        "examples": []
+      },
+      "packageManifest": {
+        "total": 1002,
+        "failures": 0,
+        "examples": []
+      },
+      "r2Expected": "FCFCD98535FC8C201BEB0FACB45B3545672D90D972FB86DEE174CB449D301275",
+      "r2VerifiedPreviousAndCurrentCommand": "Get-FileHash returned matching prefix; prior closure has full exact matching digest",
+      "build": "No new build run because no application source changed; existing dist manifest checked."
+    },
+    "decision": {
+      "localSecurityAcceptance": "PARTIAL: customer/staff identity switches and targeted regressions verified; runtime service-worker cache isolation and current browser queue identity switching remain unverified.",
+      "productionSecurityReadiness": "NO-GO; production OTP controls, effective callable App Check/IAM, transition safety, provenance, deployment cohort and compatible recovery remain unresolved."
+    },
+    "note": "A single diagnostic attempt used the wrong package context and attempted an OAuth refresh to oauth2.googleapis.com/token; Sandbox denied it before token issuance. No production Firebase endpoint was called, no credential/token was returned or printed, and no mutation occurred. The corrected diagnostic used the demo emulator."
+  }
+}

@@ -1,0 +1,376 @@
+/* Dashboard grouping, shared header and booking list presentation. */
+#adminApp :is(#workspaceHome,#dashboard) .panel-head{gap:8px 12px;align-items:baseline}
+#adminApp :is(#workspaceHome,#dashboard) .panel-head :is(h2,h3){line-height:1.35}
+#adminApp :is(#workspaceHome,#dashboard) .admin-panel{min-inline-size:0}
+#adminApp :is(#workspaceHome,#dashboard) .panel-head :is(button,a):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+#adminApp .admin-header {
+  gap: 8px 12px;
+}
+
+#adminApp .admin-header .header-actions {
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+#adminApp .admin-header .header-title {
+  flex: 0 1 auto;
+}
+
+#adminApp .admin-header .admin-command-search {
+  flex: 1 1 180px;
+  min-inline-size: 0;
+  max-inline-size: 320px;
+  margin-inline: auto;
+}
+
+#adminApp .header-scope {
+  flex: 0 0 auto;
+}
+
+#adminApp :is(.admin-header, .cashier-header) #adminTheme {
+  display: inline-grid !important;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  min-block-size: 44px;
+}
+
+#adminApp #workspaceSettingsCard .header-user {
+  display: flex !important;
+  margin-block: 8px 12px;
+  max-inline-size: none;
+  padding-inline: 0;
+  border: 0;
+}
+
+#adminApp #workspaceSettingsCard .workspace-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: start;
+  gap: 8px;
+}
+
+#adminApp #workspaceSettingsCard .workspace-settings-actions > button {
+  flex: 0 1 auto;
+  inline-size: auto;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 720px) {
+  #adminApp #workspaceSettingsCard #installAdmin::after {
+    content: "⇩";
+    flex: none;
+    font-size: 18px;
+    line-height: 1;
+  }
+}
+
+#adminApp #branchLocationPanel > h2 {
+  margin-block: 18px 10px;
+  font-size: 18px;
+}
+
+#adminApp #dashboard .dashboard-head-controls {
+  display: none;
+}
+
+#adminApp #dashboard > .dashboard-data-error {
+  order: 0;
+}
+
+#adminApp #dashboard > :is(.dashboard-lane, .dashboard-management) {
+  margin-block-end: var(--visual-gap);
+}
+
+#adminApp #dashboard .dashboard-daily-actions > h2 {
+  color: var(--text);
+  font-size: 16px;
+  margin: 0 0 6px;
+}
+
+#adminApp #dashboard .dashboard-daily-actions :is(.dashboard-actions, .mobile-quick-actions) {
+  margin-block: 0 8px;
+}
+
+#adminApp #dashboard .dashboard-operations {
+  margin-block-start:var(--visual-gap);
+}
+
+#adminApp #dashboard .dashboard-management-links button b {
+  font-size:12px;
+  font-weight:700;
+  overflow-wrap:anywhere;
+}
+
+#adminApp #dashboard .dashboard-management-links button[hidden] {
+  display:none;
+}
+
+#adminApp #dashboard .dashboard-management {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+#adminApp #dashboard .dashboard-management-links button {
+  display:grid;
+  grid-template-rows:var(--mobile-nav-icon-size) minmax(18px,auto);
+  justify-items:center;
+  align-items:center;
+  align-content:center;
+  min-block-size:clamp(91px,20.8vw,97px);
+  gap:7px;
+  padding:6px;
+  border:1px solid var(--control-line,var(--line));
+  border-radius:12px;
+  background:var(--panel);
+  color:var(--text);
+  text-align:center;
+  white-space:normal;
+  line-height:16px;
+}
+
+#adminApp #dashboard .dashboard-management-links .mobile-menu-icon {
+  inline-size:var(--mobile-nav-icon-size);
+  block-size:var(--mobile-nav-icon-size);
+  display:grid;
+  place-items:center;
+  border-radius:13px;
+}
+
+#adminApp #dashboard .dashboard-management-links .mobile-menu-icon.attendance {
+  color:#176c57;
+  background:#ddf2eb;
+}
+
+#adminApp #dashboard .dashboard-management-links .mobile-menu-icon.staff {
+  color:#23688c;
+  background:#e3f2f7;
+}
+
+#adminApp #dashboard .dashboard-management-links [data-mobile-registry-link] .mobile-menu-icon {
+  color:var(--control-primary);
+  background:var(--control-hover);
+}
+
+#adminApp #dashboard .dashboard-management-links svg {
+  inline-size:21px;
+  block-size:21px;
+}
+
+#adminApp #dashboard .dashboard-shift-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: start;
+  gap: 4px 12px;
+}
+
+#adminApp #dashboard .dashboard-shift-state[hidden] {
+  display: none;
+}
+
+#adminApp #dashboard .dashboard-shift-action {
+  margin-inline-start: auto;
+  font-weight: 700;
+}
+
+#adminApp #revenue .dashboard-scope-prompt {
+  color: var(--muted);
+  margin-block: 4px 8px;
+}
+
+#adminApp #dashboard .mobile-admin-menu:not([hidden]) {
+  order: 0;
+  display: block !important;
+}
+
+#adminApp #dashboard .mobile-admin-menu h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+#adminApp #dashboard .dashboard-management-links {
+  --mobile-nav-icon-size:clamp(38px,10vw,46px);
+  display: grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-auto-rows:1fr;
+  gap:8px;
+}
+
+@media (max-width: 1100px) {
+  #adminApp .admin-header .admin-command-search {
+    display: flex;
+  }
+}
+
+@media (max-width: 720px) {
+  #adminApp .admin-main .admin-header:not([hidden]) {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+
+  #adminApp .admin-header .header-title {
+    grid-area: 1 / 1 / 2 / 4;
+  }
+
+  #adminApp .admin-header .header-actions {
+    grid-area: 1 / 4;
+  }
+
+  #adminApp .admin-header .header-scope {
+    grid-area: 2 / 1;
+  }
+
+  #adminApp .admin-header > .mz-field-help {
+    grid-area: 2 / 2;
+  }
+
+  #adminApp .admin-header .admin-command-search {
+    grid-area: 2 / 3 / 3 / 5;
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+
+  #adminApp #dashboard .dashboard-summary-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #adminApp #dashboard .dashboard-summary-metrics .metric-card {
+    min-block-size: 81px;
+    padding: 9px 11px;
+    padding-inline-end: 34px;
+  }
+
+  #adminApp #dashboard .dashboard-summary-metrics .primary-metric {
+    grid-column: 1 / -1;
+  }
+
+  #adminApp #dashboard .dashboard-summary-metrics .metric-card strong {
+    align-self: flex-start;
+    margin: 0;
+    font-size: 19px;
+  }
+
+  #adminApp #dashboard .dashboard-summary-metrics .metric-icon {
+    inset-inline-end: 8px;
+    inset-inline-start: auto;
+    inline-size: 22px;
+    block-size: 22px;
+  }
+
+  #adminApp #dashboard .dashboard-actions {
+    display: none;
+  }
+
+  #adminApp #dashboard .mobile-quick-actions:not([hidden]) {
+    display: block !important;
+  }
+
+  #adminApp #dashboard .mobile-quick-actions h3 {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  #adminApp #dashboard .mobile-quick-actions button {
+    min-block-size: 58px;
+  }
+}
+
+#adminApp #cashierHeaderBranchSlot .header-scope {
+  display: flex !important;
+  max-inline-size: none;
+}
+
+#adminApp #cashierHeaderBranchSlot:has(.header-scope) {
+  max-inline-size: none;
+}
+
+@media (min-width:1101px) {
+  #adminApp:not(:has(#pos.active)) .admin-header {
+    justify-content:start;
+    gap:12px;
+  }
+
+  #adminApp:not(:has(#pos.active)) .admin-header .admin-command-search {
+    max-inline-size:400px;
+    margin-inline:auto;
+  }
+
+  #adminApp #dashboard {
+    --dashboard-gap:var(--erp-grid-gap);
+  }
+
+  #adminApp #dashboard .dashboard-summary-metrics {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));
+    gap:var(--dashboard-gap);
+    margin-block-end:0;
+  }
+
+  #adminApp #dashboard .dashboard-summary-metrics .metric-card {
+    height:auto;
+    min-block-size:var(--erp-card-height);
+    padding:var(--erp-card-padding);
+    padding-inline-end:39px;
+    border-radius:var(--erp-card-radius);
+    align-items:flex-start;
+    gap:4px;
+  }
+
+  #adminApp #dashboard .dashboard-summary-metrics .metric-card strong {
+    align-self:flex-start;
+  }
+
+  #adminApp #dashboard .dashboard-summary-metrics .metric-icon {
+    inset-inline-start:auto;
+    inset-inline-end:12px;
+    inline-size:24px;
+    block-size:24px;
+  }
+
+  #adminApp #dashboard .dashboard-daily-actions > h2 {
+    margin-block-end:8px;
+  }
+
+  #adminApp #dashboard .dashboard-actions {
+    flex-wrap:wrap;
+    margin-block-end:0;
+  }
+
+  #adminApp #dashboard .dashboard-focus-card .panel-head h2 {
+    font-size:17px;
+  }
+
+  #adminApp #dashboard .desktop-monthly-target {
+    box-shadow:none;
+    margin-block:0;
+    border-radius:var(--erp-card-radius);
+  }
+}
+
+#adminApp #dashboard .dashboard-actions button:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#adminApp #bookings .booking-row-services {
+  margin: 0 0 4px;
+  padding-inline-start: 1em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#adminApp #dashboard .dashboard-upcoming-item > div {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

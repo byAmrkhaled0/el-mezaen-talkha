@@ -2,6 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 
 const terminal = new Set(['FCM_ACCEPTED','NO_RECIPIENTS','SUPPRESSED','FAILED_PERMANENT','FAILED_RETRY_EXHAUSTED']);
+export function workerDeliveryStatus(state) {
+  if (state === 'FCM_ACCEPTED') return 'PENDING_DELIVERY';
+  if (['RETRY','NO_RECIPIENTS','SUPPRESSED','FAILED_PERMANENT','FAILED_RETRY_EXHAUSTED'].includes(state)) return 'FAILED';
+  return 'PENDING_DELIVERY';
+}
 export function workerPushAllowed(user, profile, staff, device, branchId) {
   if (!user || user.disabled || user.customClaims?.role !== 'worker' || user.customClaims.mustChangePassword === true
       || profile?.role !== 'worker' || profile.active !== true || profile.mustChangePassword === true || profile.accessOperation

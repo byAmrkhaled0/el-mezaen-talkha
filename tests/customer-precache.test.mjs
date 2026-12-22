@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import fs f
 const code=fs.readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').replace('/*__OFFLINE_ASSETS__*/ []',JSON.stringify(['/admin/','/assets/admin-test.js','/firebase-config.js']));
 function worker(clientPaths,{fail=false}={}){
  const handlers={},saved=new Set(),added=[];
- const cache={match:async url=>saved.has(url)?{}:undefined,addAll:async urls=>{added.push(...urls);if(fail)throw Error('offline');urls.forEach(url=>saved.add(url));},add:async url=>saved.add(url)};
+ const cache={match:async url=>{const path=typeof url==='string'?url:new URL(url.url).pathname;if(!saved.has(path))return undefined;const type=path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':path==='/admin/'?'text/html':'application/octet-stream';return new Response('cached',{headers:{'content-type':type}});},addAll:async urls=>{added.push(...urls);if(fail)throw Error('offline');urls.forEach(url=>saved.add(url));},add:async url=>saved.add(url)};
  const self={location:{origin:'https://example.test'},clients:{matchAll:async()=>clientPaths.map(path=>({url:'https://example.test'+path}))},skipWaiting(){},addEventListener:(name,cb)=>handlers[name]=cb};
  vm.runInNewContext(code,{self,caches:{open:async()=>cache},URL,console});
  return {added,saved,async install(){let done;handlers.install({waitUntil:p=>done=p});await done;},async ready(path){let done,answer;handlers.message({source:{url:path},data:{type:'OFFLINE_READY'},ports:[{postMessage:v=>answer=v}],waitUntil:p=>done=p});await done;return answer;}};

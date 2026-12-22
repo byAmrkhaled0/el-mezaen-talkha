@@ -14,7 +14,7 @@ export function isGuideTargetVisible(node,win=window) {
   const style=win.getComputedStyle(node);
   return style.display!=='none'&&style.visibility!=='hidden'&&node.getClientRects().length>0;
 }
-export function mountPageGuide({role='admin',uid='',section='',anchor}={}) {
+export function mountPageGuide({role='admin',uid='',section='',anchor,autoStart=()=>true,showLauncher=true}={}) {
   if(!isAdminGuideContext(location.pathname,role))return {refresh(){},start(){return false;},dispose(){}};
   let context={role,uid,section},steps=[],index=0,returnFocus,timer,positionFrame,disposed=false,autoShown=false,noteSequence=0;
   const sessionSeen=new Set();
@@ -23,7 +23,7 @@ export function mountPageGuide({role='admin',uid='',section='',anchor}={}) {
   const create=(tag,className,text)=>{const n=document.createElement(tag);n.className=className;if(text)n.textContent=text;return n;};
   const button=create('button','mz-guide-launch');button.type='button';button.hidden=true;button.dataset.pageGuide='';
   const host=()=>[...document.querySelectorAll('.cashier-header-tools,.header-actions')].find(n=>isGuideTargetVisible(n))||anchor||document.querySelector('main');
-  host()?.append(button);
+  if(showLauncher)host()?.append(button);
   const dialog=create('dialog','mz-guide-dialog');dialog.setAttribute('aria-labelledby','mzGuideTitle');dialog.setAttribute('aria-describedby','mzGuideBody');
   const spot=create('div','mz-guide-spot');spot.setAttribute('aria-hidden','true');
   const card=create('section','mz-guide-card'),count=create('p','mz-guide-count'),title=create('h2',''),body=create('p','mz-guide-body');
@@ -64,14 +64,14 @@ export function mountPageGuide({role='admin',uid='',section='',anchor}={}) {
     s.target?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});position();next.focus({preventScroll:true});
   }
   function start(automatic=false){
-    if(disposed||!ready()||dialog.open)return false;
+    if(disposed||!ready()||dialog.open||automatic&&seen())return false;
     if(automatic&&(document.hidden||document.activeElement?.matches('input,textarea,select,[contenteditable="true"]')))return false;
     const opened=[...document.querySelectorAll('dialog[open]')].filter(n=>n!==dialog);
     if(opened.length)return false;
     steps=guideSteps(context).map(s=>({...s,target:targetFor(s.selector)})).filter(s=>!s.selector||s.target);
     if(!automatic&&steps.length>1&&!steps[0].selector)steps.shift();
     if(!steps.length)return false;
-    index=0;returnFocus=document.activeElement;autoShown=automatic;dialog.showModal();paint();return true;
+    index=0;returnFocus=document.activeElement;autoShown=automatic;dialog.showModal();if(automatic)remember();paint();return true;
   }
   function close(mark=true){if(!dialog.open)return;if(mark)remember();dialog.close();spot.hidden=true;if(returnFocus?.isConnected&&isGuideTargetVisible(returnFocus))returnFocus.focus({preventScroll:true});}
   skip.addEventListener('click',()=>close(true));back.addEventListener('click',()=>{if(index>0){index--;paint();}});
@@ -96,12 +96,12 @@ export function mountPageGuide({role='admin',uid='',section='',anchor}={}) {
       }
     }
   }
-  function queueAuto(){clearTimeout(timer);if(!ready()||seen())return;timer=setTimeout(()=>{if(!start(true)&&!seen()&&ready())timer=setTimeout(()=>start(true),3000);},1200);}
+  function queueAuto(){clearTimeout(timer);if(!ready()||seen()||!autoStart(context))return;timer=setTimeout(()=>{if(!start(true)&&!seen()&&ready())timer=setTimeout(()=>start(true),3000);},1200);}
   function refresh(nextContext={}){
     const changed=context.uid!== (nextContext.uid??context.uid)||context.role!==(nextContext.role??context.role)||context.section!==(nextContext.section??context.section);
     if(changed)close(autoShown);
     context={...context,...nextContext};language();button.hidden=!ready();
-    const placement=host();if(placement&&button.parentElement!==placement)placement.append(button);
+    if(showLauncher){const placement=host();if(placement&&button.parentElement!==placement)placement.append(button);}
     decorate();queueAuto();
   }
   function onRoute(){close(autoShown);refresh();}

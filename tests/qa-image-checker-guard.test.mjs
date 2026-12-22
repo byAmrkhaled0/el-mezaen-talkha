@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {spawnSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+const source=fs.readFileSync(new URL('./phase11-3-1-release.test.mjs',import.meta.url),'utf8');
+const start=source.indexOf('function assertCheckerResult('),end=source.indexOf("\ntest('all generated premium assets decode",start);
+assert.ok(start>=0&&end>start);
+const check=vm.runInNewContext('('+source.slice(start,end).trim()+')',{assert});
+const good={pid:123,status:0,signal:null,error:undefined,stdout:'PASS: 40 premium assets decoded; dimensions and responsive pairs verified',stderr:'',qaCommand:'approved-python',qaArgs:['scripts/verify-premium-assets.py','synthetic-root']};
+const failed=reason=>({...good,status:1,stdout:'',stderr:'Traceback: scripts/verify-premium-assets.py\n'+reason+' package-premium-2-1280.webp'});
+test('accepts checker success with a real exit status and success marker',()=>check(good,0));
+for(const [kind,reason]of [['empty','AssertionError: Empty asset:'],['missing','AssertionError: Missing asset:'],['corrupt','PIL.UnidentifiedImageError: cannot identify image file']])test('accepts specific '+kind+' checker rejection',()=>check(failed(reason),1,kind));
+for(const code of ['ENOENT','EPERM','EACCES'])test('startup '+code+' cannot pass as image rejection',()=>{
+ const error=Object.assign(new Error('synthetic startup failure'),{code});
+ assert.throws(()=>check({...failed('AssertionError: Empty asset:'),pid:0,status:null,error},1,'empty'),e=>e.message.includes(code)&&e.message.includes('approved-python'));
+});
+test('null status never passes a negative test',()=>assert.throws(()=>check({...failed('AssertionError: Empty asset:'),status:null},1,'empty')));
+test('signal never passes a negative test',()=>assert.throws(()=>check({...failed('AssertionError: Empty asset:'),signal:'SIGTERM'},1,'empty')));
+test('missing PIL cannot pass even when the interpreter exits 1',()=>assert.throws(()=>check(failed("ModuleNotFoundError: No module named 'PIL'"),1,'empty')));
+test('wrong assertion cannot pass as intended invalid-image rejection',()=>assert.throws(()=>check(failed('AssertionError: unrelated'),1,'empty')));
+test('absent checker traceback cannot prove the checker ran',()=>assert.throws(()=>check({...failed('AssertionError: Empty asset:'),stderr:'AssertionError: Empty asset: package-premium-2-1280.webp'},1,'empty')));
+test('missing positive PASS marker cannot prove successful validation',()=>assert.throws(()=>check({...good,stdout:''},0)));
+test('a real interpreter startup failure cannot pass as invalid-image rejection',()=>{
+ const command=path.join(tmpdir(),'el-mezaen-qa-deliberately-absent-python.exe');
+ assert.equal(fs.existsSync(command),false);
+ const result=Object.assign(spawnSync(command,[],{encoding:'utf8'}),{qaCommand:command,qaArgs:[]});
+ const diagnostic={command,args:[],pid:result.pid,status:result.status??null,signal:result.signal??null,error:result.error?{code:result.error.code??null,message:result.error.message}:null,stdout:result.stdout??null,stderr:result.stderr??null};
+ if(process.env.QA_STARTUP_EVIDENCE)fs.writeFileSync(process.env.QA_STARTUP_EVIDENCE,JSON.stringify(diagnostic,null,2));
+ assert.equal(result.error?.code,'ENOENT');assert.equal(result.status,null);
+ assert.throws(()=>check(result,1,'empty'),error=>error.message.includes('ENOENT'));
+});

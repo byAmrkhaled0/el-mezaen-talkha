@@ -37,3 +37,32 @@
 .worker-booking-decisions button{min-height:44px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit}
 .worker-booking-decisions button:first-child{background:#245b78;color:#fff;border-color:#245b78}
 /* END booking decision controls */
+
+/* ERP_WORKER_LAYOUT_BEGIN — existing workspace, screen only. */
+@media screen {
+ body.worker-app #workerMain{min-inline-size:0;padding-inline:clamp(16px,3vw,32px)}
+ body.worker-app #workerMain :is(.worker-panel,.attendance-card,.worker-home-panel,.worker-home-push){padding:24px;border-radius:16px;min-inline-size:0;border-width:1px}
+ body.worker-app #workerMain :is(.worker-panel,.worker-home-panel,.attendance-card) :is(h2,h3){line-height:1.6;margin-block:0 12px}
+ body.worker-app #workerMain .worker-screen>h2{font-size:22px;margin-block:0 16px}
+ body.worker-app #workerMain :is(.worker-panel,.attendance-card) p{line-height:1.8;overflow-wrap:anywhere}
+ body.worker-app #workerMain :is(.worker-layout,.worker-screen,.worker-home-history,.worker-actions){gap:16px;min-inline-size:0}
+ body.worker-app #workerMain .worker-history-card{padding:18px;border-radius:14px;min-inline-size:0;overflow-wrap:anywhere}
+ body.worker-app #workerMain .worker-intro{padding:24px;gap:20px;border-radius:18px;flex-wrap:wrap}
+ body.worker-app #workerMain .worker-intro h1{font-size:clamp(24px,3vw,30px);line-height:1.5;overflow-wrap:anywhere}
+ body.worker-app #workerMain :is(input,select,textarea){box-sizing:border-box;max-inline-size:100%;min-inline-size:0;border-radius:10px;font:inherit;line-height:1.6}
+ body.worker-app #workerMain :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select){min-block-size:48px;padding:10px 12px}
+ body.worker-app #workerMain textarea{padding:12px;resize:vertical}
+ body.worker-app #workerMain .worker-actions button{min-block-size:48px;line-height:1.6;white-space:normal;max-inline-size:100%}
+ body.worker-app .worker-nav{border-radius:16px;gap:6px}
+ body.worker-app .worker-nav button{min-block-size:52px;border-radius:12px;line-height:1.5;white-space:normal}
+}
+@media screen and (max-width:720px) {
+ body.worker-app #workerMain{padding-inline:16px}
+ body.worker-app #workerMain :is(.worker-panel,.attendance-card,.worker-home-panel,.worker-home-push){padding:16px}
+ body.worker-app #workerMain .worker-screen>h2{font-size:20px}
+ body.worker-app #workerMain .worker-intro{gap:12px;padding:18px}
+ body.worker-app #workerMain :is(input,select,textarea){font-size:16px}
+ body.worker-app #workerMain .worker-actions button{flex:1 1 160px}
+ body.worker-app #workerMain .worker-home-history{grid-template-columns:minmax(0,1fr)}
+}
+/* ERP_WORKER_LAYOUT_END */
