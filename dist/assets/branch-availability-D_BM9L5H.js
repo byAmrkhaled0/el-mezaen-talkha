@@ -1,0 +1,1 @@
+const n=(a,r=!1)=>r&&a?.branchId==="all"||Array.isArray(a?.branchIds)&&a.branchIds.length>0,c=(a,r,s=!1)=>!!(r&&(s&&a?.branchId==="all"||Array.isArray(a?.branchIds)&&a.branchIds.includes(r)));export{c as a,n as h};

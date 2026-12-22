@@ -75,3 +75,20 @@ test("App Check is probed once for startup and retried from Admin error UI witho
   assert.match(api, /Optional marketing access fails closed/);
   assert.equal(isAppCheckFailure(failure("appCheck/fetch-status-error")), true);
 });
+
+test("a pending callable never retries using a replacement account", async () => {
+  for (const duringRefresh of [false, true]) {
+    const other = { getIdToken: async () => { throw Error("replacement account must not refresh"); } };
+    const auth = authWithToken(async () => { auth.currentUser = other; });
+    let attempts = 0;
+    await assert.rejects(retryAuthenticatedCall(async () => {
+      attempts++;
+      if (!duringRefresh) auth.currentUser = other;
+      throw failure("functions/unauthenticated");
+    }, {}, auth, async () => { throw Error("replacement account must stay signed in"); }), {
+      code: "functions/session-changed"
+    });
+    assert.equal(attempts, 1);
+    assert.equal(auth.currentUser, other);
+  }
+});

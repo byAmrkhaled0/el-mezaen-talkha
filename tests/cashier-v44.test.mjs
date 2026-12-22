@@ -40,7 +40,7 @@ test("transactions default to compact seven KPI row, actions, filters, table and
 test("POS creation and existing cash actions remain reachable from transaction dashboard", async () => {
   const [html, js, css] = await Promise.all([read("admin/index.html"), read("src/admin.js"), read("src/admin.css")]);
   for (const action of ["data-new-pos", "data-cashier-payments", 'data-cash-shortcut="CASH_IN"', 'data-cash-shortcut="CASH_OUT"', 'data-go="expenses"']) assert.ok(html.includes(action), action);
-  assert.match(js, /async function openNewPosDraft\(\)[\s\S]*?await showSection\("pos"\);\s*setPosView\("new"\)/);
+  assert.match(js, /async function openNewPosDraft\(\)[\s\S]*?await showSection\("pos", \{ openingPosDraft: true \}\);[\s\S]*?setPosView\("new"\)/);
   assert.match(js, /const cashShortcut = event\.target\.closest\("\[data-cash-shortcut\]"\)/);
   assert.match(css, /#pos\[data-pos-view="receipts"\] \.pos-layout\{display:none\}/);
   assert.match(css, /#pos\[data-pos-view="new"\] \.cashier-transaction-overview/);
@@ -54,5 +54,6 @@ test("legacy selector inventory and admin sections survive the presentation chan
   assert.equal(fixture.dataBindings.length, 102);
   for (const id of fixture.ids) assert.ok(ids.has(id), `missing ID ${id}`);
   for (const [attr, value] of fixture.dataBindings) assert.ok(html.includes(value === null ? ` ${attr}` : `${attr}="${value}"`), `missing binding ${attr}=${value}`);
-  assert.equal([...html.matchAll(/class="admin-section" id="([^"]+)"/g)].filter(match => !["workspaceHome", "cashierGoals", "mobileContent", "workerRequests", "websiteContent", "adminAssistant", "workerTargets"].includes(match[1])).length, 33);
+  assert.ok(html.includes('class="admin-section" id="personalSettings"'));
+  assert.equal([...html.matchAll(/class="admin-section" id="([^"]+)"/g)].filter(match => !["workspaceHome", "cashierGoals", "mobileContent", "workerRequests", "websiteContent", "adminAssistant", "workerTargets", "personalSettings"].includes(match[1])).length, 33);
 });

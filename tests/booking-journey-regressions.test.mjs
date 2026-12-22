@@ -1,3 +1,4 @@
+import {verifyBookingEligibilityContract} from './helpers/qa-historical-contracts.mjs';
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -46,9 +47,9 @@ test("booking time picker is driven by server availability rather than opening-h
   assert.doesNotMatch(app, /for \(let mins = openH \* 60 \+ openM;/);
 });
 
-test("availability and booking creation share staff eligibility rules and booked-slot data", () => {
+test("availability and booking creation share staff eligibility rules and booked-slot data", async () => {
   assert.match(backend, /export const getAvailableSlots = onCall/);
-  assert.match(backend, /loadBookingCandidates\(branchId, requestedStaffId, duration\)/);
+  await verifyBookingEligibilityContract();
   assert.match(backend, /staffCanServeInterval/);
   assert.match(backend, /where\("status", "in", \["pending", "confirmed", "arrived"\]\)/);
   assert.match(backend, /activeBookingLockIds\(\{ docs: bookingSnapshot\.docs\.filter\(item => item\.id !== excludeBookingId\) \}, branchId\)/);

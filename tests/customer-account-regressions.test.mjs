@@ -43,6 +43,17 @@ test("booking and management actions enforce authenticated ownership in the back
   assert.match(rules, /match \/\{document=\*\*\}/);
 });
 
+test("public booking management restores the customer session before protected callables", () => {
+  assert.match(client, /async function customerAuthSession\(\)[\s\S]*getAuth\(app\)[\s\S]*connectLocalAuth\(auth,connectAuthEmulator\)[\s\S]*auth\.authStateReady\(\)[\s\S]*auth\.currentUser\?\.phoneNumber/);
+  for (const name of ["getCustomerBooking", "cancelCustomerBooking"]) {
+    const start = client.indexOf(`export async function ${name}`);
+    const end = client.indexOf("\n}", start) + 2;
+    const section = client.slice(start, end);
+    assert.ok(section.indexOf("customerAuthSession()") < section.indexOf(`callFunction("${name}"`), `${name} initializes customer auth before sending`);
+    assert.match(section, /code: "unauthenticated"/);
+  }
+});
+
 test("cancel and reschedule update lock and booking in one transaction with race guard", () => {
   const cancel = backend.slice(backend.indexOf("export const cancelCustomerBooking"), backend.indexOf("function scopedQueries"));
   assert.match(cancel, /booking\.status === "cancelled" && booking\.cancellationSource === "customer"/);

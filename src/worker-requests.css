@@ -23,3 +23,27 @@
  .request-center label:has(input[type=checkbox]){flex-direction:row;align-items:center;min-height:44px}
  html:not([data-theme=dark]) .worker-app .request-center :is(input,select,textarea){background:#fff;color:#245873;border-color:#e6edf3}
 }
+
+/* Staff portal filters share one grid; the worker portal keeps its own toolbar. */
+#adminApp #workerRequests [data-request-toolbar] {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr)) auto;
+  gap:8px;
+  align-items:end;
+  margin-block-end:12px;
+}
+#adminApp #workerRequests [data-request-toolbar] label {
+  display:grid;
+  gap:4px;
+  min-inline-size:0;
+}
+#adminApp #workerRequests [data-request-toolbar] :is(select,button) {
+  min-block-size:44px;
+  max-inline-size:100%;
+}
+#adminApp #workerRequests [data-request-toolbar] select { inline-size:100%; }
+#adminApp #workerRequests [data-request-status]:empty { display:none; }
+@media(max-width:520px) {
+  #adminApp #workerRequests [data-request-toolbar] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #adminApp #workerRequests [data-request-refresh] { grid-column:1/-1; }
+}

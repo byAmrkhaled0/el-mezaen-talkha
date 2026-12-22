@@ -2,13 +2,19 @@
 $ErrorActionPreference='Stop'
 Set-Location -LiteralPath $PSScriptRoot
 function Check-Exit([string]$Step){if($LASTEXITCODE -ne 0){throw "$Step failed (exit $LASTEXITCODE). Stop and inspect the error above."}}
+if($Mode -eq 'Build'){
+  & node scripts/validate-function-inventory.mjs
+  Check-Exit 'Validate local candidate Functions inventory'
+} else {
+  & node scripts/validate-function-inventory.mjs --require-approved
+  Check-Exit 'Require owner-approved exact Functions inventory before cloud access'
+}
 & node scripts/verify-firestore-indexes.mjs
 Check-Exit 'Validate Firestore index definitions'
 $project='el-mezaen-talkha'
-$deferred=@('customerAiAgent','adminBusinessAssistant')
-$source=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'functions/src/index.js'))
-$expected=@([regex]::Matches($source,'(?m)^export const (\w+)\s*=') | ForEach-Object {$_.Groups[1].Value} | Where-Object {$_ -notin $deferred} | Sort-Object -Unique)
-if($expected.Count -ne 128){throw 'Unexpected function inventory. Review this release before deployment.'}
+$manifest=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'FUNCTIONS-DEPLOY-CANDIDATE.json') -Raw | ConvertFrom-Json
+$expected=@($manifest.functions | ForEach-Object {$_.name})
+$deferred=@($manifest.explicitlyDeferred | ForEach-Object {$_.name})
 function Get-Inventory {
   $raw=(& firebase functions:list --project $project --json | Out-String)
   Check-Exit 'Read cloud function inventory'
@@ -28,21 +34,23 @@ if($Mode -eq 'Build'){
 $remote=@(Get-Inventory)
 if($Mode -eq 'Verify'){
   $missing=@($expected|Where-Object {$_ -notin $remote.id})
+  $unexpected=@($remote|Where-Object {$_.id -notin $expected -and $_.id -notin $deferred})
   $inactive=@($remote|Where-Object {$_.id -in $expected -and $_.state -ne 'ACTIVE'})
   if($missing.Count){throw ('Missing functions: '+($missing -join ', '))}
+  if($unexpected.Count){throw ('Unreviewed deployed functions: '+(($unexpected.id|Sort-Object -Unique) -join ', '))}
   if($inactive.Count){throw ('Inactive functions: '+($inactive.id -join ', '))}
-  Write-Output 'PASS: all 128 non-model functions are deployed and ACTIVE. This checks deployment state, not live business transactions.'
-  Write-Output 'Deferred model endpoints: customerAiAgent, adminBusinessAssistant.'
+  Write-Output ("PASS: all $($expected.Count) owner-approved candidate functions are deployed and ACTIVE. This checks deployment state, not live business transactions.")
+  Write-Output ('Explicitly deferred: '+($deferred -join ', '))
   exit 0
 }
-# The shared live-role contract affects the entire backend. Deploy the complete
-# explicit non-model allowlist so no old authorization remains on an endpoint.
+# Deployment requires prior owner approval of the exact candidate inventory.
+# The local guard above validates names and metadata before any cloud command.
 # No deletion, force flag, data import, or global AI secret parameter is used.
 $names=@($expected)
 if(@($names|Where-Object {$_ -notin $expected}).Count){throw 'Deployment selection contains an unexpected function.'}
 $selector=($names|ForEach-Object {'functions:'+$_}) -join ','
 Write-Output ('Deploying '+$names.Count+' new or changed functions: '+($names -join ', '))
-Write-Output 'For the four background retry handlers, Firebase may ask to enable retries. This release includes bounded failure handling and tested durable notification deduplication.'
+Write-Output 'Review trigger retry settings and mixed-version compatibility before authorizing any deployment.'
 & firebase deploy --project $project --only $selector
 Check-Exit 'Backend deployment'
 Write-Output 'Backend deploy finished. Run this script again with -Mode Verify.'

@@ -90,8 +90,9 @@ export function attendanceShiftEngine({db,Timestamp,FieldValue,HttpsError,hash,r
     if(!['worker','cashier','manager','media'].includes(role)||typeof cursor!=='string'||cursor.includes('/'))fail('invalid-argument','حدد الدور');
     let q=db.collection('users').where('role','==',role).orderBy('__name__').limit(101);if(cursor)q=q.startAfter(cursor);
     const result=await q.get(),docs=result.docs.slice(0,100);
-    const settings=await Promise.all(docs.map(d=>db.doc(`attendancePolicies/${key(d.id)}`).get()));
-    return {items:docs.map((d,i)=>({uid:d.id,staffId:d.data().staffId||null,name:d.data().name||d.data().username||'حساب موظف',role,active:d.data().active===true,branchIds:d.data().branchIds||[],durationMinutes:settings[i].exists?settings[i].data()?.durationMinutes:480,version:settings[i].data()?.version||0})),nextCursor:result.docs.length>100?docs.at(-1).id:null};
+    const policySnapshots=docs.length?await db.getAll(...docs.map(d=>db.doc(`attendancePolicies/${key(d.id)}`))):[];
+    const policies=new Map(policySnapshots.map(snapshot=>[snapshot.id,snapshot]));
+    return {items:docs.map(d=>{const setting=policies.get(key(d.id));return {uid:d.id,staffId:d.data().staffId||null,name:d.data().name||d.data().username||'حساب موظف',role,active:d.data().active===true,branchIds:d.data().branchIds||[],durationMinutes:setting?.exists?setting.data()?.durationMinutes:480,version:setting?.data()?.version||0}}),nextCursor:result.docs.length>100?docs.at(-1).id:null};
   }
   async function setPolicy(request){
     await requireLiveAdmin(request);

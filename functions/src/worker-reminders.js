@@ -1,5 +1,13 @@
 import { createHash } from 'node:crypto';
-export const reminderVersion = b => createHash('sha256').update(JSON.stringify([b?.branchId, b?.staffId, b?.bookingDate, b?.bookingTime])).digest('hex').slice(0, 32);
+export const reminderVersion = b => {
+  const assigned = [...new Set([
+    ...(Array.isArray(b?.workerIds) ? b.workerIds : []),
+    ...(Array.isArray(b?.items) ? b.items.map(item => item?.workerId) : []),
+    b?.staffId
+  ].filter(id => typeof id === 'string' && id && !['none', 'any'].includes(id)))].sort();
+  const revision = Number.isSafeInteger(Number(b?.orderRevision)) && Number(b?.orderRevision) >= 0 ? Number(b.orderRevision) : 0;
+  return createHash('sha256').update(JSON.stringify([b?.branchId, assigned, revision, b?.bookingDate, b?.bookingTime])).digest('hex').slice(0, 32);
+};
 import {cairoAppointmentMillis} from './cairo-time.js';
 export {cairoAppointmentMillis} from './cairo-time.js';
 export function reminderEligible(booking, now = Date.now()) {

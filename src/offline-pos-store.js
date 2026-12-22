@@ -69,6 +69,34 @@ export function createOfflineStore({indexedDB = globalThis.indexedDB, crypto = g
       tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error||new Error('قائمة الشيكات على الجهاز ممتلئة أو الشيك محفوظ بالفعل؛ راجع المزامنة'));
     });
   }
+  async function updateSale(uid, id, transition) {
+    const recordId = JSON.stringify([uid, 'sale', id]);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const row = await transaction('records', 'readonly', store => store.get(recordId));
+      if (!row) return false;
+      const next = transition(await unseal(row));
+      if (!next) return false;
+      const sealed = await seal(uid, next);
+      const db = await open();
+      const written = await new Promise((resolve, reject) => {
+        let updated = false;
+        const tx = db.transaction('records', 'readwrite');
+        const records = tx.objectStore('records');
+        const request = records.get(recordId);
+        request.onsuccess = () => {
+          const live = request.result;
+          // The encryption IV identifies the exact ciphertext version read above.
+          if (!live || !row.iv.every((byte, index) => byte === live.iv[index])) return;
+          records.put({...live, ...sealed, updatedAt: Date.now()});
+          updated = true;
+        };
+        tx.oncomplete = () => resolve(updated);
+        tx.onabort = tx.onerror = () => reject(tx.error);
+      });
+      if (written) return true;
+    }
+    throw new Error('تعذر تحديث المزامنة. أعد المحاولة');
+  }
   async function prune(uid) {
     const rows=(await list(uid,'sale')).filter(sale=>sale.status==='confirmed').sort((a,b)=>b.createdAt-a.createdAt).slice(100);
     for(const row of rows)await transaction('records','readwrite',store=>store.delete(JSON.stringify([uid,'sale',row.id])));
@@ -90,5 +118,5 @@ export function createOfflineStore({indexedDB = globalThis.indexedDB, crypto = g
     const db=await open();
     await new Promise((resolve,reject)=>{const tx=db.transaction('records','readwrite'),store=tx.objectStore('records'),request=store.getAll();request.onsuccess=()=>{for(const row of request.result)if(row.uid===uid&&['read','context'].includes(row.type))store.delete(row.id);};tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error);});
   }
-  return {put,get,list,insertSale,prune,lease,clearCached};
+  return {put,get,list,insertSale,updateSale,prune,lease,clearCached};
 }

@@ -47,10 +47,39 @@ export function branchRequestHandlers(d) {
     const branchId=await access(r),group=r.data?.group;
     if(!['customer','needs'].includes(group))fail('invalid-argument','مجموعة الطلبات غير صحيحة');
     if(group==='customer')d.requirePermission(r,'bookings');
-    let query=d.db.collection('branchWorkRequests').where('branchId','==',branchId).where('group','==',group).orderBy('createdAt','desc');
-    if(r.data?.cursor){if(!identifier(r.data.cursor))fail('invalid-argument','مرجع الصفحة غير صحيح');const cursor=await d.db.doc('branchWorkRequests/'+r.data.cursor).get();if(!cursor.exists||cursor.data().branchId!==branchId||cursor.data().group!==group)fail('permission-denied','الصفحة خارج نطاق الطلب');query=query.startAfter(cursor);}
-    const result=await query.limit(21).get(),page=result.docs.slice(0,20);
-    return {branchId,group,items:page.map(view),nextCursor:result.size>20?page.at(-1).id:null};
+    const { status, cursor: cursorId } = r.data;
+    const open = status === 'open';
+    if (status !== undefined && (!open || group !== 'needs'))
+      fail('invalid-argument', 'فلتر الحالة غير متاح لهذه المجموعة');
+
+    const base = d.db.collection('branchWorkRequests').where('branchId','==',branchId).where('group','==',group);
+    async function readCursor(get) {
+      if (!cursorId) return null;
+      if (!identifier(cursorId)) fail('invalid-argument','مرجع الصفحة غير صحيح');
+      const cursor = await get(d.db.doc('branchWorkRequests/'+cursorId));
+      if (!cursor.exists || cursor.data().branchId !== branchId || cursor.data().group !== group)
+        fail('permission-denied', 'الصفحة خارج نطاق الطلب');
+      return cursor;
+    }
+    function pageQuery(query, cursor) {
+      return (cursor ? query.startAfter(cursor) : query).limit(21);
+    }
+    let docs;
+    if (open) {
+      // Both status streams must see the same snapshot if a request changes status.
+      docs = await d.db.runTransaction(async tx => {
+        const cursor = await readCursor(ref => tx.get(ref));
+        const results = await Promise.all(['NEW','IN_PROGRESS'].map(value =>
+          tx.get(pageQuery(base.where('status','==',value).orderBy('__name__'), cursor))));
+        return results.flatMap(result => result.docs).sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+      }, {readOnly:true});
+    } else {
+      const cursor = await readCursor(ref => ref.get());
+      docs = (await pageQuery(base.orderBy('createdAt','desc'), cursor).get()).docs;
+    }
+    const page = docs.slice(0,20);
+    return {branchId,group,items:page.map(view),nextCursor:docs.length>20?page.at(-1).id:null,
+      ...(open ? {status:'open'} : {})};
   }
   async function update(r) {
     const branchId=await access(r),input=r.data||{};

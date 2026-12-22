@@ -1,45 +1,64 @@
 /* Shared internal surfaces. Overrides old role-specific white surfaces without affecting public pages. */
-#adminApp{--visual-radius:14px;--visual-gap:12px}
+#adminApp {
+  --visual-radius:14px;
+  --visual-gap:12px;
+  --erp-card-radius:17px;
+  --erp-card-height:86px;
+  --erp-card-padding:10px 11px;
+  --erp-grid-gap:clamp(9px, 1vw, 15px);
+  --erp-action-height:36px;
+  --erp-action-padding:6px 12px;
+  --erp-action-radius:10px;
+  --erp-field-height:36px;
+}
 #adminApp .admin-main{min-width:0}
 #adminApp :is(button,input,select,textarea):focus-visible{outline:3px solid var(--control-focus,#087f88);outline-offset:3px}
 #adminApp :is(.admin-panel,.entity-card,.team-now-card){padding:clamp(14px,1.5vw,22px)}
 #adminApp :is(.admin-panel,.entity-card,.team-now-card,.metric-card){min-width:0;overflow-wrap:anywhere}
 #adminApp :is(.toolbar,.panel-head,.transaction-actions){row-gap:10px}
-#adminApp .admin-section>.panel-head{margin-bottom:16px}
-#adminApp :is(.small-button,.toolbar button){min-height:44px;font-size:14px;font-weight:700;line-height:1.5}
+#adminApp .admin-section>.panel-head{margin-bottom:12px}
+#adminApp :is(.small-button,.toolbar button){min-height:36px;font-size:13px;font-weight:700;line-height:1.4}
 #adminApp :is(.admin-panel,.entity-card,.metric-card,.transaction-table,.cashier-table-pagination,.team-now-card){background:var(--panel);color:var(--text);border-color:var(--line);box-shadow:none;border-radius:var(--visual-radius)}
 #adminApp #calendar .panel-head{background:var(--panel);color:var(--text);border:1px solid var(--line);padding:16px;border-radius:var(--visual-radius)}
-#adminApp #calendar .toolbar :is(input,select){background:var(--control-bg);color:var(--control-ink);border-color:var(--control-line);min-height:44px}
+#adminApp #calendar .toolbar :is(input,select){background:var(--control-bg);color:var(--control-ink);border-color:var(--control-line);min-height:36px}
 #adminApp :is(.panel-head h2,.pos-flow-heading strong,.pos-workspace-column h3,.v7-print-heading h2){color:var(--text)}
 #adminApp .panel-head p{color:var(--muted);font-size:13px;line-height:1.7}
-#adminApp :is(.transaction-toolbar input,.transaction-toolbar select){background:var(--control-bg);color:var(--control-ink);border-color:var(--control-line);min-height:44px;font-size:14px}
+#adminApp :is(.transaction-toolbar input,.transaction-toolbar select){background:var(--control-bg);color:var(--control-ink);border-color:var(--control-line);min-height:36px;font-size:13px}
 #adminApp :is(.transaction-table th,.transaction-table td){color:var(--text);border-color:var(--line);font-size:13px;line-height:1.6;padding:12px}
 #adminApp .transaction-table th{background:var(--bg2);font-weight:700}
 #adminApp .transaction-table td small{color:var(--muted);font-size:12px}
 #adminApp .transaction-table td:nth-child(2) b{color:var(--control-focus)}
 #adminApp :is(.transaction-table .status-pill,.transaction-kpi-icon){background:var(--bg2);color:var(--text);border:1px solid var(--line)}
-#adminApp .metric-card{height:auto;min-height:94px;padding:14px 16px;border:1px solid var(--line);border-top:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0}
+#adminApp .metric-card{height:auto;min-height:86px;padding:10px 12px;border:1px solid var(--line);border-top:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0}
 #adminApp .metric-card::before{display:none}
 #adminApp .metric-card>span:not(.transaction-kpi-icon){color:var(--muted);font-size:13px;line-height:1.5;white-space:normal;max-width:100%}
 #adminApp .metric-card strong{font-family:Tajawal,system-ui,sans-serif;font-size:clamp(20px,1.6vw,26px);font-weight:800;line-height:1.4;color:var(--text);margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;unicode-bidi:plaintext}
 #adminApp .metric-card.primary-metric{background:var(--control-primary);color:#fff;border-color:var(--control-primary)}
 #adminApp .metric-card.primary-metric :is(strong,span){color:#fff}
-#adminApp .transaction-kpi-grid .metric-card{min-height:96px;padding-inline-end:42px;background:var(--panel)}
+#adminApp .transaction-kpi-grid .metric-card{min-height:86px;padding-inline-end:42px;background:var(--panel)}
 #adminApp .transaction-kpi-grid .metric-card.primary-metric{background:var(--control-primary)}
 #adminApp .transaction-kpi-icon{inset-inline-end:12px;inset-inline-start:auto;top:14px;width:24px;height:24px}
 #adminApp :is(.metric-grid,.metric-grid.compact,.cashier-shift-breakdown,.transaction-kpi-grid,.booking-list-summary){gap:var(--visual-gap)}
 #adminApp #cash :is(.metric-grid.compact,.cashier-shift-breakdown){grid-template-columns:repeat(4,minmax(0,1fr))}
 #adminApp .cashier-table-pagination{background:var(--panel);color:var(--text);border-top:1px solid var(--line);font-size:13px}
 #adminApp #sidebar{background:var(--panel)!important;color:var(--text);border-color:var(--line);padding-top:8px;position:sticky;top:0}
-#adminApp #sidebar .admin-brand{padding-inline-end:48px;min-height:68px;justify-content:start}
-#adminApp #sidebar nav button{background:transparent;color:var(--text);border:1px solid transparent;box-shadow:none;min-height:44px;border-radius:10px;font-size:14px;padding:10px 12px;line-height:1.5;gap:10px}
+#adminApp #sidebar .admin-brand{box-sizing:border-box;padding:48px 8px 8px;min-height:88px;margin:0 0 8px;display:flex;align-items:center;justify-content:center;border-color:var(--line)}
+#adminApp #sidebar .admin-brand > img{display:block;flex:none;inline-size:clamp(100px,7.5vw,115px);max-inline-size:100%;block-size:auto;aspect-ratio:107/27;object-fit:contain}
+#adminApp #sidebar .admin-brand strong{color:var(--admin-text)}
+#adminApp #sidebar .admin-brand small{color:var(--admin-muted)}
+html[data-admin-layout=cashier] #adminApp #sidebar .admin-brand{justify-content:center}
+#adminApp #sidebarDismiss{top:7px;inset-inline-end:7px;width:36px;height:36px;min-width:36px;min-height:36px}
+#adminApp #sidebar nav button{background:transparent;color:var(--text);border:1px solid transparent;box-shadow:none;min-height:40px;border-radius:10px;font-size:13px;padding:7px 10px;line-height:1.4;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#adminApp #sidebar nav button>.nav-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #adminApp #sidebar nav button:hover{background:var(--control-hover);border-color:var(--line)}
 #adminApp #sidebar nav button.active{background:var(--control-primary);color:#fff;border-color:var(--control-primary)}
 #adminApp #sidebar .nav-icon{background:var(--bg2)!important;color:var(--muted);border-radius:8px}
 #adminApp #sidebar button.active .nav-icon{background:#ffffff20!important;color:#fff}
-#adminApp #sidebarDismiss{position:absolute;inset-inline-end:10px;top:16px;width:44px;height:44px;min-width:44px;padding:0;display:grid;place-items:center;font:26px/1 system-ui;background:var(--bg2);color:var(--text);border:1px solid var(--line);z-index:2}
+#adminApp #sidebarDismiss{--sidebar-close-size:36px;position:absolute;inset-inline-end:6px;top:17px;box-sizing:border-box;width:var(--sidebar-close-size);height:var(--sidebar-close-size);min-width:var(--sidebar-close-size);min-height:var(--sidebar-close-size);padding:0;display:grid;place-items:center;border-radius:9px;font:20px/1 system-ui;background:var(--bg2);color:var(--text);border:1px solid var(--line);box-shadow:none;z-index:2}
+#adminApp #sidebarDismiss svg{display:block;width:16px;height:16px;max-width:16px;max-height:16px;justify-self:center;align-self:center}
+@media(max-width:1100px){#adminApp #sidebarDismiss{--sidebar-close-size:44px;top:13px}}
 #adminApp #sidebarBackdrop{padding:0;border:0;border-radius:0;background:rgba(2,12,20,.65);box-shadow:none}
 #adminApp #adminMenu{display:inline-flex!important;min-width:44px;width:44px;height:44px;align-items:center;justify-content:center;padding:10px;flex-shrink:0}
+#adminApp .desktop-sidebar-toggle{display:none!important}
 #adminApp #cashierHeader{background:var(--panel);border-color:var(--line);min-height:68px}
 #adminApp #cashierPageTitle{color:var(--text);font-size:18px;line-height:1.5}
 #adminApp .cashier-header-title small{color:var(--muted);font-size:12px}
@@ -61,9 +80,37 @@
 #adminApp .transaction-view-button svg{display:none}
 #adminApp .transaction-view-button{width:auto;min-width:52px;padding:8px 10px}
 @media(min-width:1101px){
- #adminApp{grid-template-columns:248px minmax(0,1fr)}
+ #adminApp{grid-template-columns:var(--desktop-sidebar-width) minmax(0,1fr)}
  #adminApp.sidebar-collapsed{grid-template-columns:0 minmax(0,1fr)}
  #adminApp.sidebar-collapsed #sidebar{opacity:0;transform:translateX(110%);pointer-events:none}
+ #adminApp :where(.admin-section:not(#pos)) :is(.admin-panel,.entity-card,.team-now-card) {
+   padding:20px;
+   border-radius:var(--erp-card-radius);
+ }
+ #adminApp :where(.admin-section:not(#pos)) :is(.metric-grid,.booking-list-summary,.entity-grid,.two-panels) {
+   gap:var(--erp-grid-gap);
+ }
+ #adminApp :where(.admin-section:not(#pos)) :is(.metric-grid,.booking-list-summary) > .metric-card {
+   min-block-size:var(--erp-card-height);
+   padding:var(--erp-card-padding);
+   border-radius:var(--erp-card-radius);
+ }
+ #adminApp :where(.admin-section:not(#pos)) :is(.panel-head,.toolbar,.v7-report-controls,.dashboard-actions,.workspace-settings-actions) {
+   gap:8px;
+ }
+ #adminApp :where(.admin-section:not(#pos)) :is(.panel-head,.toolbar,.v7-report-controls,.dashboard-actions,.workspace-settings-actions) :is(.small-button,button:not([role="tab"],.square-button,.admin-disclosure-button)) {
+   min-block-size:var(--erp-action-height);
+   padding:var(--erp-action-padding);
+   border-radius:var(--erp-action-radius);
+   line-height:1.4;
+ }
+ #adminApp :where(.admin-section:not(#pos)) :is(.toolbar,.v7-report-controls,.panel-head) :is(input:not([type="checkbox"],[type="radio"]),select) {
+   min-block-size:var(--erp-field-height);
+   border-radius:var(--erp-action-radius);
+   border-color:var(--control-line);
+   background:var(--control-bg);
+   color:var(--control-ink);
+ }
  #adminApp .pos-layout{grid-template-columns:minmax(0,1fr) minmax(320px,380px);gap:16px}
  #adminApp .transaction-kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
  #adminApp .pos-items{max-height:calc(100dvh - 310px)}
@@ -83,6 +130,8 @@
  #adminApp .pos-items{max-height:none}
 }
 @media(max-width:720px){
+ #adminApp #sidebar .admin-brand > img{inline-size:min(107px,42%)}
+ #adminApp :is(.small-button,.toolbar button){min-height:44px}
  #adminApp :is(.metric-grid,.metric-grid.compact,.booking-list-summary,.transaction-kpi-grid),#adminApp #cash :is(.metric-grid.compact,.cashier-shift-breakdown){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  #adminApp .metric-card{min-height:90px;padding:12px}
  #adminApp .metric-card strong{font-size:21px;line-height:1.4}
@@ -118,6 +167,7 @@
 #adminApp :is(#posApplyCoupon,#posCouponStatus){grid-column:1/-1}
 #adminApp #posCouponStatus{color:var(--muted);font-size:13px;line-height:1.7;margin:0}
 @media(min-width:721px){#adminApp .pos-ticket-close{display:none}}
+@media(max-width:720px){#adminApp :is(.small-button,.toolbar button,.transaction-toolbar input,.transaction-toolbar select){min-height:44px}}
 html[data-theme=light] #adminApp{--muted:#526879;--admin-muted:#526879;--admin-text-secondary:#526879;--ui-control-muted:#526879}
 #adminApp .metric-card.primary-metric .transaction-kpi-icon{background:#ffffff1f;color:#fff;border-color:#ffffff55}
 #adminApp .transaction-actions .small-button.success{background:#146b4b;color:#fff;border-color:#146b4b}
@@ -144,3 +194,342 @@ html[data-theme=light] #adminApp{--muted:#526879;--admin-muted:#526879;--admin-t
 }
 
 #adminApp .collection-pager-label{display:inline-block;padding:10px;color:var(--muted);font-size:13px}
+
+/* Scope refinements to named ERP screens; POS and transactions are excluded. */
+#adminApp :is(#dashboard,#bookings,#calendar,#inventory,#payroll) .admin-panel > .panel-head {
+  gap: 10px 16px;
+  align-items: baseline;
+}
+#adminApp :is(#dashboard,#bookings,#calendar,#inventory,#payroll) .admin-panel .panel-head :is(h2,p) {
+  line-height: 1.55;
+}
+#adminApp :is(#dashboard,#bookings,#calendar,#inventory,#payroll) .toolbar {
+  gap: 8px;
+}
+#adminApp :is(#dashboard,#bookings,#calendar,#inventory,#payroll) .toolbar :is(button,input,select) {
+  min-block-size: 36px;
+}
+#adminApp :is(#dashboard,#bookings,#calendar,#inventory,#payroll) :is(button,a,input,select):focus-visible,
+#branchTargetDialog :is(button,input,select):focus-visible {
+  outline: 2px solid var(--cyan, #087e99);
+  outline-offset: 2px;
+}
+#adminApp :is(#bookings,#inventory,#payroll) table :is(th,td) {
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+#branchTargetDialog .editor-shell > header {
+  gap: 10px;
+}
+@media (max-width: 720px) {
+  #adminApp :is(#dashboard,#bookings,#calendar,#inventory,#payroll) .toolbar :is(button,input,select) {
+    min-block-size: 44px;
+    max-inline-size: 100%;
+  }
+}
+
+
+/* The transaction list keeps the existing ERP card, action, filter and table sequence. */
+#adminApp #pos {
+  container: transactions / inline-size;
+}
+
+#adminApp #pos .cashier-transaction-overview .transaction-kpi-grid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--erp-grid-gap);
+  margin-block-end: 0;
+}
+
+#adminApp #pos .cashier-transaction-overview .metric-card {
+  box-sizing: border-box;
+  min-block-size: var(--erp-card-height);
+  padding: var(--erp-card-padding);
+  padding-inline-end: 39px;
+  border-radius: var(--erp-card-radius);
+}
+
+#adminApp #pos .transaction-kpi-grid .metric-card:not(.primary-metric) {
+  background: var(--panel);
+}
+
+#adminApp #pos .transaction-kpi-grid .metric-card > span:not(.transaction-kpi-icon) {
+  max-inline-size: calc(100% - 30px);
+  padding-inline-end: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#adminApp #pos .cashier-transaction-overview .transaction-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 16px 12px;
+}
+
+#adminApp #pos .transaction-actions .small-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-block-size: 32px;
+  min-inline-size: 88px;
+  inline-size: auto;
+  padding: 4px 8px;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+#adminApp #pos .transaction-actions .small-button.warning {
+  min-inline-size: 100px;
+}
+
+#adminApp #pos .transaction-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 2.65fr) repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-block-end: 7px;
+}
+
+#adminApp #pos .transaction-toolbar > :is(input, select) {
+  box-sizing: border-box;
+  grid-column: auto;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 36px;
+  font-size: 13px;
+}
+
+#adminApp #pos .transaction-date-tools,
+#adminApp #pos .transaction-created-date {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#adminApp #pos .transaction-date-tools {
+  margin-block-end: 10px;
+}
+
+#adminApp #pos .transaction-date-tools :is(input, select, button) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+#adminApp #pos .transaction-table {
+  padding: clamp(8px, 1.3vw, 22px);
+  border-radius: 17px;
+}
+
+#adminApp #pos .transaction-table .table-scroll {
+  max-block-size: min(62vh, 680px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+
+#adminApp #pos .transaction-table table {
+  min-inline-size: 720px;
+}
+
+#adminApp #pos .transaction-table th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+#adminApp #pos .transaction-table :is(th, td) {
+  padding: 8px 10px;
+  text-align: start;
+  font-size: 13px;
+}
+
+#adminApp #pos .transaction-view-button {
+  min-inline-size: 58px;
+  min-block-size: 42px;
+  border-radius: 12px;
+  border-color: var(--control-line);
+  background: var(--control-bg);
+  color: var(--control-ink);
+}
+
+#adminApp #pos .cashier-table-pagination {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-inline: 0;
+}
+
+@container transactions (max-width: 1050px) {
+  #adminApp #pos .cashier-transaction-overview .transaction-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container transactions (max-width: 1050px) {
+  #adminApp #pos .transaction-actions .small-button {
+    min-block-size: 34px;
+    min-inline-size: 108px;
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+
+  #adminApp #pos .transaction-actions .small-button.warning {
+    min-inline-size: 118px;
+  }
+}
+
+@container transactions (max-width: 640px) {
+  #adminApp #pos .cashier-transaction-overview .transaction-kpi-grid,
+  #adminApp #pos .cashier-transaction-overview .transaction-actions,
+  #adminApp #pos .transaction-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #adminApp #pos .cashier-transaction-overview .metric-card {
+    min-block-size:86px;
+    padding-block:9px;
+  }
+
+  #adminApp #pos .transaction-toolbar > input {
+    grid-column: 1 / -1;
+  }
+
+  #adminApp #pos .transaction-actions .small-button,
+  #adminApp #pos .transaction-actions .small-button.warning {
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 44px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 720px) {
+  #adminApp #pos .cashier-transaction-overview .transaction-kpi-grid {
+    gap:7px;
+    grid-auto-rows:1fr;
+  }
+
+  #adminApp #pos .cashier-transaction-overview .metric-card {
+    min-block-size:68px;
+    border-radius:13px;
+    padding:7px 9px;
+    padding-inline-end:35px;
+    gap:3px;
+  }
+
+  #adminApp #pos .transaction-kpi-grid .metric-card > span:not(.transaction-kpi-icon) {
+    font-size:11px;
+    line-height:1.35;
+  }
+
+  #adminApp #pos .transaction-kpi-grid .metric-card strong {
+    font-size:19px;
+    line-height:1.2;
+  }
+
+  #adminApp #pos .transaction-table table {
+    min-inline-size:0;
+  }
+
+  #adminApp #pos .transaction-table td {
+    min-inline-size:0;
+    block-size:auto;
+    padding:4px 7px;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    font-size:13px;
+  }
+
+  #adminApp #pos .transaction-table td:nth-child(2) {
+    grid-column:1 / -1;
+  }
+
+  #adminApp #pos .transaction-table td:nth-child(2) b {
+    display:block;
+    direction:ltr;
+    unicode-bidi:isolate;
+    text-align:right;
+  }
+
+  #adminApp #pos :is(.transaction-view-button,.cashier-table-pagination button) {
+    min-block-size:44px;
+    min-inline-size:44px;
+  }
+
+  #adminApp #pos .transaction-kpi-icon {
+    inset-inline-end:8px;
+    top:9px;
+    width:21px;
+    height:21px;
+  }
+}
+
+#adminApp #pos[data-pos-view="new"] .transaction-date-tools {
+  display: none;
+}
+
+/* Compact booking tools, reports and branch operations. */
+#adminApp #calendar .booking-workspace-header{margin-block-end:4px}
+#adminApp #calendar .booking-workspace-header h2{font-size:18px}
+#adminApp #calendar :is(.booking-workspace-views,.booking-workspace-toolbar,.booking-workspace-day,.booking-workspace-filter-grid){margin-block:4px}
+#adminApp #calendar .booking-workspace-views button{flex:0 1 auto}
+#adminApp #calendar #bookingCalendar.booking-calendar-list:not(:has(.booking-compact-workers)){grid-template-columns:1fr;gap:6px}
+#adminApp #calendar #bookingCalendar.booking-calendar-list .booking-board-card:not(.booking-compact-workers *){border-radius:9px;padding:8px 10px}
+#adminApp #calendar .booking-calendar-list .booking-board-card-main{text-align:start;gap:4px;color:var(--text);min-width:0;overflow:visible}#adminApp #calendar .booking-calendar-list .booking-board-card-main>*{min-width:0;overflow-wrap:anywhere}
+#adminApp #calendar .booking-calendar-list .calendar-card-schedule{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+#adminApp #calendar .booking-calendar-list .calendar-card-status{border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--text)}
+#adminApp #calendar #bookingCalendar .booking-timeline-event{padding-inline:8px 5px;box-shadow:none}
+#adminApp #cash > .metric-grid .metric-card{min-height:58px;padding:8px 11px}
+#adminApp #cash > .metric-grid .metric-card strong{font-size:clamp(15px,1.4vw,21px);margin-block-start:3px}
+#adminApp #cash #cashMovements{gap:6px}
+#adminApp #cash #cashMovements .entity-card{min-height:0;padding:8px 10px}
+#adminApp :is(#cash,#revenue) .v7-report-controls{gap:6px;margin-block:7px;align-items:center}
+#adminApp :is(#cash,#revenue) .v7-report-controls > :is(input,select,button){min-inline-size:0;max-inline-size:100%;box-shadow:none}
+#adminApp #payroll .service-targets-panel{margin-block-start:10px}
+#adminApp #payroll .service-target-filters{gap:8px}
+#adminApp #payroll .service-target-grid{gap:8px}
+#adminApp #payroll .service-target-grid > .service-target-card{min-height:0;padding:10px 12px}
+#adminApp #payroll .service-target-grid > .empty-state{grid-column:1/-1;padding:12px;border:1px dashed var(--line);border-radius:9px;color:var(--muted)}
+#adminApp .branch-workspace > h2{margin:8px 0;font-size:18px}
+#adminApp .branch-workspace .workspace-controls{gap:8px;margin-block:6px}
+#adminApp .branch-workspace .workspace-summary{gap:8px;margin-block:8px}
+#adminApp .branch-workspace .workspace-summary > div{padding:8px 10px;gap:4px;border-radius:9px}
+#adminApp .branch-workspace .workspace-summary strong{font-size:18px}
+#adminApp .branch-workspace :is(.compact-team,.operation-queue,.worker-availability){padding:12px;margin-block:8px}
+#adminApp .branch-workspace :is(.compact-team,.operation-queue,.worker-availability) > :is(h2,h3){margin:0 0 8px}
+#adminApp .branch-workspace :is(.team-status-row,.queue-row){padding:6px 0;gap:6px 10px}
+#adminApp .branch-workspace .team-status-row > strong{flex:0 1 160px}
+#adminApp .branch-workspace .team-status-row > span{flex:1 1 180px}
+#adminApp .branch-workspace .team-status-row > button{box-shadow:none}
+@media(min-width:900px){
+ #adminApp #calendar #bookingCalendar.booking-calendar-list > .booking-board-card .booking-board-card-main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,.9fr) auto;align-items:center;gap:6px 9px}
+}
+@media(min-width:1101px){
+ #adminApp #calendar .booking-calendar-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px}
+ #adminApp #calendar .booking-calendar-panel > *{grid-column:1/-1}
+ #adminApp #calendar .booking-calendar-panel > .booking-workspace-toolbar{grid-column:1}
+ #adminApp #calendar .booking-calendar-panel > .booking-workspace-day{grid-column:2}
+ #adminApp #calendar .booking-calendar-panel > :is(.booking-workspace-header,.booking-workspace-views,.booking-workspace-toolbar,.booking-workspace-day,.booking-workspace-filters) :is(button,input,summary),
+ #adminApp :is(#cash,#revenue) .v7-report-controls > :is(input,select,button),
+ #adminApp .branch-workspace .team-status-row > button{min-height:34px;min-block-size:34px;box-shadow:none}
+}
+
+#adminApp #payroll #serviceTargetForm{padding:10px;margin-block:8px;gap:8px}
+@media(min-width:1101px){
+ #adminApp #payroll #serviceTargetForm{grid-template-columns:repeat(2,minmax(95px,1fr)) minmax(170px,1.7fr) minmax(110px,1fr) auto;align-items:end}
+ #adminApp #payroll #serviceTargetForm > :is(label,button){min-inline-size:0;grid-column:auto}
+ #adminApp #payroll #serviceTargetForm :is(input,select,button){min-height:36px;max-inline-size:100%;box-shadow:none}
+}
+
+@media(max-width:720px){#adminApp #pos .transaction-toolbar>:is(input,select){min-block-size:44px}}

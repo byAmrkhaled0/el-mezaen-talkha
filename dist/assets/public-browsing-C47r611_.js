@@ -1,0 +1,1 @@
+import{i as b,c,p as u}from"./global-navigation-CMUxHqXP.js";function a(i){return(i?.branches||[]).filter(b)}function o(i,e,n={}){const s=new Set(a(e).flatMap(r=>u(i,r.id,n).map(t=>t.id)));return(i||[]).filter(r=>s.has(r.id))}function f(i,e,n=null){return a(e).some(s=>c(i,e,s.id,n))}export{f as a,a as b,o as c};

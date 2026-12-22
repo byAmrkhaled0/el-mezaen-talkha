@@ -51,8 +51,8 @@ test("booking notifications open a right drawer and link to the existing booking
   assert.match(admin, /pushButton"\)\.addEventListener\("click", event => handlePushButton/);
   const handler=admin.slice(admin.indexOf('async function handlePushButton('),admin.indexOf('function goBackInAdmin()'));
   assert.match(handler, /const dialog=\$\("#adminAlertsDialog"\)/);
-  assert.ok(handler.indexOf('dialog.showModal()')<handler.indexOf('orderAdditionView?.poll(true)'), 'Open the drawer before network refresh');
-  assert.match(admin, /data-calendar-booking="\$\{escapeAttr\(item\.id\)\}"/);
+  assert.ok(handler.indexOf('dialog.showModal()')<handler.indexOf('orderAdditionView?.poll()'), 'Open the drawer before network refresh');
+  assert.match(admin, /data-calendar-booking="'\+escapeAttr\(row\.bookingId\)/);
   assert.match(admin, /\[item\.id, item\.code, item\.customerName/);
   assert.match(css, /\.admin-alerts-shell>header\{background:#245b7b/);
 });
@@ -66,7 +66,8 @@ test("original 293 IDs, 102 data bindings, and 33 sections remain alongside cash
   fixture.ids.forEach(id => assert.ok(ids.includes(id), id));
   fixture.dataBindings.forEach(([attr, value]) => assert.ok(html.includes(value === null ? ` ${attr}` : `${attr}="${value}"`), `${attr}=${value}`));
   const sections = [...html.matchAll(/<section class="admin-section(?: active)?[^>]*\bid="([^"]+)"/g)].map(match => match[1]);
-  assert.equal(sections.filter(id => !["workspaceHome", "cashierGoals", "mobileContent", "workerRequests", "websiteContent", "adminAssistant", "workerTargets"].includes(id)).length, 33);
+  assert.equal(sections.filter(id => !["workspaceHome", "cashierGoals", "mobileContent", "workerRequests", "websiteContent", "adminAssistant", "workerTargets", "personalSettings"].includes(id)).length, 33);
+  assert.ok(sections.includes("personalSettings"));
   assert.ok(sections.includes("cashierGoals"));
 });
 
@@ -86,7 +87,36 @@ test("public booking is one Firestore record shared by cashier, admin list and c
   assert.match(calendar, /requestedBranch === "all" \? claimedBranches : \[requestedBranch\]/);
   assert.match(admin, /state\.dashboard = \{ \.\.\.state\.dashboard, bookings: scopedBookings/);
   assert.match(admin, /state\.section === "calendar"\) loadCalendar\(true\)/);
-  assert.match(admin, /id === "bookings" \|\| Date\.now\(\) - state\.loadedAt\.cashier/);
+  const operationalRefresh = admin.slice(admin.indexOf("if(!['worker','media'].includes(state.role)) void watchWorkerPush"), admin.indexOf("if(canOpenSection('orderAdditions'))void orderAdditionView?.poll(true)"));
+  assert.doesNotMatch(operationalRefresh, /state\.section\s*===\s*['"]pos['"]\s*\)\s*void loadCashierDashboard/);
+  const periodicRefresh = admin.slice(admin.indexOf('dashboardRefreshTimer = state.role === "worker"'), admin.indexOf('\n    }, 60000);', admin.indexOf('dashboardRefreshTimer = state.role === "worker"')));
+  assert.match(periodicRefresh, /state\.section === "bookings" && state\.role === "cashier"\) loadCashierDashboard\(true\)/);
+  assert.doesNotMatch(periodicRefresh, /state\.section === "pos"/);
+  const navigation = admin.slice(admin.indexOf('async function showSection('), admin.indexOf('\nlet campaignOptions'));
+  assert.match(navigation, /id === "bookings" && !cashierSnapshotFresh\) tasks\.push\(loadCashierDashboard\(\)\)/);
+  assert.equal((navigation.match(/loadCashierDashboard\(/g) || []).length, 1);
   assert.match(admin, /if \(event\.target\.id === "headerBranchFilter"\)[\s\S]*?dashboardBranchFilter"\)\.value = event\.target\.value[\s\S]*?calendarBranchFilter"\)\.value = event\.target\.value/);
   assert.match(backend, /getBookingCalendar = onCall[\s\S]*?requestedBranch === "all" \? claimedBranches : \[requestedBranch\]/);
+});
+
+test("POS keeps compact save confirmation without the oversized post-save notification banner", async () => {
+  const [admin, worker] = await Promise.all([read("src/admin.js"), read("src/worker.js")]);
+  assert.doesNotMatch(admin, /renderSavedOrderActions|saved-order-actions\.css/);
+  assert.match(admin, /toast\(`تم حفظ الطلب \$\{result\.bookingCode\} وتجهيز الشيك`\)/);
+  assert.doesNotMatch(admin, /order-additions-ui\.js|order-additions\.css/);
+  assert.doesNotMatch(admin, /from ['"]\.\/manual-attendance\.js['"]|from ['"]\.\/staff-self-attendance\.js['"]/);
+  assert.match(admin, /import\('\.\/staff-self-attendance\.js'\)/);
+  assert.match(admin, /import\('\.\/manual-attendance\.js'\)/);
+  assert.doesNotMatch(admin, /from ['"]\.\/task-service-ui\.js['"]|from ['"]\.\/advance-center\.js['"]|from ['"]\.\/staff-self-attendance\.js['"]|from ['"]\.\/manual-attendance\.js['"]/);
+  assert.match(admin, /import\('\.\/task-service-ui\.js'\)/);
+  assert.match(admin, /import\('\.\/advance-center\.js'\)/);
+  assert.match(admin, /id==='tasks'\)tasks\.push\(ensureWorkerTaskDrawer/);
+  assert.match(admin, /id==='cash'&&\['manager','cashier'\]\.includes\(state\.role\)\)tasks\.push\(ensureCashierAdvanceCenter/);
+  assert.doesNotMatch(admin, /from ['"]\.\/operations-controls\.js['"]|from ['"]\.\/branch-worker-accounts\.js['"]/);
+  assert.match(admin, /import\('\.\/operations-controls\.js'\)/);
+  assert.match(admin, /import\('\.\/branch-worker-accounts\.js'\)/);
+  assert.match(admin, /id==='teamAvailability'\)tasks\.push\(ensureTeamAvailabilityComponents/);
+  assert.match(admin, /if \(state\.section !== "cash"\) return;[\s\S]*?loadCashHandoverForActiveWorkspace/);
+  assert.match(worker, /mountOrderAdditions.*order-additions-ui\.js/);
+  assert.match(worker, /order-additions\.css/);
 });

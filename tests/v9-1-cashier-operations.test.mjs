@@ -24,7 +24,7 @@ test("POS offer lookup is distinct from the management collection and is branch 
   assert.match(operational, /offerAtBranch\(doc\.data\(\), branchId\)/);
   assert.doesNotMatch(operational, /requirePermission\(request, "offers"\)/);
   assert.match(front, /pos: \["categories", "services", "packages", "staff", "inventoryItems", "drinks"\]/);
-  assert.match(front, /if \(id === "pos"\) tasks\.push\(loadPosOffers\(\)\)/);
+  assert.match(front, /if \(id === "pos"\) \{ const offersTask = loadPosOffers\(\); tasks\.push\(offersTask\);/);
   assert.match(front, /const offers = state\.posOffers\.filter/);
 });
 
@@ -72,7 +72,7 @@ test("cashier branch input cannot change the POS or shift request branch", async
   assert.match(front, /\$\("#posBranch"\)\.value = state\.branchIds\[0\]/);
   assert.match(front, /\$\("#posBranch"\)\.disabled = true/);
   assert.match(front, /\$\("#openShiftForm \[name=branchId\]"\)\.disabled = true/);
-  assert.match(front, /if \(state\.role === "cashier"\) data\.branchId = state\.branchIds\[0\]/);
+  assert.match(front, /if \(!data\.branchId\) data\.branchId = cashBranch\(\)/);
   assert.match(front, /state\.role === "cashier" \? state\.branchIds\[0\] : \$\("#posBranch"\)\.value/);
 });
 
@@ -98,6 +98,6 @@ test("cashier booking assignment uses branch staff without granting attendance a
   const front = await read("src/admin.js");
   assert.match(front, /state\.role === "cashier" && \["bookings", "calendar"\]\.includes\(id\)\) tasks\.push\(loadCollection\("staff"\)\)/);
   assert.match(front, /state\.attendance\.dateKey === cairoDateKey\(\)/);
-  assert.match(front, /worker\.status === "PRESENT"/);
+  assert.match(front, /worker=>worker\.status==='PRESENT'/);
   assert.match(front, /التواجد غير مؤكد/);
 });

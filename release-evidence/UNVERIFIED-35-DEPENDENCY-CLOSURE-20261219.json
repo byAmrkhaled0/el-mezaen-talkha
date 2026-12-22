@@ -1,0 +1,947 @@
+﻿{
+    "schema":  "elmezaen.unverified-function-dependency-closure.v1",
+    "generatedUtc":  "2026-12-18T23:17:20.0410686Z",
+    "sourceCount":  35,
+    "candidateExportsCompared":  35,
+    "exportDeclarationMatchCount":  35,
+    "sourceGroupImplementationHashes":  {
+                                            "G1G2G3G4IdenticalNonIndexModules":  true,
+                                            "varyingPaths":  [
+                                                                 "src/index.js"
+                                                             ]
+                                        },
+    "candidateSemanticallyDifferentPathsFromG1":  [
+                                                      {
+                                                          "path":  "src/attendance-shift-engine.js",
+                                                          "candidateFileMissing":  false,
+                                                          "groupG1Sha256":  "5bfcb99f371b315629cc368a993a5c1c173dea78c844483616dddfaaafc1b4e1",
+                                                          "candidateSha256":  "c92635c3723e9280ee1d554133f92e3219d33e60fd4365666d5de791bdcb6668"
+                                                      },
+                                                      {
+                                                          "path":  "src/booking-inbox-signals.js",
+                                                          "candidateFileMissing":  false,
+                                                          "groupG1Sha256":  "d80fe011ac3cd619608ad793a077d45996e5222097c64e1a1d1b19487719e34c",
+                                                          "candidateSha256":  "e39596c2ddb5c6ea9f692f9d03fabe44f2e77b29e03e4534c850ed3bf1815534"
+                                                      },
+                                                      {
+                                                          "path":  "src/booking-pages.js",
+                                                          "candidateFileMissing":  false,
+                                                          "groupG1Sha256":  "8f3358176c64735a3b56e32b9d36bb0830ac17d4e25a5fb07dc947e035a0a99c",
+                                                          "candidateSha256":  "38b005147c622c6a423de6f53ed11be2cf71afdcfdcc3ee482103ef0fb55ac71"
+                                                      },
+                                                      {
+                                                          "path":  "src/branch-requests.js",
+                                                          "candidateFileMissing":  false,
+                                                          "groupG1Sha256":  "3b102306170a18c602cfe3bd00d1f7c02a33a4acc95a223399aae6b8521bb4d0",
+                                                          "candidateSha256":  "250b741b542dae0cc1b9ea99056224a510e75f506d3a9cedd96d7fb37def8d43"
+                                                      },
+                                                      {
+                                                          "path":  "src/index.js",
+                                                          "candidateFileMissing":  false,
+                                                          "groupG1Sha256":  "e9205cf179576524c7793efea78f1d31d6bf82003dfa55ec47860b373847abcc",
+                                                          "candidateSha256":  "c8f55d0f1d631edcfe805b78f945009edeca5c3b77e4697bcc7eebf281e82553"
+                                                      },
+                                                      {
+                                                          "path":  "src/owner-promotion.js",
+                                                          "candidateFileMissing":  true
+                                                      },
+                                                      {
+                                                          "path":  "src/pos-catalog-pages.js",
+                                                          "candidateFileMissing":  false,
+                                                          "groupG1Sha256":  "55c265e8f68a8a409f356c618cef221ea847590c14c81a458d504612cd064c1e",
+                                                          "candidateSha256":  "f97e7c3ba5e1729bc27b6e9a7118e82556935d4d012a3face465cf439c5c25be"
+                                                      },
+                                                      {
+                                                          "path":  "src/privilege-change.js",
+                                                          "candidateFileMissing":  false,
+                                                          "groupG1Sha256":  "34a628cd366ccfe8c7bda9adf246f79c9280a00de6b5fa91fa44eb95e0b3f225",
+                                                          "candidateSha256":  "2f79bc17071a54856dca2f435ebc14981bd562e2b5132afa89fbeaf948e4dd79"
+                                                      },
+                                                      {
+                                                          "path":  "src/shop-access-setup.js",
+                                                          "candidateFileMissing":  true
+                                                      },
+                                                      {
+                                                          "path":  "src/shop-booking-accounts.js",
+                                                          "candidateFileMissing":  true
+                                                      },
+                                                      {
+                                                          "path":  "src/worker-access.js",
+                                                          "candidateFileMissing":  false,
+                                                          "groupG1Sha256":  "64cfb82311b98d6922f6d8f72c848a992e873dc121666db3549403382b45218b",
+                                                          "candidateSha256":  "4e644011c22b071fa6a9a375aa76b4560c2abaa92bdf224a955f6eb281fb5d3c"
+                                                      },
+                                                      {
+                                                          "path":  "src/worker-notification-delivery.js",
+                                                          "candidateFileMissing":  false,
+                                                          "groupG1Sha256":  "2fd7b28331f4259676803a52ec02ee93a08082e336c747eba4dfe2a3eb62dbcf",
+                                                          "candidateSha256":  "bfdceaaab0466af2e30d2586d0990372e7b3a4ef2010397e722a49ea7cbc0c05"
+                                                      },
+                                                      {
+                                                          "path":  "src/worker-reminders.js",
+                                                          "candidateFileMissing":  false,
+                                                          "groupG1Sha256":  "1ba711a64b9fcec19f373af370121ad2244c8c5d25596ddf91d7613d0512b0c6",
+                                                          "candidateSha256":  "b6fa3d416e6bfca6b6b7176e19e3a43c7bd26d633cd7fe4bf4ae8e4800446739"
+                                                      }
+                                                  ],
+    "records":  [
+                    {
+                        "name":  "acceptCashHandover",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4239,
+                                                "G2":  4241,
+                                                "G3":  4268,
+                                                "G4":  4302,
+                                                "candidate":  4548
+                                            },
+                        "normalizedExportBlockSha256":  "9131844417ff6f79f38e574bf10f029f7bd39e5370df43b78f5427edcec17e24",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/cash-handover.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "checkWorkerLeaveConflicts",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4193,
+                                                "G2":  4195,
+                                                "G3":  4222,
+                                                "G4":  4256,
+                                                "candidate":  4502
+                                            },
+                        "normalizedExportBlockSha256":  "81b146e23a4718d12d86790a6939547b271de09fe76eacd10ea212e54b470b5b",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/leave-integration.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "checkWorkerTargetsOnRevenue",
+                        "trigger":  "FIRESTORE_TRIGGER",
+                        "sourceLocations":  {
+                                                "G1":  4233,
+                                                "G2":  4235,
+                                                "G3":  4262,
+                                                "G4":  4296,
+                                                "candidate":  4542
+                                            },
+                        "normalizedExportBlockSha256":  "f2608a497e9d1b71c96aa63ae117522fb7535e1caf460ca6212506117fd64358",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/target-achievements.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "confirmAiAction",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4133,
+                                                "G2":  4135,
+                                                "G3":  4162,
+                                                "G4":  4196,
+                                                "candidate":  4442
+                                            },
+                        "normalizedExportBlockSha256":  "f98e69d7b3a4441ac38e7f717b0faae55dfcbe682a8d5e0a7aac3c5c8a95da04",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/index.js (inline handler or binding)"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)",
+                                                                     "src/index.js (inline handler or binding)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "createBranchWorkerAccount",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4259,
+                                                "G2":  4261,
+                                                "G3":  4288,
+                                                "G4":  4322,
+                                                "candidate":  4568
+                                            },
+                        "normalizedExportBlockSha256":  "333557f6370f7083af645901e724ab8e281248b03aa4e4c4a2b263af6b0f9b0a",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/branch-worker-accounts.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "createWorkerInvitation",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4053,
+                                                "G2":  4055,
+                                                "G3":  4082,
+                                                "G4":  4116,
+                                                "candidate":  4323
+                                            },
+                        "normalizedExportBlockSha256":  "4f9cf1ba1ee02e06a94f333580423ca7d22f3ab0c6fc90fedfb4e104d2493aa2",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/worker-access.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)",
+                                                                     "src/worker-access.js"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "disburseWorkerAdvance",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4202,
+                                                "G2":  4204,
+                                                "G3":  4231,
+                                                "G4":  4265,
+                                                "candidate":  4511
+                                            },
+                        "normalizedExportBlockSha256":  "41f3787e9dddca0e5a03d0b38b4134e1bf884a02cc526edcefe76bf886987ec0",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/advance-posting.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "extendWorkerService",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4249,
+                                                "G2":  4251,
+                                                "G3":  4278,
+                                                "G4":  4312,
+                                                "candidate":  4558
+                                            },
+                        "normalizedExportBlockSha256":  "eed609332fe040e29522cd9e971b8d0b87d9c2f141cd68bba6e959a692e8f2b2",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/worker-services.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "finishAttendanceShifts",
+                        "trigger":  "SCHEDULE",
+                        "sourceLocations":  {
+                                                "G1":  1917,
+                                                "G2":  1919,
+                                                "G3":  1941,
+                                                "G4":  1941,
+                                                "candidate":  2005
+                                            },
+                        "normalizedExportBlockSha256":  "9ac271222701bf549ef6ad5a51e59ea854a70fdbfe2b2b2910ff8cd54b298793",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/attendance-shift-engine.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)",
+                                                                     "src/attendance-shift-engine.js"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "getAdminBusinessInsights",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4224,
+                                                "G2":  4226,
+                                                "G3":  4253,
+                                                "G4":  4287,
+                                                "candidate":  4533
+                                            },
+                        "normalizedExportBlockSha256":  "32bf8c12c88146c061ac012940b800a3fac7a5c658ac98a33d7fa5e9b1ecb42e",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/admin-advisor.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "getAttendanceMonth",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  1914,
+                                                "G2":  1916,
+                                                "G3":  1938,
+                                                "G4":  1938,
+                                                "candidate":  2002
+                                            },
+                        "normalizedExportBlockSha256":  "9df9c2980d7a1328f30c00a5468c13e2d00a292c308892371ae772737bc7d94a",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/attendance-shift-engine.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)",
+                                                                     "src/attendance-shift-engine.js"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "getAttendancePolicies",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  1915,
+                                                "G2":  1917,
+                                                "G3":  1939,
+                                                "G4":  1939,
+                                                "candidate":  2003
+                                            },
+                        "normalizedExportBlockSha256":  "2805563ba8fbbe2d5415e7ef8234265532d10cb020e38bd0c0aee2a252e7d0a3",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/attendance-shift-engine.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)",
+                                                                     "src/attendance-shift-engine.js"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "getBranchWorkRequests",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4253,
+                                                "G2":  4255,
+                                                "G3":  4282,
+                                                "G4":  4316,
+                                                "candidate":  4562
+                                            },
+                        "normalizedExportBlockSha256":  "3f9ba132fb34abf88d260dfd706a57944b380166361035c8f366d8c6b11593ce",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/branch-requests.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)",
+                                                                     "src/branch-requests.js"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "getBusinessReport",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  2532,
+                                                "G2":  2534,
+                                                "G3":  2561,
+                                                "G4":  2578,
+                                                "candidate":  2715
+                                            },
+                        "normalizedExportBlockSha256":  "4c76f0d002a680b59ae897ce99f7e3ebc1cd3d3707ccb0116b2db71b5a28584a",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/index.js (inline handler or binding)"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)",
+                                                                     "src/index.js (inline handler or binding)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "getCashHandover",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4237,
+                                                "G2":  4239,
+                                                "G3":  4266,
+                                                "G4":  4300,
+                                                "candidate":  4546
+                                            },
+                        "normalizedExportBlockSha256":  "6ab5ca3df4fb298b890601c32f489ba5955d97fc6215d9f5318c0a4d5526e3a2",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/cash-handover.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "getCashHandoverHistory",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4238,
+                                                "G2":  4240,
+                                                "G3":  4267,
+                                                "G4":  4301,
+                                                "candidate":  4547
+                                            },
+                        "normalizedExportBlockSha256":  "3e3225988c0e913acf674cb861c48cb38726ccfb90ace21150ea6e399f84cd5b",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/cash-handover.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "getMonthlyTargetProgress",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4207,
+                                                "G2":  4209,
+                                                "G3":  4236,
+                                                "G4":  4270,
+                                                "candidate":  4516
+                                            },
+                        "normalizedExportBlockSha256":  "e9cd17e034b78e47a8f8c8bca6d25a6f39c6f289be4aff60900069e87307416c",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/monthly-targets.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "getReadyWorkerAdvances",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4201,
+                                                "G2":  4203,
+                                                "G3":  4230,
+                                                "G4":  4264,
+                                                "candidate":  4510
+                                            },
+                        "normalizedExportBlockSha256":  "54a7f3b2b7e12cabd9b7becdfaf93f8a6a2a3bd27e9f707f74996eee988e513e",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/advance-posting.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "getTargetAchievementNotifications",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4231,
+                                                "G2":  4233,
+                                                "G3":  4260,
+                                                "G4":  4294,
+                                                "candidate":  4540
+                                            },
+                        "normalizedExportBlockSha256":  "4ec589088976b076a47951a788ca36a12383d4023874d7e62673454ad3c4d6d1",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/target-achievements.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "getWorkerAdvancePolicy",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4181,
+                                                "G2":  4183,
+                                                "G3":  4210,
+                                                "G4":  4244,
+                                                "candidate":  4490
+                                            },
+                        "normalizedExportBlockSha256":  "485ffb7f23128d4194bbcba4bf995ad91f5661aa29665fe83c5c513f84ad0d71",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/worker-requests.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "getWorkerAvailability",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4242,
+                                                "G2":  4244,
+                                                "G3":  4271,
+                                                "G4":  4305,
+                                                "candidate":  4551
+                                            },
+                        "normalizedExportBlockSha256":  "6bea1b707455327ef8b2af2224ac1f4de4a01618e8e649a3b3ea0b812d3e5c6e",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/worker-availability.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "getWorkerRequests",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4185,
+                                                "G2":  4187,
+                                                "G3":  4214,
+                                                "G4":  4248,
+                                                "candidate":  4494
+                                            },
+                        "normalizedExportBlockSha256":  "e6ed682b9d9df665c470dd5846177d46ac8722e1f10131b793537522d02fc2ae",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/worker-requests.js",
+                                                          "src/order-additions.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "getWorkerServiceSessions",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4247,
+                                                "G2":  4249,
+                                                "G3":  4276,
+                                                "G4":  4310,
+                                                "candidate":  4556
+                                            },
+                        "normalizedExportBlockSha256":  "010d47bd33cf79f1f0254d6518df1b2127bf682003a221d0d9364f958d68f09d",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/worker-services.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "listBranchWorkerAccounts",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4258,
+                                                "G2":  4260,
+                                                "G3":  4287,
+                                                "G4":  4321,
+                                                "candidate":  4567
+                                            },
+                        "normalizedExportBlockSha256":  "d7dbb5757b1e1376ad87e386ed5735b0d91312183a934ee5b9d6a80e772446df",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/branch-worker-accounts.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "manageAccessAccount",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4055,
+                                                "G2":  4057,
+                                                "G3":  4084,
+                                                "G4":  4118,
+                                                "candidate":  4325
+                                            },
+                        "normalizedExportBlockSha256":  "c6c837249a69d5462add96e05bd4b2dbdee5235217949f9133cfc0c687389e84",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/worker-access.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)",
+                                                                     "src/worker-access.js"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "markTargetAchievementNotificationsRead",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4232,
+                                                "G2":  4234,
+                                                "G3":  4261,
+                                                "G4":  4295,
+                                                "candidate":  4541
+                                            },
+                        "normalizedExportBlockSha256":  "85d5e9dfa0ddda78390ac0afec86ce24c14e7a05d04914f319b473c3d658875e",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/target-achievements.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "prepareAdminTargetAction",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4226,
+                                                "G2":  4228,
+                                                "G3":  4255,
+                                                "G4":  4289,
+                                                "candidate":  4535
+                                            },
+                        "normalizedExportBlockSha256":  "92879384bafacfcd07a63c138a3b0ea7de0c317f04ddc299cd22915a339cbcd3",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/admin-advisor.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "recordOwnStaffAttendance",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  1920,
+                                                "G2":  1922,
+                                                "G3":  1944,
+                                                "G4":  1944,
+                                                "candidate":  2008
+                                            },
+                        "normalizedExportBlockSha256":  "2a6236c4169ac8096414a84c12c53dbbd5c77508b5948008cdebc8640231f9bd",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/staff-self-attendance.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "redeemWorkerInvitation",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4054,
+                                                "G2":  4056,
+                                                "G3":  4083,
+                                                "G4":  4117,
+                                                "candidate":  4324
+                                            },
+                        "normalizedExportBlockSha256":  "1a9fb9e2a0fe00d20586665fb9933946f358b864c878465d8c5b2cc7a9f3d716",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/worker-access.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)",
+                                                                     "src/worker-access.js"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "registerWorkerAccess",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4052,
+                                                "G2":  4054,
+                                                "G3":  4081,
+                                                "G4":  4115,
+                                                "candidate":  4322
+                                            },
+                        "normalizedExportBlockSha256":  "bf6fd9dd5edd05530310244665d39202dbc7a41fad32f4c611a47b279e13f77a",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/worker-access.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)",
+                                                                     "src/worker-access.js"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "setAttendancePolicy",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  1916,
+                                                "G2":  1918,
+                                                "G3":  1940,
+                                                "G4":  1940,
+                                                "candidate":  2004
+                                            },
+                        "normalizedExportBlockSha256":  "ae54494e97aad805679b432fd8f328f411b43fe5d128d2414d632841bda83211",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/attendance-shift-engine.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)",
+                                                                     "src/attendance-shift-engine.js"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "setWorkerAvailability",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4243,
+                                                "G2":  4245,
+                                                "G3":  4272,
+                                                "G4":  4306,
+                                                "candidate":  4552
+                                            },
+                        "normalizedExportBlockSha256":  "75da0910d56a461afe598ff662521e2504f82eb77fb12a80f5669290f638c250",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/worker-availability.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "startWorkerService",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4248,
+                                                "G2":  4250,
+                                                "G3":  4277,
+                                                "G4":  4311,
+                                                "candidate":  4557
+                                            },
+                        "normalizedExportBlockSha256":  "ecf3f7d0a337a20b7159ca94d70be16277267a43f2909b579565b2f5c8a0542c",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/worker-services.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "submitBranchWorkRequest",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4254,
+                                                "G2":  4256,
+                                                "G3":  4283,
+                                                "G4":  4317,
+                                                "candidate":  4563
+                                            },
+                        "normalizedExportBlockSha256":  "ca248f253fb83caced75e693ee9ec1a1031e07ef043e88e5397282b4e967342d",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/branch-requests.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)",
+                                                                     "src/branch-requests.js"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    },
+                    {
+                        "name":  "submitWorkerRequest",
+                        "trigger":  "CALLABLE",
+                        "sourceLocations":  {
+                                                "G1":  4184,
+                                                "G2":  4186,
+                                                "G3":  4213,
+                                                "G4":  4247,
+                                                "candidate":  4493
+                                            },
+                        "normalizedExportBlockSha256":  "d650ec0203d173097898f3211d67f72f284390ae186baf1856aba29da449f617",
+                        "normalizedExportBlockMatchesAcrossG1G4":  true,
+                        "normalizedExportBlockMatchesCandidate":  true,
+                        "directHandlerDependencies":  [
+                                                          "src/index.js (shared export binding, options and runtime initialization)",
+                                                          "src/worker-requests.js",
+                                                          "src/order-additions.js"
+                                                      ],
+                        "candidateDependencyFilesDifferFromG1":  [
+                                                                     "src/index.js (shared export binding, options and runtime initialization)"
+                                                                 ],
+                        "sharedIndexRuntimeDiffersAcrossProductionGroups":  true,
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "runtimeReason":  "Export declaration equivalence is not runtime equivalence. This export is bound through a source-group-specific index.js; all four production index.js hashes differ. Candidate index.js also differs, and the listed transitive module differences apply where present. Saved evidence does not bind an active revision to a source group or execute this function against each historical runtime."
+                    }
+                ],
+    "runtimeStatusCounts":  {
+                                "UNVERIFIED":  35
+                            },
+    "interpretation":  "Dependency closure is mapped per entrypoint from the archived export expression and shared source paths. It is not runtime equivalence; preserve UNVERIFIED until each active production revision is linked to a source/build and the affected contracts are verified."
+}

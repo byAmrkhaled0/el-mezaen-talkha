@@ -41,7 +41,18 @@ export function updatePublicFooter(catalog=lastCatalog,lang=footerLanguage,root=
  footer.querySelector('[data-footer-about]').textContent=footerCopy[lang].about;
  const credit=footer.querySelector('.developer-credit');if(credit)credit.innerHTML=developerCreditMarkup(lang);
  const contact=footer.querySelector('#branchFooterGrid');
- contact.innerHTML='<h3>'+footerCopy[lang].branches+'</h3>'+lastCatalog.branches.filter(isPublicItem).map(item=>{const info=footerBranchModel(item,lang);return `<section class="footer-branch-contact"><a class="footer-branch-detail" href="/branches/${esc(item.id)}/">${esc(info.name)}</a><p>${esc(info.address)}</p><div class="contact-actions">${info.call?`<a href="${esc(info.call)}"><bdi>${esc(info.phone)}</bdi></a>`:""}${info.whatsapp?`<a href="${esc(info.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>`:""}${info.map?`<a href="${esc(info.map)}" target="_blank" rel="noopener">${en?"Directions":"الاتجاهات"}</a>`:""}${info.secondaryCall?`<a href="${esc(info.secondaryCall)}"><bdi>${esc(info.secondaryCall.slice(4))}</bdi></a>`:""}</div></section>`;}).join('');
+ contact.innerHTML='<h3>'+footerCopy[lang].branches+'</h3>'+lastCatalog.branches.filter(isPublicItem).map(item=>{
+  const info=footerBranchModel(item,lang);
+  const action=(href,label,paths,external=false,kind="phone")=>{
+   const content=icon(paths)+`<span>${esc(label)}</span>`;
+   return href ? `<a class="footer-contact-action" data-contact-kind="${kind}" href="${esc(href)}"${external?' target="_blank" rel="noopener"':''}>${content}</a>`
+    : `<span class="footer-contact-action" data-contact-kind="${kind}" aria-disabled="true" title="${en?'Unavailable':'غير متاح'}">${content}<small>${en?'Unavailable':'غير متاح'}</small></span>`;
+  };
+  const call=action(info.call,en?'Call':'اتصال','<path d="M5 4h4l2 4-3 2c1 3 3 5 6 6l2-3 4 2v4c-7 2-16-7-15-15Z"/>');
+  const whatsapp=action(info.whatsapp,en?'WhatsApp':'واتساب','<path d="M4 20l1-4a8 8 0 1 1 3 3z"/><path d="M8 8c0 4 3 7 7 7"/>',true,"whatsapp");
+  const map=action(info.map,en?'Directions':'الموقع','<path d="M20 10c0 6-8 11-8 11s-8-5-8-11a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2"/>',true,"location");
+  return `<section class="footer-branch-contact"><a class="footer-branch-detail" href="/branches/${esc(item.id)}/">${esc(info.name)}</a><p>${esc(info.address)}</p>${info.call?`<p class="footer-phone"><bdi>${esc(info.phone)}</bdi></p>`:""}<div class="contact-actions">${call}${whatsapp}${map}${info.secondaryCall?action(info.secondaryCall,info.secondaryCall.slice(4),'<path d="M5 4h4l2 4-3 2c1 3 3 5 6 6l2-3 4 2v4c-7 2-16-7-15-15Z"/>'):""}</div></section>`;
+ }).join('');
  const source=branch||{},settings=lastCatalog.settings||{};
  footer.querySelector('#socialLinks').innerHTML=['facebook','instagram','tiktok'].map(name=>{const url=safeWeb(source[name]||settings[name]);return url?`<a href="${esc(url)}" target="_blank" rel="noopener" aria-label="${name}">${socialIcons[name]}</a>`:'';}).join('');
  root.querySelectorAll('[data-shell-branch]').forEach(el=>el.textContent=model?.name||(en?'Choose branch':'اختر الفرع'));
@@ -65,8 +76,42 @@ export function refinePublicNavigation(root=document){
  const accountBar=root.querySelector('.account-header');if(accountBar){accountBar.classList.add('account-context');main?.prepend(accountBar);}
  bindPublicMenu(root.querySelector('#menuToggle'),root.querySelector('#navLinks'),root);
  bindResponsivePublicHeader(header,root);
+ groupMobileDestinations(header.querySelector("#navLinks"),root);
 
 }
+function groupMobileDestinations(nav,root) {
+ const media=window.matchMedia('(max-width:1280px)');
+ const groups=[
+  {ar:'الخدمات والحجز', en:'Services and booking', routes:['/services/','/packages/','/#offers','/hair-systems/','/booking/','/account/']},
+  {ar:'الفروع والتواصل', en:'Branches and contact', routes:['/branches/talkha/','/branches/mashaya/','/#contact']},
+  {ar:'اكتشف المزين', en:'Discover El Mezaen'}
+ ];
+ const entries=[...nav.querySelectorAll('a[data-public-route]')].map(link=>{
+  const anchor=root.createComment('desktop navigation position');
+  link.before(anchor);
+  return {link,anchor,group:groups.find(group=>group.routes?.includes(link.dataset.publicRoute))??groups[2]};
+ });
+ for(const group of groups){
+  group.element=root.createElement('section');
+  group.element.className='public-menu-group';
+  group.heading=root.createElement('h2');
+  group.element.append(group.heading);
+  nav.insertBefore(group.element,nav.querySelector('.mobile-preferences'));
+ }
+ const translate=lang=>{for(const group of groups)group.heading.textContent=lang==='en'?group.en:group.ar;};
+ const sync=()=>{
+  for(const {link,anchor,group} of entries){
+   if(media.matches)group.element.append(link);
+   else anchor.after(link);
+  }
+  for(const group of groups)group.element.hidden=!media.matches;
+ };
+ window.addEventListener('mz:language',event=>translate(event.detail));
+ media.addEventListener('change',sync);
+ translate(getLang());
+ sync();
+}
+
 const enLabel=(lang,en,ar)=>lang==='en'?en:ar;
 const boundPublicMenus=new WeakSet();
 export function bindPublicMenu(toggle,links,root){

@@ -1,0 +1,171 @@
+/* Inventory is the only consumer of these component contracts. */
+:is(#adminApp #inventory, #editorDialog.mz-stock-editor) {
+  --mz-surface: var(--admin-surface);
+  --mz-subtle: var(--admin-surface-soft);
+  --mz-border: var(--admin-border);
+  --mz-text: var(--admin-text);
+  --mz-muted: var(--admin-muted);
+  --mz-primary: var(--control-primary);
+  --mz-radius: 12px;
+  --mz-pill: 999px;
+  --mz-gap: 8px;
+  --mz-control: 34px;
+  --mz-shadow: 0 2px 8px rgb(19 49 70 / 5%);
+}
+#adminApp #inventory .mz-stock-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: var(--mz-gap);
+  margin-block-end: 14px;
+}
+#adminApp #inventory .mz-stock-metric {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-block-size: 76px;
+  padding: 9px 11px 8px;
+  padding-inline-end: 40px;
+  background: var(--mz-surface);
+  color: var(--mz-text);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius);
+  box-shadow: var(--mz-shadow);
+  font-size: 12px;
+  line-height: 1.4;
+}
+#adminApp #inventory .mz-stock-metric-primary { background: var(--mz-primary); color: white; }
+#adminApp #inventory .mz-stock-metric strong { font-size: 19px; font-weight: 800; }
+#adminApp #inventory .mz-stock-metric small { color: var(--mz-muted); }
+#adminApp #inventory .mz-stock-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  background: var(--mz-subtle);
+  color: var(--mz-text);
+}
+#adminApp #inventory .mz-stock-icon svg { width: 14px; height: 14px; }
+#adminApp #inventory .mz-stock-metric .mz-stock-icon { position: absolute; inset-block-start: 9px; inset-inline-end: 9px; }
+#adminApp #inventory .mz-stock-metric-primary .mz-stock-icon { background: rgb(255 255 255 / 17%); color: white; }
+
+#adminApp #inventory .mz-stock-toolbar { display: flex; flex-wrap: wrap; gap: var(--mz-gap); }
+#adminApp #inventory .mz-stock-search { position: relative; flex: 1 1 16rem; }
+#adminApp #inventory .mz-stock-search .mz-stock-icon { position: absolute; inset-inline-start: 6px; inset-block-start: 50%; transform: translateY(-50%); pointer-events: none; }
+#adminApp #inventory .mz-stock-search input,
+#adminApp #inventory .mz-stock-button {
+  min-block-size: var(--mz-control);
+  min-inline-size: 0;
+  padding: 4px 11px;
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-pill);
+  background: var(--mz-surface);
+  box-shadow: none;
+  color: var(--mz-text);
+  font: 700 12px/1.35 Tajawal, sans-serif;
+  overflow-wrap: anywhere;
+}
+#adminApp #inventory .mz-stock-search input { inline-size: 100%; padding-inline-start: 36px; font-weight: 500; }
+#adminApp #inventory .mz-stock-button:hover:not(:disabled) { background: var(--mz-subtle); }
+#adminApp #inventory .mz-stock-button:focus-visible { outline: 2px solid var(--mz-primary); outline-offset: 2px; }
+#adminApp #inventory .mz-stock-primary,
+#adminApp #inventory .mz-stock-primary:hover:not(:disabled) { border-color: var(--mz-primary); background: var(--mz-primary); color: white; }
+#adminApp #inventory .mz-stock-button:disabled { opacity: .55; }
+#adminApp #inventory .mz-stock-danger { color: var(--admin-danger, #b32642); }
+#adminApp #inventory .mz-stock-note { margin-block: 7px 10px; color: var(--mz-muted); font-size: 12px; }
+
+#adminApp #inventory .mz-stock-table {
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius);
+  background: var(--mz-surface);
+  box-shadow: var(--mz-shadow);
+}
+#adminApp #inventory .mz-stock-table table { table-layout: fixed; inline-size: 100%; min-inline-size: 0; border-collapse: separate; border-spacing: 0; }
+#adminApp #inventory .mz-stock-table :is(th,td) {
+  min-width: 0;
+  padding: 7px 9px;
+  border-block-end: 1px solid var(--mz-border);
+  text-align: start;
+  vertical-align: top;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#adminApp #inventory .mz-stock-table thead th { background: var(--mz-subtle); color: var(--mz-muted); font-size: 12px; }
+#adminApp #inventory .mz-stock-table thead th:first-child { border-start-start-radius: var(--mz-radius); width: 26%; }
+#adminApp #inventory .mz-stock-table thead th:last-child { border-start-end-radius: var(--mz-radius); width: 19%; }
+#adminApp #inventory .mz-stock-table tbody tr:last-child > * { border-block-end: 0; }
+#adminApp #inventory .mz-stock-table .mz-stock-empty td { padding-block: 38px; text-align: center; color: var(--mz-muted); }
+#adminApp #inventory .mz-stock-status {
+  display: inline-block;
+  border-radius: var(--mz-pill);
+  background: var(--mz-subtle);
+  padding: 2px 7px;
+  color: var(--mz-text);
+  font-size: 11px;
+  font-weight: 700;
+}
+#adminApp #inventory .mz-stock-status[data-tone="active"] { color: var(--admin-success, #156a53); }
+#adminApp #inventory .mz-stock-status[data-tone="warning"] { color: var(--admin-warning-ink, #865017); }
+#adminApp #inventory .mz-stock-disclosure { display: inline-block; vertical-align: top; max-inline-size: 100%; }
+#adminApp #inventory .mz-stock-disclosure[open] { display: grid; gap: 4px; margin-block-start: 4px; }
+#adminApp #inventory .mz-stock-disclosure summary { cursor: pointer; box-sizing: border-box; align-content: center; }
+#adminApp #inventory .mz-stock-row-controls .mz-stock-button { min-block-size: 30px; }
+#adminApp #inventory .mz-stock-drawer,
+#editorDialog.mz-stock-editor .editor-shell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  inline-size: min(100%, 440px);
+  max-block-size: 100dvh;
+  block-size: 100dvh;
+  margin: 0 0 0 auto;
+  overflow: hidden;
+  background: var(--mz-surface);
+  color: var(--mz-text);
+}
+#adminApp #inventory .mz-stock-drawer > header,
+#editorDialog.mz-stock-editor .editor-shell > :is(header,footer) {
+  position: static;
+  background: var(--mz-surface);
+  color: var(--mz-text);
+  border-color: var(--mz-border);
+}
+#adminApp #inventory .mz-stock-details,
+#editorDialog.mz-stock-editor .editor-fields { overflow: auto; overscroll-behavior: contain; background: var(--mz-surface); }
+#adminApp #inventory .mz-stock-details { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-content: start; gap: 12px; margin: 0; padding: 18px; overflow-wrap: anywhere; }
+#adminApp #inventory .mz-stock-details dt { color: var(--mz-muted); }
+#adminApp #inventory .mz-stock-details dd { margin: 0; font-weight: 700; }
+@media (pointer: coarse), (max-width: 760px) {
+  #adminApp #inventory { --mz-control: 44px; }
+  #adminApp #inventory .mz-stock-row-controls .mz-stock-button { min-block-size: 44px; }
+}
+@media (max-width: 760px) {
+  #adminApp #inventory .mz-stock-table { border: 0; box-shadow: none; background: transparent; }
+  #adminApp #inventory .mz-stock-table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  #adminApp #inventory .mz-stock-table :is(table,tbody) { display: block; }
+  #adminApp #inventory .mz-stock-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 5px;
+    margin-block-end: var(--mz-gap);
+    padding: 8px;
+    border: 1px solid var(--mz-border);
+    border-radius: var(--mz-radius);
+    background: var(--mz-surface);
+  }
+  #adminApp #inventory .mz-stock-table tbody :is(th,td) { display: block; padding: 4px; border: 0; }
+  #adminApp #inventory .mz-stock-table td[data-label]::before { content: attr(data-label); display: block; color: var(--mz-muted); font-size: 11px; }
+  #adminApp #inventory .mz-stock-table tbody :is(th,.mz-stock-row-controls,.mz-stock-empty td) { grid-column: 1/-1; }
+}
+@media (max-width: 430px) {
+  #adminApp #inventory .mz-stock-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #adminApp #inventory .mz-stock-metric-primary { grid-column: 1/-1; }
+  #adminApp #inventory .mz-stock-search { flex: 1 0 100%; }
+  #adminApp #inventory .mz-stock-toolbar > button { flex: 1; }
+}
+#adminApp #inventory .mz-stock-pagination { display: flex; align-items: center; justify-content: space-between; gap: var(--mz-gap); margin-block-start: 8px; }
+#adminApp #inventory .mz-stock-pagination [data-page-label] { order: -1; margin-inline-end: auto; color: var(--mz-muted); }
+#adminApp #inventory .mz-stock-pagination button { min-height: var(--mz-control); padding: 4px 11px; border-radius: var(--mz-pill); font-size: 12px; }
+#adminApp #inventory .mz-stock-pagination button:disabled { opacity: .65; }

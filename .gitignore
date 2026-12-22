@@ -40,6 +40,22 @@ scripts/staff-branch-merge-plan.mjs
 /offline-patch-backup-*/
 /*-backup-*/
 
+# Emulator-only configurations and synthetic runtime fixtures.
+/firebase.local-review.json
+/firebase.*.qa.json
+/firebase.*.isolated.json
+/firebase.phase*.json
+/scripts/local-review/
+/scripts/run-final-integrated-emulator-acceptance.ps1
+/scripts/verify-local-preview.mjs
+/scripts/prepare-step1-demo.py
+/qa-tools/
+/.vercel/
+/review-fixtures.js
+/RUN_LOCAL_REVIEW.ps1
+/vite.local.config.mjs
+/vite.ux-preview.config.mjs
+
 # Internal account-specific setup tools: do not publish to the public repository.
 /MANAGER_RELEASE_AR.md
 /functions/scripts/configure-shop-access.mjs

@@ -9,13 +9,15 @@ const {getFirestore,Timestamp}=requireFunctions('firebase-admin/firestore');
 const h=await import('../functions/src/index.js');
 const db=getFirestore(),auth=getAuth();
 const rawRequest={ip:'127.0.0.1',headers:{}};
-const actor=(uid,role,staffId)=>({uid,token:{uid,role,staffId,branchIds:['talkha'],auth_time:Math.floor(Date.now()/1000)}});
+const actor=(uid,role,staffId,permissions=[])=>({uid,token:{uid,role,staffId,branchIds:['talkha'],permissions,auth_time:Math.floor(Date.now()/1000)}});
 const call=(name,a,data={})=>h[name].run({auth:a,data,rawRequest});
 const admin=actor('p11-admin','admin');
 let secret;
 test('Phase11 create isolated verified Auth fixtures',async()=>{
- await auth.createUser({uid:'p11-cashier'});await auth.setCustomUserClaims('p11-cashier',{role:'cashier',branchIds:['talkha']});
+ await auth.createUser({uid:'p11-cashier'});await auth.setCustomUserClaims('p11-cashier',{role:'cashier',branchIds:['talkha'],permissions:['teamOperations']});
+ await db.doc('users/p11-cashier').set({role:'cashier',active:true,branchIds:['talkha'],permissions:['teamOperations']});
  await auth.createUser({uid:'p11-admin',email:'p11-admin@example.test',emailVerified:true});await auth.setCustomUserClaims('p11-admin',{role:'admin'});
+ await db.doc('users/p11-admin').set({role:'admin',active:true});
  await auth.createUser({uid:'p11-phone',phoneNumber:'+201011234567'});
  await auth.createUser({uid:'p11-google',email:'p11-worker@example.test',emailVerified:true});
  await db.doc('staff/p11-staff').set({nameAr:'عامل اختبار',branchIds:['talkha'],active:true});
@@ -36,8 +38,8 @@ test('Admin activation and revocation retain canonical role',async()=>{await cal
 test('Admin unlink clears claims and canonical staff link safely',async()=>{await call('manageAccessAccount',admin,{uid:'p11-google',action:'unlink'});assert.deepEqual((await auth.getUser('p11-google')).customClaims,{});assert.equal((await db.doc('staff/p11-staff').get()).data().userUid,undefined);assert.equal((await db.doc('users/p11-google').get()).data().accountStatus,'PENDING');});
 test('AI disabled ignores spoofed ownership and returns FAQ',async()=>{await db.doc('settings/public').set({aiAgentEnabled:false},{merge:true});assert.deepEqual(await call('customerAiAgent',null,{message:'احجز',customerId:'other',tool:'confirmBooking'}),{fallback:true});});
 let taskId;
-const worker=actor('p11-google','worker','p11-staff');worker.token.auth_time=Math.floor(Date.now()/1000)+5;
-const cashier=actor('p11-cashier','cashier');
+const worker=actor('p11-google','worker','p11-staff',['attendance','tasks']);worker.token.auth_time=Math.floor(Date.now()/1000)+5;
+const cashier=actor('p11-cashier','cashier',undefined,['teamOperations']);
 test('prepare worker task and GPS fixtures',async()=>{
  await db.doc('staff/p11-staff').set({userUid:'p11-google'},{merge:true});
  await auth.setCustomUserClaims('p11-google',{role:'worker',staffId:'p11-staff',branchIds:['talkha'],permissions:['attendance','tasks']});

@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://el-mezaen-talkha.vercel.app/about/</loc>
+    
+    <image:image>
+      <image:loc>https://el-mezaen-talkha.vercel.app/assets/hero-barbershop-cyan.webp</image:loc>
+      <image:title>عن المزين</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://el-mezaen-talkha.vercel.app/gallery/</loc>
+    
+    <image:image>
+      <image:loc>https://el-mezaen-talkha.vercel.app/assets/hero-barbershop-cyan.webp</image:loc>
+      <image:title>معرض مزين مصر</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://el-mezaen-talkha.vercel.app/news/</loc>
+    
+    <image:image>
+      <image:loc>https://el-mezaen-talkha.vercel.app/assets/hero-barbershop-cyan.webp</image:loc>
+      <image:title>أخبار مزين مصر</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://el-mezaen-talkha.vercel.app/celebrities/</loc>
+    
+    <image:image>
+      <image:loc>https://el-mezaen-talkha.vercel.app/assets/hero-barbershop-cyan.webp</image:loc>
+      <image:title>ضيوف مزين مصر</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://el-mezaen-talkha.vercel.app</loc>
+    
+    <image:image>
+      <image:loc>https://el-mezaen-talkha.vercel.app/assets/hero-barbershop-cyan.webp</image:loc>
+      <image:title>واجهة مزين مصر للحلاقة الرجالية</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://el-mezaen-talkha.vercel.app/services/</loc>
+    
+    <image:image>
+      <image:loc>https://el-mezaen-talkha.vercel.app/assets/hero-barbershop-cyan.webp</image:loc>
+      <image:title>خدمات وأسعار مزين مصر</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://el-mezaen-talkha.vercel.app/packages/</loc>
+    
+    <image:image>
+      <image:loc>https://el-mezaen-talkha.vercel.app/assets/hero-barbershop-cyan.webp</image:loc>
+      <image:title>باقات مزين مصر</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://el-mezaen-talkha.vercel.app/reviews/</loc>
+    
+    <image:image>
+      <image:loc>https://el-mezaen-talkha.vercel.app/assets/hero-barbershop-cyan.webp</image:loc>
+      <image:title>تقييمات عملاء مزين مصر</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://el-mezaen-talkha.vercel.app/hair-systems/</loc>
+    
+    <image:image>
+      <image:loc>https://el-mezaen-talkha.vercel.app/assets/hero-barbershop-cyan.webp</image:loc>
+      <image:title>تركيب الشعر الرجالي في المنصورة وطلخا</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://el-mezaen-talkha.vercel.app/results/</loc>
+    
+    <image:image>
+      <image:loc>https://el-mezaen-talkha.vercel.app/assets/hero-barbershop-cyan.webp</image:loc>
+      <image:title>نتائج قصات وتجهيزات مزين مصر</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://el-mezaen-talkha.vercel.app/team/</loc>
+    
+    <image:image>
+      <image:loc>https://el-mezaen-talkha.vercel.app/assets/hero-barbershop-cyan.webp</image:loc>
+      <image:title>فريق مزين مصر</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://el-mezaen-talkha.vercel.app/branches/talkha/</loc>
+    
+    <image:image>
+      <image:loc>https://el-mezaen-talkha.vercel.app/assets/hero-barbershop-cyan.webp</image:loc>
+      <image:title>مزين مصر فرع طلخا</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://el-mezaen-talkha.vercel.app/branches/mashaya/</loc>
+    
+    <image:image>
+      <image:loc>https://el-mezaen-talkha.vercel.app/assets/hero-barbershop-cyan.webp</image:loc>
+      <image:title>مزين مصر فرع المشاية</image:title>
+    </image:image>
+  </url>
+</urlset>

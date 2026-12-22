@@ -21,6 +21,18 @@ html[data-theme=dark] .worker-app :is(.worker-actions button,button[type=submit]
 .worker-app .worker-intro h1{font-size:22px}
 .worker-app .worker-intro img{width:58px;height:64px;object-fit:contain;border-radius:12px;border:1px solid var(--line)}
 .worker-app .worker-panel,.worker-app .attendance-card{padding:18px;border-radius:16px}
+.worker-app .worker-booking{display:grid;gap:8px;min-width:0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.worker-app .worker-booking-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.worker-app .worker-booking-kind,.worker-app .worker-booking-reference,.worker-app .worker-booking-status{display:inline-flex;align-items:center;max-width:100%;padding:3px 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg2);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.worker-app .worker-booking-kind{color:var(--cyan);font-weight:800}
+.worker-app .worker-booking-reference{color:var(--muted);font-variant-numeric:tabular-nums}
+.worker-app .worker-booking time{color:var(--cyan);font-size:12px;font-weight:800}
+.worker-app .worker-booking h3{margin:0;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.worker-app .worker-booking .worker-booking-services{margin:0;line-height:1.7;overflow-wrap:anywhere}
+.worker-app .worker-booking-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.worker-app .worker-booking-meta>span:first-child{color:var(--muted);font-size:12px}
+.worker-app .worker-assignment-acceptance{width:100%;min-height:44px;border-color:var(--cyan);background:var(--cyan);color:#fff;font-weight:800}
+.worker-app .worker-assignment-acceptance:disabled{background:var(--bg2);color:var(--muted);border-color:var(--line);opacity:1}
 .worker-app .worker-screen:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .worker-app .worker-screen[data-screen=attendance]:not([hidden]),.worker-app .worker-screen[data-screen=profile]{max-width:none;grid-template-columns:1fr}
 .worker-app .worker-screen[data-screen=profile]>*{min-width:0}
@@ -137,7 +149,7 @@ html[data-theme=dark] .worker-app .worker-upsell-actions>button{color:#082331}
 
 .worker-app #workerHomeLegacy[hidden]{display:none!important}
 .worker-app .worker-screen[data-screen=home]:not([hidden]){grid-template-columns:minmax(0,1fr)}
-.worker-app #workerHomeHistory{display:grid;gap:16px;min-width:0;grid-column:1/-1}
+.worker-app #workerHomeHistory{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;grid-column:1/-1}
 .worker-app .worker-encouragement{font-size:13px;line-height:1.9;margin-top:8px;max-width:640px}
 .worker-app :is(.worker-home-panel,.worker-home-push){padding:20px;border:1px solid var(--line);background:var(--panel);border-radius:16px;min-width:0}
 .worker-app .worker-home-panel>header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -152,3 +164,91 @@ html[data-theme=dark] .worker-app .worker-upsell-actions>button{color:#082331}
 .worker-app .worker-home-push button{background:var(--cyan);color:#fff;font-weight:700;min-height:44px}
 html[data-theme=dark] .worker-app .worker-home-push button{color:#082331}
 @media(max-width:720px){.worker-app :is(.worker-home-panel,.worker-home-push){padding:16px}.worker-app .worker-home-history{grid-template-columns:minmax(0,1fr)}.worker-app .worker-home-panel h2{font-size:18px}.worker-app .worker-home-panel>header button{font-size:12px;padding-inline:10px}}
+
+/* Employee workspace: prioritize the current context and daily work. */
+body.worker-app #workspace {
+  --employee-space: clamp(14px, 2.8vw, 24px);
+}
+body.worker-app #workspace .worker-intro {
+  gap: 10px 16px;
+  padding: var(--employee-space);
+  border-inline-start: 3px solid var(--cyan);
+}
+body.worker-app #workspace .worker-intro :is(#name,#branch,#shiftStatus) {
+  overflow-wrap: anywhere;
+}
+body.worker-app #workspace #name {
+  font-size: clamp(22px, 4vw, 32px);
+  line-height: 1.35;
+}
+body.worker-app #workspace .worker-context {
+  gap: 10px 14px;
+  padding: var(--employee-space);
+}
+body.worker-app #workspace :is(.worker-home-panel,.worker-home-push,.worker-panel,.attendance-card,.profile-photo-card) {
+  min-inline-size: 0;
+  padding: var(--employee-space);
+}
+body.worker-app #workspace :is(.worker-home-panel,.worker-panel,.attendance-card) :is(h2,h3) {
+  line-height: 1.5;
+  text-wrap: balance;
+}
+body.worker-app #workspace :is(#profileDetails,#workerOwnTarget,#targetText,#bookings,#attendanceHistory) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+body.worker-app #workspace :is(#workerOwnTarget,#targetText,#profileDetails) {
+  line-height: 1.8;
+  font-variant-numeric: tabular-nums;
+}
+body.worker-app :is(.worker-nav,#workspace) :is(button,a,select):focus-visible {
+  outline: 2px solid var(--cyan, #087e99);
+  outline-offset: 3px;
+}
+body.worker-app #workspace :is(.worker-actions,.photo-controls) {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+body.worker-app #workspace :is(.worker-actions,.photo-controls) button {
+  min-block-size: 44px;
+}
+@media (max-width: 720px) {
+  body.worker-app #workspace :is(.worker-intro,.worker-context) {
+    align-items: start;
+  }
+  body.worker-app #workspace .worker-context select {
+    min-block-size: 44px;
+    max-inline-size: 100%;
+  }
+  body.worker-app #workspace :is(.worker-actions,.photo-controls) > button {
+    flex: 1 1 8rem;
+    white-space: normal;
+  }
+  body.worker-app .worker-nav button[data-view] {
+    min-inline-size: 44px;
+  }
+}
+
+
+/* Daily workspace: keep the current visit and operational counts above history. */
+.worker-app #workerHomeHistory > #workerOverview {grid-column:1/-1;margin:0;order:-2}
+.worker-app #workerHomeHistory > article:has(#nextBooking) {grid-column:1;order:-1}
+.worker-app #workerHomeHistory > article:has(#nextBooking).is-empty{min-block-size:0;padding:10px 14px;align-self:start}
+.worker-app #workerHomeHistory > article:has(#nextBooking).is-empty :is(h2,h3){margin-block:2px 6px}
+.worker-app #workerHomeHistory > article:has(#nextBooking).is-empty p{margin:0}
+.worker-app #workerOverview button {min-block-size:78px;align-content:center;gap:4px;border-inline-start:3px solid var(--cyan);background:var(--panel)}
+.worker-app #workerOverview button b {font-size:clamp(22px,4vw,28px);line-height:1.1}
+.worker-app #workerOverview button span {font-size:12px;line-height:1.5}
+.worker-app .worker-home-panel,.worker-app .worker-home-push,.worker-app .worker-workflow{min-width:0;padding:14px;border-radius:14px}
+.worker-app .worker-workflow{border:1px solid var(--line);background:var(--panel)}
+.worker-app .worker-workflow-card{padding:12px;border-radius:12px}
+.worker-app .worker-home-push {border-style:dashed;background:transparent}
+@media(min-width:721px){.worker-app #workerHomeHistory{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.worker-app #workerHomeHistory>#workerOverview,.worker-app #workerHomeHistory>.worker-home-panel{grid-column:1/-1}.worker-app #workerHomeHistory>.worker-workflow{grid-column:2;grid-row:2}.worker-app #workerHomeHistory>article:has(#nextBooking){grid-row:2}.worker-app #workerHomeHistory>.worker-home-push{grid-column:1/-1}}
+@media(max-width:560px){
+ .worker-app #workerHomeHistory {grid-template-columns:minmax(0,1fr);gap:10px}
+ .worker-app #workerHomeHistory > #workerOverview {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .worker-app #workerOverview button {min-block-size:72px;padding:8px 5px;text-align:center}
+ .worker-app #workerOverview button span {font-size:10px}
+ .worker-app #workerHomeHistory > article:has(#nextBooking) {grid-column:1;padding:14px}
+}body.worker-app #workspace .worker-context[hidden]{display:none!important}
+body.worker-app #workspace .worker-intro{margin-block-end:12px}

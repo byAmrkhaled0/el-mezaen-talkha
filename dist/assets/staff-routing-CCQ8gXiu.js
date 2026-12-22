@@ -1,0 +1,1 @@
+function i(r){return r==="worker"?"/worker/":["admin","manager","cashier","media"].includes(r)?"/admin/":null}function a(r,n){if(!n)return r.startsWith("/worker")?"/login/?mode=worker":"/login/";const t=i(n);return r.startsWith("/worker")&&n!=="worker"||r.startsWith("/admin")&&n==="worker"?t:null}export{a,i as s};

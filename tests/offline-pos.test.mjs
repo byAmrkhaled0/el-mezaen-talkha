@@ -4,7 +4,7 @@ import {createOfflinePos} from '../src/offline-pos.js';
 import {offlinePosProtocol} from '../functions/src/offline-pos-protocol.js';
 const payload={idempotencyKey:'offline-idempotent-sale-00001',branchId:'talkha',customer:{firstName:'Test',phone:'01012345678'},items:[{id:'hair',kind:'service',qty:1}],paymentMethod:'cash',paid:true};
 const prices=[{id:'hair',kind:'service',qty:1,unitPrice:100}];
-function setup(){let owner='a',isOnline=true,clock=1000,fail=null,sends=0;const records=new Map();const store={get:async(u,t,k)=>structuredClone(records.get(JSON.stringify([u,t,k]))),put:async(u,t,k,v)=>records.set(JSON.stringify([u,t,k]),structuredClone(v)),list:async(u,t)=>[...records.entries()].filter(([k])=>{const a=JSON.parse(k);return a[0]===u&&a[1]===t;}).map(([,v])=>structuredClone(v)),insertSale:async(u,k,v)=>{const key=JSON.stringify([u,'sale',k]);if(records.has(key))throw new Error('duplicate');records.set(key,structuredClone(v));}};
+function setup(){let owner='a',isOnline=true,clock=1000,fail=null,sends=0;const records=new Map();const store={get:async(u,t,k)=>structuredClone(records.get(JSON.stringify([u,t,k]))),put:async(u,t,k,v)=>records.set(JSON.stringify([u,t,k]),structuredClone(v)),updateSale:async(u,k,change)=>{const key=JSON.stringify([u,'sale',k]),current=records.get(key);if(!current)return false;const next=change(structuredClone(current));if(!next)return false;records.set(key,structuredClone(next));return true;},list:async(u,t)=>[...records.entries()].filter(([k])=>{const a=JSON.parse(k);return a[0]===u&&a[1]===t;}).map(([,v])=>structuredClone(v)),insertSale:async(u,k,v)=>{const key=JSON.stringify([u,'sale',k]);if(records.has(key))throw new Error('duplicate');records.set(key,structuredClone(v));}};
 const desk=createOfflinePos({store,identity:()=>owner,online:()=>isOnline,now:()=>clock,invoke:async data=>{sends++;if(fail)throw fail;return {ok:true,bookingCode:'canonical-1',offlineVersion:1,offlineOperationId:data.idempotencyKey};}});return {desk,store,get sends(){return sends;},set owner(v){owner=v;},set online(v){isOnline=v;},set clock(v){clock=v;},set fail(v){fail=v;}};}
 const prepare=s=>s.desk.context({branchId:'talkha',shift:{id:'shift-1',status:'OPEN'},dateKey:'2026-10-24'});
 test('offline sale commits before it is reported saved and is never sent while offline',async()=>{const s=setup();await prepare(s);s.online=false;await s.desk.enqueue(payload,prices);await s.desk.sync();assert.equal(s.sends,0);assert.equal((await s.desk.list())[0].status,'pending');});
@@ -25,3 +25,17 @@ test('readiness expires and clearing a known closed shift invalidates the old of
 
 test('manual synchronization can bypass transport backoff without changing the operation id',async()=>{const s=setup();await prepare(s);await s.desk.enqueue(payload,prices);s.fail=Object.assign(new Error('network'),{code:'functions/unavailable'});await s.desk.sync();s.fail=null;await s.desk.sync({force:true});assert.equal(s.sends,2);const sale=(await s.desk.list())[0];assert.equal(sale.status,'confirmed');assert.equal(sale.payload.idempotencyKey,payload.idempotencyKey);});
 test('known closed shift can be invalidated with unavailable shell assets without deleting an existing pending sale',async()=>{const s=setup();await prepare(s);await s.desk.enqueue(payload,prices);const desk=createOfflinePos({store:s.store,identity:()=> 'a',invoke:()=>{throw Error('unexpected');},online:()=>true,ready:async()=>false,now:()=>1000});await desk.context({branchId:'talkha',shift:null,dateKey:'2026-10-24'});assert.equal((await desk.readiness('talkha')).ready,false);assert.equal((await desk.list()).length,1);assert.equal((await desk.list())[0].status,'pending');await assert.rejects(desk.enqueue({...payload,idempotencyKey:'another-sale-id-0000001'},prices));});
+
+test('session change keeps a queued sale pending under its original account',async()=>{
+  const s=setup();
+  await prepare(s);
+  await s.desk.enqueue(payload,prices);
+  s.fail=Object.assign(new Error('account changed'),{code:'functions/session-changed'});
+  await s.desk.sync();
+  const sale=(await s.desk.list())[0];
+  assert.equal(sale.status,'pending');
+  assert.equal(sale.attempts,0);
+  s.fail=null;
+  await s.desk.sync();
+  assert.equal((await s.desk.list())[0].status,'confirmed');
+});

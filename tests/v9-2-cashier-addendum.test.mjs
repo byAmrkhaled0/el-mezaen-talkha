@@ -1,6 +1,8 @@
+import {verifyCashierBranchContract} from './helpers/qa-historical-contracts.mjs';
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { extractPosOrderHandler } from "./helpers/pos-order-source.mjs";
 
 const read = path => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -9,7 +11,7 @@ test("cashier report controls use read-only, branch-owned report calls and a bou
     read("src/admin.js"), read("admin/index.html"), read("src/admin-api.js"), read("functions/src/index.js"), read("firestore.indexes.json")
   ]);
   for (const type of ["shift", "daily", "weekly", "monthly"]) assert.match(html, new RegExp(`data-cashier-report-tab="${type}"`));
-  assert.match(ui, /getBusinessReport\(\{ type, branchId: state\.branchIds\[0\], periodKey \}\)/);
+  await verifyCashierBranchContract();
   assert.match(ui, /getCashOperations\(branchId, \{ includeReports \}\)/);
   assert.match(api, /export const getCashOperations = \(branchId, options = \{\}\) => readCall\("getCashOperations"/);
   const list = backend.slice(backend.indexOf("export const getCashOperations"), backend.indexOf("export const getBookingCalendar"));
@@ -47,17 +49,19 @@ test("cashier account changes only its own Firebase Auth password and no secret 
   assert.match(ui, /\["admin", "manager", "cashier"\]\.includes\(state\.role\)/);
   assert.match(api, /reauthenticateWithCredential\(user, EmailAuthProvider\.credential\(user\.email, currentPassword\)\)/);
   assert.match(api, /updatePassword\(user, newPassword\)/);
-  const audit = backend.slice(backend.indexOf("export const recordPasswordChange"), backend.indexOf("export const recordExpense"));
-  assert.match(audit, /actorUid: request\.auth\.uid/);
-  assert.match(audit, /entityId: request\.auth\.uid/);
-  assert.doesNotMatch(audit, /request\.data|currentPassword|newPassword|credential|tokenValue/);
+  const audit = await read("functions/src/staff-password-change.js");
+  assert.match(audit, /actorUid: id\.uid/);
+  assert.match(audit, /entityId: id\.uid/);
+  const auditPayloads = [...audit.matchAll(/(?:transaction\.set\(db\.collection\('activityLogs'\)\.doc\([^)]*\),\s*\{|auditRef\.create\(\s*\{)([\s\S]*?)\}\s*\);/g)].map(match => match[1]);
+  assert.ok(auditPayloads.length >= 2, 'both password-change audit writes must be inspected');
+  for (const payload of auditPayloads) assert.doesNotMatch(payload, /request\.data|currentPassword|newPassword|credential|tokenValue/);
 });
 
 test("operational customer and optional marketing remain narrower than admin access", async () => {
   const [ui, backend, auth] = await Promise.all([read("src/admin.js"), read("functions/src/index.js"), read("functions/src/authorization.js")]);
   assert.match(ui, /findCustomerByPhone\(/);
   assert.match(ui, /scanCustomerCode\(/);
-  const pos = backend.slice(backend.indexOf("export const createPosOrder"), backend.indexOf("export const updateBooking"));
+  const pos = extractPosOrderHandler(backend);
   assert.match(pos, /requestedPoints>Number\(customerSnapshot\.data\(\)\?\.pointsBalance/);
   assert.match(pos, /requestedCashback>Number\(customerSnapshot\.data\(\)\?\.cashbackBalance/);
   assert.match(pos, /transaction\.create\(bookingRef, bookingRecord\)/);

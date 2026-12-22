@@ -17,11 +17,11 @@ test('short home preserves node identity, nested gallery, active booking forms a
  worker.dispatchEvent({type:'click'});assert.equal(clicks,1);
  for(const id of ['services','packages','results','contact'])assert.equal(root.querySelector('#'+id).parentElement.id,'main');
 });
-test('visible button expands/collapses details and a direct review anchor opens the section',()=>{
+test('visible button expands/collapses details and the direct review anchor stays outside the collapsed section',()=>{
  const root=fixture();mountCustomerSimple(root);const button=root.querySelector('[aria-controls=homeExploreContent]'),content=root.querySelector('#homeExploreContent');
  button.dispatchEvent({type:'click'});assert(!content.hidden);assert.equal(button.getAttribute('aria-expanded'),'true');
  button.dispatchEvent({type:'click'});assert(content.hidden);assert.equal(button.getAttribute('aria-expanded'),'false');
- const linked=fixture('#reviews');mountCustomerSimple(linked);assert(!linked.querySelector('#homeExploreContent').hidden);
+ const linked=fixture('#reviews');mountCustomerSimple(linked);assert(linked.querySelector('#homeExploreContent').hidden);assert.equal(linked.querySelector('#reviews').parentElement.id,'main');
 });
 test('layout mount is idempotent and does not alter employee pages',()=>{
  const root=fixture();mountCustomerSimple(root);mountCustomerSimple(root);assert.equal(root.querySelectorAll('#homeExplore').length,1);assert.equal(root.querySelectorAll('.customer-shortcuts').length,1);

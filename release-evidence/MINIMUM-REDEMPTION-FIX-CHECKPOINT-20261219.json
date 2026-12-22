@@ -1,0 +1,61 @@
+{
+    "schema":  "elmezaen.minimum-redemption-bridge-checkpoint.v1",
+    "updatedUtc":  "2026-12-19T16:14:16.9138458Z",
+    "status":  "LOCAL_TARGETED_ACCEPTANCE_PASS_PRODUCTION_DEPLOYMENT_NOT_AUTHORIZED",
+    "patch":  "G1/src/index.js minimumRedemption check now runs only when requestedPoints or requestedCashback is nonzero; exact approved candidate condition applied",
+    "changedFileCount":  1,
+    "changedFiles":  [
+                         "G1/src/index.js"
+                     ],
+    "groupMapping":  {
+                         "G4":  1,
+                         "G1":  123,
+                         "G3":  2,
+                         "G2":  2
+                     },
+    "deploymentSelectors":  [
+                                "functions:createPosOrder",
+                                "functions:syncOfflinePosOrder"
+                            ],
+    "selectorRationale":  "syncOfflinePosOrder delegates to createPosOrder.run in the same deployed bundle",
+    "notSelected":  [
+                        "adjustCustomerWallet: handler unaffected by patch",
+                        "createPosOrderAudited: new export not in recovered G1 bridge source",
+                        "G2-G4: no affected handler"
+                    ],
+    "tests":  {
+                  "atMinimum":  "PASS",
+                  "ordinarySale":  "PASS",
+                  "offlineV1SameOperationId":  "PASS",
+                  "belowMinimumRejectedWithoutMutation":  "PASS",
+                  "sameOperationIdRetry":  "PASS",
+                  "aboveMinimum":  "PASS"
+              },
+    "integrity":  {
+                      "unchangedG2G4":  true,
+                      "imageDigest":  "NOT_BUILT",
+                      "oldPackageHash":  "cd8ad753ea299878602e7019da8d18e3b485cb93dca35da93fe8d11f6575674e",
+                      "changedPackageEntries":  [
+                                                    "src/index.js"
+                                                ],
+                      "newG1PackageSha256":  "49703e10d70b67e5ba2f8e6d49c1381478a41b5f953cb8637d4ff6bd9f620a31",
+                      "deploymentFingerprintSha256":  "4a01b27093bd4d9b6ec991b8234b4f8c4d6fdba8b4cf98542ed07761ed54d724",
+                      "packageManifestSha256":  "e6d81b1d7ae716e9e8eb11ee4b5842e56b8673a67728a52889f8351d308c1431",
+                      "sourceManifestSha256":  "aedac72d13a184aaa3cf996d6c6f46313ea5503d477c1c3d09f5013133db661d",
+                      "firebaseConfigSha256":  "145062cc0e0a0a20cf7d0f9bd3c179912abdbdd956eddcca2c74ef33d7dcf922",
+                      "zipEntriesVerified":  71,
+                      "sourceIndexSha256":  "39d501cd5a2bf8c3f6955b821ace18aec2399f6044140eb926e0c960a158eb2a"
+                  },
+    "evidence":  [
+                     "qa/financial-bridge-recovery-20261219/minimum-redemption-fix-20261219/TARGETED-WALLET-FIX-RESULT-20261219.json",
+                     "qa/financial-bridge-recovery-20261219/minimum-redemption-fix-20261219/targeted-wallet-fix-emulator.log",
+                     "qa/financial-bridge-recovery-20261219/minimum-redemption-fix-20261219/G1-DEPLOYMENT-FINGERPRINT-walletfix-20261219.json"
+                 ],
+    "iamResolution":  {
+                          "basis":  "Preserved 2026-12-19 read-only Policy Troubleshooter output was UNKNOWN_INFO for five service and three project permissions; direct Firestore Database resource queries returned INVALID_ARGUMENT/REST_REQUEST_FAILED.",
+                          "limitation":  "Current evidence does not expose applicable policy details/effective evaluation; exact missing IAM permission is not reported by the saved response.",
+                          "effectiveIam":  "UNKNOWN",
+                          "additionalGrantMade":  false
+                      },
+    "deploymentFingerprintSha256":  "4a01b27093bd4d9b6ec991b8234b4f8c4d6fdba8b4cf98542ed07761ed54d724"
+}

@@ -1,0 +1,1 @@
+function r(t){let e=String(t||"").replace(/[^\d+]/g,"");if(e.startsWith("+20")?e=`0${e.slice(3)}`:e.startsWith("20")&&e.length===12?e=`0${e.slice(2)}`:/^1[0125]\d{8}$/.test(e)&&(e=`0${e}`),!/^01[0125]\d{8}$/.test(e))throw new Error("INVALID_PHONE");return e}export{r as n};

@@ -9,7 +9,9 @@ export function bookingInboxRecipient(user,profile,branchId){
 }
 export function bookingInboxSignal(event){
  const before=event.data?.before?.data(),after=event.data?.after?.data();if(!after)return null;
- if(before&&['status','bookingDate','bookingTime','staffId','branchId'].every(key=>before[key]===after[key]))return null;
+ const coreChanged=!before||['status','bookingDate','bookingTime','staffId','branchId'].some(key=>before[key]!==after[key]);
+ const workerStateChanged=Boolean(before)&&JSON.stringify([before.workerNotificationStatus||{},before.workerAssignmentAcceptances||{}])!==JSON.stringify([after.workerNotificationStatus||{},after.workerAssignmentAcceptances||{}]);
+ if(!coreChanged&&!workerStateChanged)return null;
  const stamp=event.data.after.updateTime,id=event.params?.bookingId;
  if(!id||id.includes('/')||!stamp||!branches.includes(after.branchId))return null;
  return {eventId:String(event.id||id).slice(0,200),bookingId:id,branchId:after.branchId,type:before?'booking_changed':'new_booking',source:after.source==='pos'?'pos':'booking',revision:`${stamp.seconds}.${String(stamp.nanoseconds||0).padStart(9,'0')}`};

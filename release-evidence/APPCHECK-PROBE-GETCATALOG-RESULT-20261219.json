@@ -1,0 +1,27 @@
+{
+    "schema":  "elmezaen.production-callable-appcheck-probe.v1",
+    "observedUtc":  "2026-12-19T21:07:51.8888710Z",
+    "evidenceSource":  "Existing Edge DevTools Promise result; no request was re-executed in this release step",
+    "project":  "el-mezaen-talkha",
+    "function":  "getCatalog",
+    "syntheticAccountCreatedByPreviouslyApprovedProbe":  true,
+    "accountIdentifierRecorded":  false,
+    "appCheckTokenAcquired":  true,
+    "requests":  {
+                     "count":  2,
+                     "validAppCheck":  {
+                                           "httpStatus":  200,
+                                           "callableErrorCode":  null,
+                                           "returnedData":  true
+                                       },
+                     "missingAppCheckHeader":  {
+                                                   "httpStatus":  401,
+                                                   "callableErrorCode":  "UNAUTHENTICATED",
+                                                   "returnedData":  false
+                                               }
+                 },
+    "financialWrites":  0,
+    "credentialsOrTokensRecorded":  false,
+    "result":  "PASS_FOR_GETCATALOG_PROBE_ONLY",
+    "scopeLimit":  "Does not establish enforcement for every callable or effective IAM."
+}

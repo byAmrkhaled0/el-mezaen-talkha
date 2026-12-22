@@ -42,3 +42,78 @@ html[dir=ltr] .customer-identity-name #customerPhoneDisplay{text-align:left}
 .customer-mini-stats span{font-size:11px}
 .account-main .customer-book-primary{min-height:44px;padding:8px 12px;font-size:14px;border-radius:10px;margin-top:12px}
 .account-main .customer-next-footer button{min-height:44px;padding:8px 10px;font-size:12px;border-radius:10px}
+
+/* Keep sign-in, verification and account actions together at narrow widths. */
+.customer-account-page .account-main {
+  min-inline-size: 0;
+}
+.customer-account-page :is(#loginCard,#profileSetup,.customer-next,.customer-identity) {
+  padding: clamp(16px, 4vw, 26px);
+}
+.customer-account-page :is(#phoneForm,#codeForm,#profileForm) :is(input:not([type=checkbox]),select) {
+  min-block-size: 46px;
+  max-inline-size: 100%;
+}
+.customer-account-page :is(.account-access-modes,.otp-secondary-actions,.customer-identity-actions) {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.customer-account-page :is(.account-access-modes,.otp-secondary-actions,.customer-identity-actions) > button {
+  min-block-size: 44px;
+}
+.customer-account-page .account-card :is(button,a,input,select):focus-visible {
+  outline: 2px solid var(--cyan, #00c2d4);
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .customer-account-page :is(.account-access-modes,.otp-secondary-actions,.customer-identity-actions) > button {
+    flex: 1 1 8rem;
+    white-space: normal;
+  }
+}
+
+
+/* Keep login and registration visually paired, with a distinct current choice. */
+.customer-account-page #loginCard .account-access-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.customer-account-page #loginCard .account-access-modes button[aria-pressed="true"] {
+  border-color: var(--cyan);
+  box-shadow: inset 0 -2px var(--cyan);
+  font-weight: 800;
+}
+.customer-account-page #loginCard :is(#sendCode,#verifyCode) {min-block-size: 48px}
+
+
+/* Customer tasks remain in the existing account sections. */
+.customer-account-page #customerGuest {max-inline-size:32rem;margin-inline:auto}
+.customer-account-page #customerGuest .customer-account-signin{margin-block:12px}
+.customer-account-page .customer-sections button{min-block-size:44px;overflow-wrap:anywhere}
+.customer-account-page .customer-workspace .customer-next{border-inline-start:3px solid var(--control-accent,var(--cyan))}
+.customer-account-page .customer-workspace .booking-card{min-inline-size:0;overflow-wrap:anywhere}
+@media(max-width:430px){
+ .customer-account-page .customer-sections{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .customer-account-page .customer-identity-actions>button{flex:1;min-inline-size:0}
+ .customer-account-page .customer-next-date{margin-block:10px}
+}
+
+/* Booking history: compact metadata hierarchy with the existing actions intact. */
+.customer-account-page .customer-workspace [data-account-panel="bookings"] .account-card {padding:clamp(14px,2vw,20px);border-radius:16px}
+.customer-account-page .customer-workspace [data-account-panel="bookings"] .list {gap:10px}
+.customer-account-page .customer-workspace [data-account-panel="bookings"] .booking-card {gap:5px;padding:13px 14px;border-inline-start:3px solid var(--control-accent,var(--cyan));background:var(--panel)}
+.customer-account-page .customer-workspace [data-account-panel="bookings"] .booking-card > b {font-variant-numeric:tabular-nums}
+.customer-account-page .customer-workspace [data-account-panel="bookings"] .booking-card > strong {margin-block:3px;color:var(--control-accent,var(--cyan));font-size:16px}
+.customer-account-page .customer-workspace [data-account-panel="bookings"] .booking-card .booking-actions {margin-top:5px;padding-top:8px;gap:7px}
+.customer-account-page .customer-workspace [data-account-panel="bookings"] .booking-card .booking-actions button {flex:1 1 9rem}
+.customer-account-page .customer-workspace [data-account-panel="bookings"] .list > div {border:1px dashed var(--line);background:transparent;color:var(--muted);line-height:1.8}
+.customer-account-page .customer-sections {box-shadow:0 4px 16px #00000012}
+.customer-account-page .customer-sections button[aria-pressed="true"] {font-weight:800;box-shadow:inset 0 -2px var(--control-accent,var(--cyan))}
+@media(max-width:700px){
+ .customer-account-page .customer-workspace [data-account-panel="bookings"] .account-card {padding:13px;border-radius:14px}
+ .customer-account-page .customer-workspace [data-account-panel="bookings"] .booking-card {padding:12px}
+}

@@ -2,13 +2,13 @@ import test from 'node:test';import assert from 'node:assert/strict';import {cre
 assert.ok(process.env.FIRESTORE_EMULATOR_HOST && process.env.FIREBASE_AUTH_EMULATOR_HOST);assert.equal(process.env.GCLOUD_PROJECT,'demo-el-mezaen-gate');
 const req=createRequire(new URL('../functions/package.json',import.meta.url));const {getAuth}=req('firebase-admin/auth');const {getFirestore,Timestamp}=req('firebase-admin/firestore');const h=await import('../functions/src/index.js');const db=getFirestore(),auth=getAuth();
 const now=()=>Math.floor(Date.now()/1000);const rawRequest={ip:'127.0.0.1',headers:{}};
-const actor=(uid,role,staffId,branches=['talkha'])=>({uid,token:{role,staffId,branchIds:branches,auth_time:now(),firebase:{sign_in_provider:'password'}}});
+const actor=(uid,role,staffId,branches=['talkha'],permissions=[])=>({uid,token:{role,staffId,branchIds:branches,permissions,auth_time:now(),firebase:{sign_in_provider:'password'}}});
 const admin=actor('closure-admin','admin');const call=(name,a,data={})=>h[name].run({auth:a,data,rawRequest});let uid,worker;
 const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date()),month=today.slice(0,7);
 const signIn=async(email,password)=>{const r=await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});return {status:r.status,body:await r.json()};};
 test('Isolated demo fixtures use canonical Talkha-only assignments',async()=>{
- await auth.createUser({uid:admin.uid,email:'closure-admin@example.test'});await auth.setCustomUserClaims(admin.uid,{role:'admin'});
- for(const role of ['cashier','manager']){await auth.createUser({uid:'closure-'+role});await auth.setCustomUserClaims('closure-'+role,{role,branchIds:['talkha']});}
+ await auth.createUser({uid:admin.uid,email:'closure-admin@example.test'});await auth.setCustomUserClaims(admin.uid,{role:'admin'});await db.doc(`users/${admin.uid}`).set({role:'admin',branchIds:[],permissions:[],active:true,accountStatus:'ACTIVE'});
+ for(const role of ['cashier','manager']){const uid='closure-'+role;await auth.createUser({uid});await auth.setCustomUserClaims(uid,{role,branchIds:['talkha'],permissions:[]});await db.doc(`users/${uid}`).set({role,branchIds:['talkha'],permissions:[],active:true,accountStatus:'ACTIVE'});}
  for(const id of ['talkha','mashaya'])await db.doc(`branches/${id}`).set({nameAr:id,active:true,openingTime:'11:00',closingTime:'23:00'});
  await db.doc('staff/closure-a').set({nameAr:'عامل اختبار أ',branchIds:['talkha'],active:true,monthlyTarget:1000});await db.doc('staff/closure-b').set({nameAr:'عامل اختبار ب',branchIds:['mashaya'],active:true,monthlyTarget:1000});
  await call('setWorkerMonthlyTarget',admin,{staffId:'closure-a',branchId:'talkha',month,targetAmount:1000});

@@ -19,10 +19,10 @@ const require=createRequire(new URL('../functions/package.json',import.meta.url)
 const {getAuth}=require('firebase-admin/auth');const {getFirestore,FieldValue}=require('firebase-admin/firestore');
 const h=await import('../functions/src/index.js');const db=getFirestore(),auth=getAuth(),actors={};
 const call=(name,role,data)=>h[name].run({auth:actors[role],data,rawRequest:{ip:'127.0.0.1',headers:{}}});
-const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),month=today.slice(0,7);
 let firstSalary;let sequence=0;const key=()=>`payroll-local-attempt-${++sequence}`;
 async function staff(id,branches=['talkha'],extra={}){await db.doc(`staff/${id}`).set({nameAr:'عامل محلي',active:true,branchIds:branches,baseSalary:1000,...extra});return id;}
-const settle=(id,extra={},role='admin')=>call('recordPayrollPayment',role,{month:'2026-10',staffId:id,paymentMethod:'cash',...extra});
+const settle=(id,extra={},role='admin')=>call('recordPayrollPayment',role,{month,staffId:id,paymentMethod:'cash',...extra});
 async function open(branch='talkha',role='cashier'){return call('openCashShift',role,{branchId:branch,openingCash:100000,idempotencyKey:key()});}
 async function close(branch='talkha') {const state=(await db.doc(`cashShiftState/${branch}`).get()).data(),shift=(await db.doc(`cashShifts/${state.openShiftId}`).get()).data();return call('closeCashShift','admin',{branchId:branch,actualCash:shift.expectedCash,reason:'اختبار إغلاق محلي',idempotencyKey:key()});}
 async function dayClose(branch='talkha') {return call('closeBusinessDay','admin',{branchId:branch,businessDate:today,actualCash:0,reason:'اختبار محلي',idempotencyKey:key()});}
@@ -46,11 +46,11 @@ after(async()=>{await db.terminate();});
 
 const pay=(id,method='instapay',extra={})=>settle(id,{paymentMethod:method,...extra});
 const sharedClose=()=>call('closeBusinessDay','admin',{branchId:'all',businessDate:today,idempotencyKey:key()});
-const absent=async id=>{for(const path of [`payrollPayments/2026-10_${id}`,`expenses/salary_2026-10_${id}`,`cashMovements/salary_2026-10_${id}`,`activityLogs/payroll_2026-10_${id}`])assert.equal((await db.doc(path).get()).exists,false,path);};
+const absent=async id=>{for(const path of [`payrollPayments/${month}_${id}`,`expenses/salary_${month}_${id}`,`cashMovements/salary_${month}_${id}`,`activityLogs/payroll_${month}_${id}`])assert.equal((await db.doc(path).get()).exists,false,path);};
 let sharedBefore,branchBefore;
 test('all supported noncash methods post gross expense without cash drawer mutations',async()=>{
  const state=(await db.doc('cashShiftState/talkha').get()).data(), before=(await db.doc('cashShifts/'+state.openShiftId).get()).data();
- for(const method of ['instapay','card','vodafone_cash','other']){const id=await staff('f1-method-'+method);const r=await pay(id,method);assert.equal(r.cashMovementReference,null);assert.equal(r.payroll.advanceDeduction,0);assert.equal((await db.doc('expenses/salary_2026-10_'+id).get()).data().amount,1000);}
+ for(const method of ['instapay','card','vodafone_cash','other']){const id=await staff('f1-method-'+method);const r=await pay(id,method);assert.equal(r.cashMovementReference,null);assert.equal(r.payroll.advanceDeduction,0);assert.equal((await db.doc(`expenses/salary_${month}_${id}`).get()).data().amount,1000);}
  assert.deepEqual((await db.doc('cashShifts/'+state.openShiftId).get()).data(),before);
  assert.equal((await db.doc('cashShiftState/talkha').get()).data().financialPostingVersion,4);
 });
@@ -98,7 +98,7 @@ test('closed physical accounting day rejects every payroll method and preserves 
  assert.deepEqual((await db.doc('dailyClosings/talkha_'+today).get()).data(),branchBefore);
 });
 test('shared noncash still permitted after branch closings while independent shared scope remains open',async()=>{
- const id=await staff('f1-shared-open',['talkha','mashaya']);assert.ok((await pay(id)).ok);assert.equal((await db.doc('cashMovements/salary_2026-10_'+id).get()).exists,false);
+ const id=await staff('f1-shared-open',['talkha','mashaya']);assert.ok((await pay(id)).ok);assert.equal((await db.doc(`cashMovements/salary_${month}_${id}`).get()).exists,false);
 });
 test('shared cash payroll cannot bypass closed funding day even if shared accounting day remains open',async()=>{
  const id=await staff('f1-shared-cash-closed',['talkha','mashaya']);await assert.rejects(settle(id,{fundingBranchId:'talkha'}),e=>e.code==='failed-precondition');await absent(id);

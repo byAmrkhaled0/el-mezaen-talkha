@@ -44,7 +44,7 @@ test("shift figures use one server snapshot rather than bounded receipt pages", 
   assert.match(admin, /function renderShiftKpis\(\)[\s\S]*?current = state\.cash\.snapshot/);
   assert.match(admin, /renderShiftKpis\(\);\s*renderMonthlyRevenueTarget/);
   assert.match(admin, /cashShiftTransactions", "transactionsCount"/);
-  assert.match(admin, /posTodayOrders: current\?\.transactionsCount/);
+  assert.match(admin, /posTodayOrders: currentDayShift \? current\?\.transactionsCount : null/);
   for (const id of ["cashShiftNet", "cashShiftAverage", "cashShiftAdvances", "refreshShiftSnapshot", "posTodayRevenue", "posTodayOutgoings"]) assert.match(html, new RegExp(`id="${id}"`));
 });
 
@@ -66,7 +66,7 @@ test("approved advances use the branch-operator request operation; direct bypass
   assert.match(posting,/row.status!=='APPROVED'/);
   assert.match(posting,/disbursementReference:moveRef.id/);
   assert.doesNotMatch(posting,/db.doc\(`expenses\//);
-  assert.match(admin, /cashierAdvanceCenter.show\(\)/);
+  assert.match(admin, /const center=await ensureCashierAdvanceCenter\(\); await center\?\.show\(\)/);
   assert.match(html, /data-cash-shortcut="ADVANCE"/);
   assert.match(html, /id="advanceStaff"/);
 });

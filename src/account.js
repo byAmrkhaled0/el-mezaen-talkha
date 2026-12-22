@@ -19,6 +19,7 @@ import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/
 import { normalizePhone } from "../functions/src/core.js";
 import { bindSafeBack } from "./navigation.js";
 import { availableAtBranch } from "./branch-availability.js";
+import {recordLocalPerformance} from './local-performance.js';
 
 bindSafeBack();
 purgeLegacyCatalogCache();
@@ -51,7 +52,12 @@ function friendly(error) {
   return ({ "invalid-phone-number": accountCopy("اكتب رقم موبايل مصري صحيح"), "invalid-verification-code": accountCopy("رمز التحقق غير صحيح"), "code-expired": accountCopy("انتهت صلاحية الرمز؛ أعد إرساله"), "invalid-verification-id": accountCopy("انتهت صلاحية الرمز؛ أعد إرساله"), "too-many-requests": accountCopy("محاولات كثيرة؛ انتظر قليلًا ثم حاول مرة أخرى"), "captcha-check-failed": accountCopy("تعذر التحقق؛ أعد اختبار الحماية"), "missing-app-credential": accountCopy("أكمل اختبار الحماية ثم حاول مرة أخرى"), "network-request-failed": accountCopy("تحقق من اتصال الإنترنت ثم حاول مرة أخرى"), unauthenticated: accountCopy("سجّل الدخول من جديد"), "permission-denied": accountCopy("تعذر التحقق من صلاحية الطلب"), "failed-precondition": accountCopy("تغيرت حالة الحجز أو الموعد؛ حدّث البيانات وحاول مجددًا"), "not-found": accountCopy("لم نجد حجزًا تابعًا لحسابك"), "already-exists": accountCopy("تم تنفيذ هذا الطلب من قبل"), "resource-exhausted": accountCopy("محاولات كثيرة؛ انتظر قليلًا"), internal: accountCopy("حدث خطأ مؤقت؛ حاول لاحقًا") })[code] || (error?.message === "INVALID_PHONE" ? accountCopy("اكتب رقم موبايل مصري صحيح") : accountCopy("تعذر إتمام الطلب؛ حاول مرة أخرى"));
 }
 function phoneE164(value) { return `+2${normalizePhone(value)}`; }
-async function call(name, data = {}) { return (await httpsCallable(functions, name, { timeout: 30000 })(data)).data; }
+async function call(name, data = {}) {
+  const started=performance.now();let status='ok',errorCode='';
+  try { return (await httpsCallable(functions, name, { timeout: 30000 })(data)).data; }
+  catch(error){status='error';errorCode=String(error?.code||error?.name||'Error').replace(/^functions\//,'').slice(0,48);throw error;}
+  finally {recordLocalPerformance({kind:'callable',name,status,errorCode,durationMs:performance.now()-started});}
+}
 // One catalog promise per account-page session, shared with the authenticated portal.
 let accountCatalogPromise;
 function loadPublicAccountCatalog(){return accountCatalogPromise ||= call('getCatalog').then(data=>{applySiteMedia(data.settings||{});window.dispatchEvent(new CustomEvent('mz:catalog',{detail:data}));return data;}).catch(error=>{accountCatalogPromise=null;throw error;});}
@@ -188,9 +194,12 @@ else {
   if (globalThis.__APP_CHECK_SITE_KEY__) initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(globalThis.__APP_CHECK_SITE_KEY__), isTokenAutoRefreshEnabled: true });
   auth = getAuth(app); functions = getFunctions(app, "europe-west1");
   if(globalThis.__USE_EMULATORS__){connectLocalAuth(auth,connectAuthEmulator);connectLocalFunctions(functions,connectFunctionsEmulator);}
+  const persistenceStarted=performance.now();
   setPersistence(auth, browserLocalPersistence).then(() => {
-    unsubscribe = onAuthStateChanged(auth, user => {void accountEntryRouter.update(user);}, error => {void accountEntryRouter.update(null);$('#customerGuestMessage').textContent=friendly(error);});
-  }).catch(error => {void accountEntryRouter.update(null);$('#customerGuestMessage').textContent=friendly(error);});
+    recordLocalPerformance({kind:'auth',name:'customer-persistence',status:'ok',durationMs:performance.now()-persistenceStarted});
+    const restoreStarted=performance.now();let initialRestore=true;
+    unsubscribe = onAuthStateChanged(auth, user => {if(initialRestore){initialRestore=false;recordLocalPerformance({kind:'auth',name:'customer-session-restore',status:'resolved',durationMs:performance.now()-restoreStarted});}void accountEntryRouter.update(user);}, error => {if(initialRestore){initialRestore=false;recordLocalPerformance({kind:'auth',name:'customer-session-restore',status:'error',errorCode:String(error?.code||error?.name||'Error').replace(/^auth\//,'').slice(0,48),durationMs:performance.now()-restoreStarted});}void accountEntryRouter.update(null);$('#customerGuestMessage').textContent=friendly(error);});
+  }).catch(error => {recordLocalPerformance({kind:'auth',name:'customer-persistence',status:'error',errorCode:String(error?.code||error?.name||'Error').replace(/^auth\//,'').slice(0,48),durationMs:performance.now()-persistenceStarted});void accountEntryRouter.update(null);$('#customerGuestMessage').textContent=friendly(error);});
   window.addEventListener("pagehide", () => {accountEntryRouter.dispose();unsubscribe?.();clearInterval(retryTimer);});
 }
 async function sendCode() {
@@ -203,7 +212,10 @@ async function sendCode() {
     pendingRegistration=registrationMode?profileInput('reg'):null;
     if(isOtpLoopback(location.hostname)&&!globalThis.__USE_EMULATORS__){showOtpHostNotice();message(accountCopy('افتح الموقع الرسمي لإرسال رمز OTP الحقيقي.'),true);return;}
     if (!globalThis.recaptchaVerifier) globalThis.recaptchaVerifier = new RecaptchaVerifier(auth, "recaptcha", { size: "normal" });
-    confirmation = await signInWithPhoneNumber(auth, phone, globalThis.recaptchaVerifier);
+    const otpStarted=performance.now();let otpStatus='ok',otpErrorCode='';
+    try { confirmation = await signInWithPhoneNumber(auth, phone, globalThis.recaptchaVerifier); }
+    catch(error){otpStatus='error';otpErrorCode=String(error?.code||error?.name||'Error').replace(/^auth\//,'').slice(0,48);throw error;}
+    finally {recordLocalPerformance({kind:'auth',name:'customer-otp-send',status:otpStatus,errorCode:otpErrorCode,durationMs:performance.now()-otpStarted});}
     retryAt=Date.now()+60000;clearInterval(retryTimer);retryTimer=setInterval(updateRetry,1000);updateRetry();
     $("#phoneForm").hidden = true; $("#codeForm").hidden = false; message(accountCopy("تم إرسال رمز التحقق."));
   } catch (error) { message(friendly(error), true); try { globalThis.recaptchaVerifier?.clear(); } catch {} globalThis.recaptchaVerifier = null; }

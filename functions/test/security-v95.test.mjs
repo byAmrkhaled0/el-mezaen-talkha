@@ -21,6 +21,12 @@ test("sensitive admin mutation checks current Auth user, not stale token role", 
   assert.equal(await isCurrentAdmin({ getUser: async () => ({ disabled: false, customClaims: { role: "admin" } }) }, "admin-1"), true);
 });
 
+test("verified live Auth user is reused within the same request", async () => {
+  const user = { disabled: false, customClaims: { role: "admin" } };
+  const auth = { getUser: async () => { throw new Error("duplicate getUser"); } };
+  assert.equal(await isCurrentAdmin(auth, "admin-1", user), true);
+});
+
 test("role downgrade revokes refresh tokens after claims and surfaces revocation failure", async () => {
   const calls = [];
   const auth = {

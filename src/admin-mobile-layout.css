@@ -242,3 +242,73 @@
   padding-block:8px;
  }
 }
+
+/* ERP_OPERATIONAL_LAYOUT_BEGIN — existing surfaces, screen only; all actions retained. */
+@media screen {
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue){scroll-margin-block-start:96px}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .admin-panel{padding:clamp(16px,2vw,24px);border:1px solid var(--line);border-radius:16px;background:var(--panel);min-inline-size:0}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .panel-head{gap:16px;margin-block-end:20px;padding-inline-start:12px;border-inline-start:3px solid var(--control-primary,var(--cyan));align-items:start}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .panel-head h2{font-size:20px;line-height:1.5;margin-block:0 6px;font-weight:700}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .panel-head p{font-size:14px;line-height:1.75;margin-block:0;color:var(--muted);max-inline-size:72ch}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) :is(.toolbar,.panel-head,.table-scroll){min-inline-size:0;max-inline-size:100%}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .toolbar{gap:12px;align-items:center}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .toolbar:not(.transaction-toolbar) :is(input,select){min-block-size:44px;padding:10px 12px;border-radius:10px;background:var(--control-bg,var(--panel));color:var(--control-ink,var(--text));border-color:var(--control-line,var(--line));box-sizing:border-box}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .toolbar :is(button,input,select,label){max-inline-size:100%;min-inline-size:0}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .toolbar button{min-block-size:var(--section-action-height,var(--erp-action-height));border-radius:var(--section-action-radius,var(--erp-action-radius));line-height:1.4;white-space:normal}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) :is(.metric-grid,.transaction-kpi-grid,.booking-list-summary){gap:16px;margin-block-end:20px}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .metric-card{padding:18px;border-radius:14px;gap:8px;min-inline-size:0;min-block-size:var(--section-metric-height,var(--erp-card-height))}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .metric-card>span:not(.transaction-kpi-icon){font-size:14px;line-height:1.6}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .metric-card strong{font-size:clamp(23px,2vw,30px);line-height:1.35;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .table-scroll{border:1px solid var(--line);border-radius:12px}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) :is(th,td){text-align:start;line-height:1.7;vertical-align:top}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) :is(.row-actions,.payroll-actions,.cash-movement-actions){gap:10px}
+ #adminApp #dashboard .dashboard-summary-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+ #adminApp #dashboard .dashboard-summary-metrics .metric-card{padding-inline-end:56px}
+ #adminApp #dashboard .dashboard-summary-head{gap:16px;margin-block-end:20px;align-items:center;flex-wrap:wrap}
+ #adminApp #dashboard :is(.owner-month-card,.desktop-monthly-target){border-radius:16px;padding:20px;border:1px solid var(--line)}
+ #adminApp #pos{--section-action-height:44px;--section-action-radius:10px;--section-metric-height:104px}
+ #adminApp #pos .transaction-kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #adminApp #pos .transaction-kpi-grid .metric-card{padding-inline-end:48px}
+ #adminApp #pos .transaction-actions{gap:10px;flex-wrap:wrap;margin-block:16px}
+ #adminApp #pos .pos-view-tabs{gap:8px;padding-block:10px;border-block-end:1px solid var(--line)}
+ #adminApp #pos .pos-view-tabs button{min-block-size:44px;padding:10px 16px;border-radius:10px}
+ #adminApp #calendar .booking-board-card{padding:16px;border-radius:14px;border:1px solid var(--line);gap:12px}
+ #adminApp :is(#inventory,#payroll) :is(.entity-grid,.payroll-grid){grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+ #adminApp :is(#inventory,#payroll) :is(.entity-card,.payroll-card){padding:20px;border:1px solid var(--line);border-radius:14px;min-inline-size:0;overflow-wrap:anywhere}
+ #adminApp #payroll .payroll-card header{gap:12px;flex-wrap:wrap;align-items:center}
+ #adminApp #payroll .payroll-card h3{font-size:18px;line-height:1.6;margin-block:0 4px}
+ #adminApp #payroll .payroll-card dl{gap:12px;margin-block:18px}
+ #adminApp #payroll .payroll-total{padding-block:14px;border-block-start:1px solid var(--line);gap:12px}
+ #adminApp #payroll .payroll-actions :is(input,select,button){min-inline-size:0;max-inline-size:100%;min-block-size:44px}
+ #adminApp :is(#cash,#expenses,#dailyClosing) .settings-form{gap:16px}
+ #adminApp #revenue .v7-report-panel{border-radius:16px}
+}
+@media screen and (min-width:721px) {
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) :is(th,td){padding:14px 12px;font-size:14px}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .table-scroll{overflow-x:auto}
+}
+@media screen and (max-width:1024px) {
+ #adminApp #pos .transaction-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media screen and (max-width:720px) {
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .admin-panel{padding:16px;margin-block-end:16px}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .panel-head{flex-direction:column;align-items:stretch;gap:14px;margin-block-end:16px}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .panel-head h2{font-size:18px}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .metric-card{padding:14px;min-block-size:92px}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) :is(.metric-grid,.transaction-kpi-grid,.booking-list-summary){gap:12px}
+ #adminApp :is(#bookings,#calendar,#inventory,#payroll,#attendance,#revenue) .panel-head .toolbar:not([hidden]),
+ #adminApp #pos .transaction-toolbar:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));inline-size:100%;gap:10px}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .toolbar>:is(input,select,button,label){inline-size:100%;min-inline-size:0;box-sizing:border-box}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .toolbar :is(input,select){font-size:16px}
+ #adminApp :is(#dashboard,#pos,#bookings,#calendar,#inventory,#cash,#dailyClosing,#expenses,#payroll,#attendance,#worker,#revenue) .toolbar>:is(input[type=search],input[type=text],input:not([type]),.pos-search-box){grid-column:1/-1}
+ #adminApp :is(#inventory,#payroll) :is(.entity-card,.payroll-card){padding:16px}
+ #adminApp :is(#cash,#expenses,#dailyClosing) .two-panels{grid-template-columns:minmax(0,1fr);gap:16px}
+ #adminApp #expenses .settings-form.cols{grid-template-columns:minmax(0,1fr)}
+ #adminApp #payroll .payroll-actions{grid-template-columns:minmax(0,1fr)}
+ #adminApp #pos .transaction-actions button{flex:1 1 130px;min-block-size:44px}
+}
+@media screen and (max-width:375px) {
+ #adminApp :is(#bookings,#calendar,#inventory,#payroll,#attendance,#revenue) .panel-head .toolbar:not([hidden]),
+ #adminApp #pos .transaction-toolbar:not([hidden]){grid-template-columns:minmax(0,1fr)}
+}
+/* ERP_OPERATIONAL_LAYOUT_END */

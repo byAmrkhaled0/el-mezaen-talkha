@@ -1,0 +1,338 @@
+﻿{
+    "schema":  "elmezaen.targeted-35-runtime-closure.v1",
+    "generatedUtc":  "2026-12-19T17:45:18.5847283Z",
+    "reviewedCount":  35,
+    "sourceReviewCounts":  {
+                               "workerPassword":  4,
+                               "attendance":  4,
+                               "branchRequests":  2,
+                               "sharedIndexOnly":  24,
+                               "deferredAi":  1
+                           },
+    "targetedDifferentialTests":  {
+                                      "attendanceCandidate":  3,
+                                      "status":  "PASS for executed synthetic local scenarios only",
+                                      "compatibility35":  6,
+                                      "workerPasswordCandidate":  2,
+                                      "legacyRuntime":  12
+                                  },
+    "records":  [
+                    {
+                        "name":  "acceptCashHandover",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "checkWorkerLeaveConflicts",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "checkWorkerTargetsOnRevenue",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "confirmAiAction",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_DEFERRED_AI",
+                        "localEvidenceStatus":  "DEFERRED_PRESERVE_EXPORT_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "createBranchWorkerAccount",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "createWorkerInvitation",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_WORKER_PASSWORD_POLICY_DELTA",
+                        "localEvidenceStatus":  "CANDIDATE_POLICY_TESTS_CARRIED_FORWARD_CROSS_VERSION_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "disburseWorkerAdvance",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "extendWorkerService",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "finishAttendanceShifts",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_ATTENDANCE_SEMANTIC_DELTA",
+                        "localEvidenceStatus":  "LOCAL_TARGETED_DIFFERENTIAL_PASS_PRODUCTION_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "getAdminBusinessInsights",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "getAttendanceMonth",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_ATTENDANCE_SEMANTIC_DELTA",
+                        "localEvidenceStatus":  "LOCAL_TARGETED_DIFFERENTIAL_PASS_PRODUCTION_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "getAttendancePolicies",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_ATTENDANCE_SEMANTIC_DELTA",
+                        "localEvidenceStatus":  "LOCAL_TARGETED_DIFFERENTIAL_PASS_PRODUCTION_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "getBranchWorkRequests",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_BRANCH_REQUEST_CONTRACT_DELTA",
+                        "localEvidenceStatus":  "KNOWN_MIXED_VERSION_ORDERING_CONSTRAINT",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "getBusinessReport",
+                        "sourceGroup":  "G3",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "getCashHandover",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "getCashHandoverHistory",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "getMonthlyTargetProgress",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "getReadyWorkerAdvances",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "getTargetAchievementNotifications",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "getWorkerAdvancePolicy",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "getWorkerAvailability",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "getWorkerRequests",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "getWorkerServiceSessions",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "listBranchWorkerAccounts",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "manageAccessAccount",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_WORKER_PASSWORD_POLICY_DELTA",
+                        "localEvidenceStatus":  "CANDIDATE_POLICY_TESTS_CARRIED_FORWARD_CROSS_VERSION_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "markTargetAchievementNotificationsRead",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "prepareAdminTargetAction",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "recordOwnStaffAttendance",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "redeemWorkerInvitation",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_WORKER_PASSWORD_POLICY_DELTA",
+                        "localEvidenceStatus":  "CANDIDATE_POLICY_TESTS_CARRIED_FORWARD_CROSS_VERSION_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "registerWorkerAccess",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_WORKER_PASSWORD_POLICY_DELTA",
+                        "localEvidenceStatus":  "CANDIDATE_POLICY_TESTS_CARRIED_FORWARD_CROSS_VERSION_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "setAttendancePolicy",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_ATTENDANCE_SEMANTIC_DELTA",
+                        "localEvidenceStatus":  "LOCAL_TARGETED_DIFFERENTIAL_PASS_PRODUCTION_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "setWorkerAvailability",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "startWorkerService",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "submitBranchWorkRequest",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_BRANCH_REQUEST_CONTRACT_DELTA",
+                        "localEvidenceStatus":  "LOCAL_TARGETED_DIFFERENTIAL_PASS_PRODUCTION_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    },
+                    {
+                        "name":  "submitWorkerRequest",
+                        "sourceGroup":  "G1",
+                        "disposition":  "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+                        "localEvidenceStatus":  "NO_HANDLER_SEMANTIC_DELTA_FOUND_SHARED_INDEX_RUNTIME_UNVERIFIED",
+                        "runtimeCompatibility":  "UNVERIFIED",
+                        "evidencePath":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                        "reason":  "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+                    }
+                ],
+    "productionRuntimePassCount":  0,
+    "remaining":  "All 35 active-production runtime mappings remain UNVERIFIED until exact deployed revisions/images and approved cross-version runtime checks are captured."
+}

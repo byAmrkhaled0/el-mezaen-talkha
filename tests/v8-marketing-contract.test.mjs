@@ -11,7 +11,16 @@ test("V8 reuses the existing campaign, recipient, guard and webhook paths", () =
   for (const path of ["campaigns", "campaignRecipients", "campaignGuards", "whatsappConsentHistory", "activityLogs"]) assert.match(backend, new RegExp(path));
   assert.match(backend, /export const whatsappWebhook/);
   assert.match(backend, /validMetaSignature/);
-  assert.match(backend, /taskQueue\("processCampaignBatch"\)/);
+  assert.match(backend, /const processCampaignBatchResource = `locations\/\$\{region\}\/functions\/processCampaignBatch`;/);
+  assert.equal((backend.match(/taskQueue\(processCampaignBatchResource\)/g) || []).length, 5);
+});
+
+test("paused campaigns show a safe current failure reason while completed records do not show stale errors", () => {
+  const card = admin.slice(admin.indexOf("function renderCampaigns()"), admin.indexOf("async function showCampaignRecipients"));
+  assert.match(card, /item\.state === "PAUSED" && item\.lastError/);
+  assert.match(card, /escapeHtml\(campaignErrorText\(item\.lastError\)\)/);
+  assert.match(card, /FEATURE_DISABLED:[\s\S]*META_NOT_CONFIGURED:[\s\S]*OFFER_UNAVAILABLE:[\s\S]*TEMPLATE_UNAVAILABLE/);
+  assert.doesNotMatch(card, /item\.state === "COMPLETED" && item\.lastError/);
 });
 
 test("V8 counts the audience on the server, validates offer and recipient cap, and reserves unique recipients", () => {

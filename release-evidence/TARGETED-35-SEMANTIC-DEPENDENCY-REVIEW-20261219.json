@@ -1,0 +1,1593 @@
+{
+  "schema": "elmezaen.targeted-35-function-semantic-dependency-review.v2",
+  "generatedUtc": "2026-12-19T00:07:07.596Z",
+  "candidate": "qa/release-candidate-working-20261213/functions",
+  "baselineEvidence": "qa/financial-bridge-recovery-20261219/UNVERIFIED-35-DEPENDENCY-CLOSURE-20261219.json",
+  "reviewedFunctions": 35,
+  "sourceBlockMatches": {
+    "candidate": true,
+    "groupModulesNonIndexIdentical": true
+  },
+  "sourceReviewCounts": {
+    "SOURCE_REVIEWED_SHARED_INDEX_ONLY": 24,
+    "SOURCE_REVIEWED_DEFERRED_AI": 1,
+    "SOURCE_REVIEWED_WORKER_PASSWORD_POLICY_DELTA": 4,
+    "SOURCE_REVIEWED_ATTENDANCE_SEMANTIC_DELTA": 4,
+    "SOURCE_REVIEWED_BRANCH_REQUEST_CONTRACT_DELTA": 2
+  },
+  "runtimeCounts": {
+    "UNVERIFIED": 35
+  },
+  "meaningfulSourceDifferences": {
+    "attendanceShiftEngine": "Reads policies in a batched getAll rather than per-document parallel gets; projection field names/defaults remain aligned. Only candidate policy read tests are carried and run; no old deployed runtime pair was available.",
+    "branchRequests": "Candidate adds `status=open` merged pagination for NEW/IN_PROGRESS, cursor branch/group checks and version-checked status transition. This is a callable/UI contract change; tests were run against candidate, not historical frontend and old deployed backend pair.",
+    "workerAccess": "Candidate enforces isStrongStaffPassword (12+ character composition rule) instead of 8-128 length only. Candidate policy tests were run; old frontend/back-end pair remains unverified.",
+    "sharedIndex": "Production source-group index.js fingerprints differ from each other and from candidate, so all entries retain runtime UNVERIFIED regardless of equal normalized export body."
+  },
+  "records": [
+    {
+      "name": "acceptCashHandover",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4239,
+        "G2": 4241,
+        "G3": 4268,
+        "G4": 4302,
+        "candidate": 4548
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/cash-handover.js",
+          "groupSha256": {
+            "G1": "b77f29ed7ae1e37a710241fb90f62585da8c86538279d1ad9d8ebe9914739897",
+            "G2": "b77f29ed7ae1e37a710241fb90f62585da8c86538279d1ad9d8ebe9914739897",
+            "G3": "b77f29ed7ae1e37a710241fb90f62585da8c86538279d1ad9d8ebe9914739897",
+            "G4": "b77f29ed7ae1e37a710241fb90f62585da8c86538279d1ad9d8ebe9914739897"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "b77f29ed7ae1e37a710241fb90f62585da8c86538279d1ad9d8ebe9914739897",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "checkWorkerLeaveConflicts",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4193,
+        "G2": 4195,
+        "G3": 4222,
+        "G4": 4256,
+        "candidate": 4502
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/leave-integration.js",
+          "groupSha256": {
+            "G1": "1669f81137771c0bdc49e16686dfc342601ab4527c64d509da8e4b8f8b2d14b5",
+            "G2": "1669f81137771c0bdc49e16686dfc342601ab4527c64d509da8e4b8f8b2d14b5",
+            "G3": "1669f81137771c0bdc49e16686dfc342601ab4527c64d509da8e4b8f8b2d14b5",
+            "G4": "1669f81137771c0bdc49e16686dfc342601ab4527c64d509da8e4b8f8b2d14b5"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "1669f81137771c0bdc49e16686dfc342601ab4527c64d509da8e4b8f8b2d14b5",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "checkWorkerTargetsOnRevenue",
+      "trigger": "FIRESTORE_TRIGGER",
+      "sourceGroupExports": {
+        "G1": 4233,
+        "G2": 4235,
+        "G3": 4262,
+        "G4": 4296,
+        "candidate": 4542
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/target-achievements.js",
+          "groupSha256": {
+            "G1": "176b270febb356a147e2b8de83be694d5e7730cb69a0b32f706dcbfb222d6366",
+            "G2": "176b270febb356a147e2b8de83be694d5e7730cb69a0b32f706dcbfb222d6366",
+            "G3": "176b270febb356a147e2b8de83be694d5e7730cb69a0b32f706dcbfb222d6366",
+            "G4": "176b270febb356a147e2b8de83be694d5e7730cb69a0b32f706dcbfb222d6366"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "176b270febb356a147e2b8de83be694d5e7730cb69a0b32f706dcbfb222d6366",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "confirmAiAction",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4133,
+        "G2": 4135,
+        "G3": 4162,
+        "G4": 4196,
+        "candidate": 4442
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_DEFERRED_AI",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "createBranchWorkerAccount",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4259,
+        "G2": 4261,
+        "G3": 4288,
+        "G4": 4322,
+        "candidate": 4568
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/branch-worker-accounts.js",
+          "groupSha256": {
+            "G1": "cbca98f1c4d1b21b80c1e97edeff746e12198a1f195cd9be2d866f4404c5f30c",
+            "G2": "cbca98f1c4d1b21b80c1e97edeff746e12198a1f195cd9be2d866f4404c5f30c",
+            "G3": "cbca98f1c4d1b21b80c1e97edeff746e12198a1f195cd9be2d866f4404c5f30c",
+            "G4": "cbca98f1c4d1b21b80c1e97edeff746e12198a1f195cd9be2d866f4404c5f30c"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "cbca98f1c4d1b21b80c1e97edeff746e12198a1f195cd9be2d866f4404c5f30c",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "createWorkerInvitation",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4053,
+        "G2": 4055,
+        "G3": 4082,
+        "G4": 4116,
+        "candidate": 4323
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/worker-access.js",
+          "groupSha256": {
+            "G1": "7cf7234d013de6d48b7334ea28bdb026bbe007882a9fd6c9f92b9c21dbbc944d",
+            "G2": "7cf7234d013de6d48b7334ea28bdb026bbe007882a9fd6c9f92b9c21dbbc944d",
+            "G3": "7cf7234d013de6d48b7334ea28bdb026bbe007882a9fd6c9f92b9c21dbbc944d",
+            "G4": "7cf7234d013de6d48b7334ea28bdb026bbe007882a9fd6c9f92b9c21dbbc944d"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "89df95369c9a58551fed2dc80a1e2cccbb513525386d47656f8416b579502a58",
+          "candidateMatchesAllGroups": false
+        }
+      ],
+      "changedNonIndexDependencies": [
+        "src/worker-access.js"
+      ],
+      "sourceDisposition": "SOURCE_REVIEWED_WORKER_PASSWORD_POLICY_DELTA",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "disburseWorkerAdvance",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4202,
+        "G2": 4204,
+        "G3": 4231,
+        "G4": 4265,
+        "candidate": 4511
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/advance-posting.js",
+          "groupSha256": {
+            "G1": "c4a9fd09ce0fb5c83cfe86b96ced40fba4a976fe287dba2ff65aac33c2550bba",
+            "G2": "c4a9fd09ce0fb5c83cfe86b96ced40fba4a976fe287dba2ff65aac33c2550bba",
+            "G3": "c4a9fd09ce0fb5c83cfe86b96ced40fba4a976fe287dba2ff65aac33c2550bba",
+            "G4": "c4a9fd09ce0fb5c83cfe86b96ced40fba4a976fe287dba2ff65aac33c2550bba"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "18e382b45fe04da1f13b7d8ce907b089ccf39dc947be6af7c09812551ae8b4f4",
+          "candidateMatchesAllGroups": false
+        }
+      ],
+      "changedNonIndexDependencies": [
+        "src/advance-posting.js"
+      ],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "extendWorkerService",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4249,
+        "G2": 4251,
+        "G3": 4278,
+        "G4": 4312,
+        "candidate": 4558
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/worker-services.js",
+          "groupSha256": {
+            "G1": "08451133f2cc40f633682483dc2555b983e070115aad074678b9eb5f3582008f",
+            "G2": "08451133f2cc40f633682483dc2555b983e070115aad074678b9eb5f3582008f",
+            "G3": "08451133f2cc40f633682483dc2555b983e070115aad074678b9eb5f3582008f",
+            "G4": "08451133f2cc40f633682483dc2555b983e070115aad074678b9eb5f3582008f"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "08451133f2cc40f633682483dc2555b983e070115aad074678b9eb5f3582008f",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "finishAttendanceShifts",
+      "trigger": "SCHEDULE",
+      "sourceGroupExports": {
+        "G1": 1917,
+        "G2": 1919,
+        "G3": 1941,
+        "G4": 1941,
+        "candidate": 2005
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/attendance-shift-engine.js",
+          "groupSha256": {
+            "G1": "526bc60256faceb59d26f61c59408d2ef4dfab64a4df69f9e62099c243226ed8",
+            "G2": "526bc60256faceb59d26f61c59408d2ef4dfab64a4df69f9e62099c243226ed8",
+            "G3": "526bc60256faceb59d26f61c59408d2ef4dfab64a4df69f9e62099c243226ed8",
+            "G4": "526bc60256faceb59d26f61c59408d2ef4dfab64a4df69f9e62099c243226ed8"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "68666527f1d819b8373e457f2b04b21cb9d6161184c6e91b1f5cf551dafe1c15",
+          "candidateMatchesAllGroups": false
+        }
+      ],
+      "changedNonIndexDependencies": [
+        "src/attendance-shift-engine.js"
+      ],
+      "sourceDisposition": "SOURCE_REVIEWED_ATTENDANCE_SEMANTIC_DELTA",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "getAdminBusinessInsights",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4224,
+        "G2": 4226,
+        "G3": 4253,
+        "G4": 4287,
+        "candidate": 4533
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/admin-advisor.js",
+          "groupSha256": {
+            "G1": "a06fa5949748f31d63f0dcd3925ea7ff9b8482211395f7a728dcd8c990749ff8",
+            "G2": "a06fa5949748f31d63f0dcd3925ea7ff9b8482211395f7a728dcd8c990749ff8",
+            "G3": "a06fa5949748f31d63f0dcd3925ea7ff9b8482211395f7a728dcd8c990749ff8",
+            "G4": "a06fa5949748f31d63f0dcd3925ea7ff9b8482211395f7a728dcd8c990749ff8"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "a06fa5949748f31d63f0dcd3925ea7ff9b8482211395f7a728dcd8c990749ff8",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "getAttendanceMonth",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 1914,
+        "G2": 1916,
+        "G3": 1938,
+        "G4": 1938,
+        "candidate": 2002
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/attendance-shift-engine.js",
+          "groupSha256": {
+            "G1": "526bc60256faceb59d26f61c59408d2ef4dfab64a4df69f9e62099c243226ed8",
+            "G2": "526bc60256faceb59d26f61c59408d2ef4dfab64a4df69f9e62099c243226ed8",
+            "G3": "526bc60256faceb59d26f61c59408d2ef4dfab64a4df69f9e62099c243226ed8",
+            "G4": "526bc60256faceb59d26f61c59408d2ef4dfab64a4df69f9e62099c243226ed8"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "68666527f1d819b8373e457f2b04b21cb9d6161184c6e91b1f5cf551dafe1c15",
+          "candidateMatchesAllGroups": false
+        }
+      ],
+      "changedNonIndexDependencies": [
+        "src/attendance-shift-engine.js"
+      ],
+      "sourceDisposition": "SOURCE_REVIEWED_ATTENDANCE_SEMANTIC_DELTA",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "getAttendancePolicies",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 1915,
+        "G2": 1917,
+        "G3": 1939,
+        "G4": 1939,
+        "candidate": 2003
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/attendance-shift-engine.js",
+          "groupSha256": {
+            "G1": "526bc60256faceb59d26f61c59408d2ef4dfab64a4df69f9e62099c243226ed8",
+            "G2": "526bc60256faceb59d26f61c59408d2ef4dfab64a4df69f9e62099c243226ed8",
+            "G3": "526bc60256faceb59d26f61c59408d2ef4dfab64a4df69f9e62099c243226ed8",
+            "G4": "526bc60256faceb59d26f61c59408d2ef4dfab64a4df69f9e62099c243226ed8"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "68666527f1d819b8373e457f2b04b21cb9d6161184c6e91b1f5cf551dafe1c15",
+          "candidateMatchesAllGroups": false
+        }
+      ],
+      "changedNonIndexDependencies": [
+        "src/attendance-shift-engine.js"
+      ],
+      "sourceDisposition": "SOURCE_REVIEWED_ATTENDANCE_SEMANTIC_DELTA",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "getBranchWorkRequests",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4253,
+        "G2": 4255,
+        "G3": 4282,
+        "G4": 4316,
+        "candidate": 4562
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/branch-requests.js",
+          "groupSha256": {
+            "G1": "c70533f79aa46ab3e2f232fd7ab79aae5c87eb28048277a28d620629f045877a",
+            "G2": "c70533f79aa46ab3e2f232fd7ab79aae5c87eb28048277a28d620629f045877a",
+            "G3": "c70533f79aa46ab3e2f232fd7ab79aae5c87eb28048277a28d620629f045877a",
+            "G4": "c70533f79aa46ab3e2f232fd7ab79aae5c87eb28048277a28d620629f045877a"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "bd19ee41bdbc144230b4ec8832f33a43517faf77b525abd538641b7a17e59a19",
+          "candidateMatchesAllGroups": false
+        }
+      ],
+      "changedNonIndexDependencies": [
+        "src/branch-requests.js"
+      ],
+      "sourceDisposition": "SOURCE_REVIEWED_BRANCH_REQUEST_CONTRACT_DELTA",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "getBusinessReport",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 2532,
+        "G2": 2534,
+        "G3": 2561,
+        "G4": 2578,
+        "candidate": 2715
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "getCashHandover",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4237,
+        "G2": 4239,
+        "G3": 4266,
+        "G4": 4300,
+        "candidate": 4546
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/cash-handover.js",
+          "groupSha256": {
+            "G1": "b77f29ed7ae1e37a710241fb90f62585da8c86538279d1ad9d8ebe9914739897",
+            "G2": "b77f29ed7ae1e37a710241fb90f62585da8c86538279d1ad9d8ebe9914739897",
+            "G3": "b77f29ed7ae1e37a710241fb90f62585da8c86538279d1ad9d8ebe9914739897",
+            "G4": "b77f29ed7ae1e37a710241fb90f62585da8c86538279d1ad9d8ebe9914739897"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "b77f29ed7ae1e37a710241fb90f62585da8c86538279d1ad9d8ebe9914739897",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "getCashHandoverHistory",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4238,
+        "G2": 4240,
+        "G3": 4267,
+        "G4": 4301,
+        "candidate": 4547
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/cash-handover.js",
+          "groupSha256": {
+            "G1": "b77f29ed7ae1e37a710241fb90f62585da8c86538279d1ad9d8ebe9914739897",
+            "G2": "b77f29ed7ae1e37a710241fb90f62585da8c86538279d1ad9d8ebe9914739897",
+            "G3": "b77f29ed7ae1e37a710241fb90f62585da8c86538279d1ad9d8ebe9914739897",
+            "G4": "b77f29ed7ae1e37a710241fb90f62585da8c86538279d1ad9d8ebe9914739897"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "b77f29ed7ae1e37a710241fb90f62585da8c86538279d1ad9d8ebe9914739897",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "getMonthlyTargetProgress",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4207,
+        "G2": 4209,
+        "G3": 4236,
+        "G4": 4270,
+        "candidate": 4516
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/monthly-targets.js",
+          "groupSha256": {
+            "G1": "956dbf68bb4e5cae18e4d416bf27f882a8670a0040f3cdbf64c44c6ff9ff578c",
+            "G2": "956dbf68bb4e5cae18e4d416bf27f882a8670a0040f3cdbf64c44c6ff9ff578c",
+            "G3": "956dbf68bb4e5cae18e4d416bf27f882a8670a0040f3cdbf64c44c6ff9ff578c",
+            "G4": "956dbf68bb4e5cae18e4d416bf27f882a8670a0040f3cdbf64c44c6ff9ff578c"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "956dbf68bb4e5cae18e4d416bf27f882a8670a0040f3cdbf64c44c6ff9ff578c",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "getReadyWorkerAdvances",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4201,
+        "G2": 4203,
+        "G3": 4230,
+        "G4": 4264,
+        "candidate": 4510
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/advance-posting.js",
+          "groupSha256": {
+            "G1": "c4a9fd09ce0fb5c83cfe86b96ced40fba4a976fe287dba2ff65aac33c2550bba",
+            "G2": "c4a9fd09ce0fb5c83cfe86b96ced40fba4a976fe287dba2ff65aac33c2550bba",
+            "G3": "c4a9fd09ce0fb5c83cfe86b96ced40fba4a976fe287dba2ff65aac33c2550bba",
+            "G4": "c4a9fd09ce0fb5c83cfe86b96ced40fba4a976fe287dba2ff65aac33c2550bba"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "18e382b45fe04da1f13b7d8ce907b089ccf39dc947be6af7c09812551ae8b4f4",
+          "candidateMatchesAllGroups": false
+        }
+      ],
+      "changedNonIndexDependencies": [
+        "src/advance-posting.js"
+      ],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "getTargetAchievementNotifications",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4231,
+        "G2": 4233,
+        "G3": 4260,
+        "G4": 4294,
+        "candidate": 4540
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/target-achievements.js",
+          "groupSha256": {
+            "G1": "176b270febb356a147e2b8de83be694d5e7730cb69a0b32f706dcbfb222d6366",
+            "G2": "176b270febb356a147e2b8de83be694d5e7730cb69a0b32f706dcbfb222d6366",
+            "G3": "176b270febb356a147e2b8de83be694d5e7730cb69a0b32f706dcbfb222d6366",
+            "G4": "176b270febb356a147e2b8de83be694d5e7730cb69a0b32f706dcbfb222d6366"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "176b270febb356a147e2b8de83be694d5e7730cb69a0b32f706dcbfb222d6366",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "getWorkerAdvancePolicy",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4181,
+        "G2": 4183,
+        "G3": 4210,
+        "G4": 4244,
+        "candidate": 4490
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/worker-requests.js",
+          "groupSha256": {
+            "G1": "09292860d3337ddf51093f356798a7bd28d682945f187746bea655180531a0a3",
+            "G2": "09292860d3337ddf51093f356798a7bd28d682945f187746bea655180531a0a3",
+            "G3": "09292860d3337ddf51093f356798a7bd28d682945f187746bea655180531a0a3",
+            "G4": "09292860d3337ddf51093f356798a7bd28d682945f187746bea655180531a0a3"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "09292860d3337ddf51093f356798a7bd28d682945f187746bea655180531a0a3",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "getWorkerAvailability",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4242,
+        "G2": 4244,
+        "G3": 4271,
+        "G4": 4305,
+        "candidate": 4551
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/worker-availability.js",
+          "groupSha256": {
+            "G1": "aa9190b9ed3dfde4c184de31a04823517a1c51bf6bd4f8873ed21ccd1a24ba16",
+            "G2": "aa9190b9ed3dfde4c184de31a04823517a1c51bf6bd4f8873ed21ccd1a24ba16",
+            "G3": "aa9190b9ed3dfde4c184de31a04823517a1c51bf6bd4f8873ed21ccd1a24ba16",
+            "G4": "aa9190b9ed3dfde4c184de31a04823517a1c51bf6bd4f8873ed21ccd1a24ba16"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "aa9190b9ed3dfde4c184de31a04823517a1c51bf6bd4f8873ed21ccd1a24ba16",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "getWorkerRequests",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4185,
+        "G2": 4187,
+        "G3": 4214,
+        "G4": 4248,
+        "candidate": 4494
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/worker-requests.js",
+          "groupSha256": {
+            "G1": "09292860d3337ddf51093f356798a7bd28d682945f187746bea655180531a0a3",
+            "G2": "09292860d3337ddf51093f356798a7bd28d682945f187746bea655180531a0a3",
+            "G3": "09292860d3337ddf51093f356798a7bd28d682945f187746bea655180531a0a3",
+            "G4": "09292860d3337ddf51093f356798a7bd28d682945f187746bea655180531a0a3"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "09292860d3337ddf51093f356798a7bd28d682945f187746bea655180531a0a3",
+          "candidateMatchesAllGroups": true
+        },
+        {
+          "path": "src/order-additions.js",
+          "groupSha256": {
+            "G1": "c5ee7fd6001e918cda66d19a11f239ec5dde1646e7a8486e087897c31bc4f6f1",
+            "G2": "c5ee7fd6001e918cda66d19a11f239ec5dde1646e7a8486e087897c31bc4f6f1",
+            "G3": "c5ee7fd6001e918cda66d19a11f239ec5dde1646e7a8486e087897c31bc4f6f1",
+            "G4": "c5ee7fd6001e918cda66d19a11f239ec5dde1646e7a8486e087897c31bc4f6f1"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "c5ee7fd6001e918cda66d19a11f239ec5dde1646e7a8486e087897c31bc4f6f1",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "getWorkerServiceSessions",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4247,
+        "G2": 4249,
+        "G3": 4276,
+        "G4": 4310,
+        "candidate": 4556
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/worker-services.js",
+          "groupSha256": {
+            "G1": "08451133f2cc40f633682483dc2555b983e070115aad074678b9eb5f3582008f",
+            "G2": "08451133f2cc40f633682483dc2555b983e070115aad074678b9eb5f3582008f",
+            "G3": "08451133f2cc40f633682483dc2555b983e070115aad074678b9eb5f3582008f",
+            "G4": "08451133f2cc40f633682483dc2555b983e070115aad074678b9eb5f3582008f"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "08451133f2cc40f633682483dc2555b983e070115aad074678b9eb5f3582008f",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "listBranchWorkerAccounts",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4258,
+        "G2": 4260,
+        "G3": 4287,
+        "G4": 4321,
+        "candidate": 4567
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/branch-worker-accounts.js",
+          "groupSha256": {
+            "G1": "cbca98f1c4d1b21b80c1e97edeff746e12198a1f195cd9be2d866f4404c5f30c",
+            "G2": "cbca98f1c4d1b21b80c1e97edeff746e12198a1f195cd9be2d866f4404c5f30c",
+            "G3": "cbca98f1c4d1b21b80c1e97edeff746e12198a1f195cd9be2d866f4404c5f30c",
+            "G4": "cbca98f1c4d1b21b80c1e97edeff746e12198a1f195cd9be2d866f4404c5f30c"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "cbca98f1c4d1b21b80c1e97edeff746e12198a1f195cd9be2d866f4404c5f30c",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "manageAccessAccount",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4055,
+        "G2": 4057,
+        "G3": 4084,
+        "G4": 4118,
+        "candidate": 4325
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/worker-access.js",
+          "groupSha256": {
+            "G1": "7cf7234d013de6d48b7334ea28bdb026bbe007882a9fd6c9f92b9c21dbbc944d",
+            "G2": "7cf7234d013de6d48b7334ea28bdb026bbe007882a9fd6c9f92b9c21dbbc944d",
+            "G3": "7cf7234d013de6d48b7334ea28bdb026bbe007882a9fd6c9f92b9c21dbbc944d",
+            "G4": "7cf7234d013de6d48b7334ea28bdb026bbe007882a9fd6c9f92b9c21dbbc944d"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "89df95369c9a58551fed2dc80a1e2cccbb513525386d47656f8416b579502a58",
+          "candidateMatchesAllGroups": false
+        }
+      ],
+      "changedNonIndexDependencies": [
+        "src/worker-access.js"
+      ],
+      "sourceDisposition": "SOURCE_REVIEWED_WORKER_PASSWORD_POLICY_DELTA",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "markTargetAchievementNotificationsRead",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4232,
+        "G2": 4234,
+        "G3": 4261,
+        "G4": 4295,
+        "candidate": 4541
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/target-achievements.js",
+          "groupSha256": {
+            "G1": "176b270febb356a147e2b8de83be694d5e7730cb69a0b32f706dcbfb222d6366",
+            "G2": "176b270febb356a147e2b8de83be694d5e7730cb69a0b32f706dcbfb222d6366",
+            "G3": "176b270febb356a147e2b8de83be694d5e7730cb69a0b32f706dcbfb222d6366",
+            "G4": "176b270febb356a147e2b8de83be694d5e7730cb69a0b32f706dcbfb222d6366"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "176b270febb356a147e2b8de83be694d5e7730cb69a0b32f706dcbfb222d6366",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "prepareAdminTargetAction",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4226,
+        "G2": 4228,
+        "G3": 4255,
+        "G4": 4289,
+        "candidate": 4535
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/admin-advisor.js",
+          "groupSha256": {
+            "G1": "a06fa5949748f31d63f0dcd3925ea7ff9b8482211395f7a728dcd8c990749ff8",
+            "G2": "a06fa5949748f31d63f0dcd3925ea7ff9b8482211395f7a728dcd8c990749ff8",
+            "G3": "a06fa5949748f31d63f0dcd3925ea7ff9b8482211395f7a728dcd8c990749ff8",
+            "G4": "a06fa5949748f31d63f0dcd3925ea7ff9b8482211395f7a728dcd8c990749ff8"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "a06fa5949748f31d63f0dcd3925ea7ff9b8482211395f7a728dcd8c990749ff8",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "recordOwnStaffAttendance",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 1920,
+        "G2": 1922,
+        "G3": 1944,
+        "G4": 1944,
+        "candidate": 2008
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/staff-self-attendance.js",
+          "groupSha256": {
+            "G1": "ddced5cf24e57970db49e233ab02612b8519adef6d92c2dc1e9b3b6c53d1bf67",
+            "G2": "ddced5cf24e57970db49e233ab02612b8519adef6d92c2dc1e9b3b6c53d1bf67",
+            "G3": "ddced5cf24e57970db49e233ab02612b8519adef6d92c2dc1e9b3b6c53d1bf67",
+            "G4": "ddced5cf24e57970db49e233ab02612b8519adef6d92c2dc1e9b3b6c53d1bf67"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "ddced5cf24e57970db49e233ab02612b8519adef6d92c2dc1e9b3b6c53d1bf67",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "redeemWorkerInvitation",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4054,
+        "G2": 4056,
+        "G3": 4083,
+        "G4": 4117,
+        "candidate": 4324
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/worker-access.js",
+          "groupSha256": {
+            "G1": "7cf7234d013de6d48b7334ea28bdb026bbe007882a9fd6c9f92b9c21dbbc944d",
+            "G2": "7cf7234d013de6d48b7334ea28bdb026bbe007882a9fd6c9f92b9c21dbbc944d",
+            "G3": "7cf7234d013de6d48b7334ea28bdb026bbe007882a9fd6c9f92b9c21dbbc944d",
+            "G4": "7cf7234d013de6d48b7334ea28bdb026bbe007882a9fd6c9f92b9c21dbbc944d"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "89df95369c9a58551fed2dc80a1e2cccbb513525386d47656f8416b579502a58",
+          "candidateMatchesAllGroups": false
+        }
+      ],
+      "changedNonIndexDependencies": [
+        "src/worker-access.js"
+      ],
+      "sourceDisposition": "SOURCE_REVIEWED_WORKER_PASSWORD_POLICY_DELTA",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "registerWorkerAccess",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4052,
+        "G2": 4054,
+        "G3": 4081,
+        "G4": 4115,
+        "candidate": 4322
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/worker-access.js",
+          "groupSha256": {
+            "G1": "7cf7234d013de6d48b7334ea28bdb026bbe007882a9fd6c9f92b9c21dbbc944d",
+            "G2": "7cf7234d013de6d48b7334ea28bdb026bbe007882a9fd6c9f92b9c21dbbc944d",
+            "G3": "7cf7234d013de6d48b7334ea28bdb026bbe007882a9fd6c9f92b9c21dbbc944d",
+            "G4": "7cf7234d013de6d48b7334ea28bdb026bbe007882a9fd6c9f92b9c21dbbc944d"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "89df95369c9a58551fed2dc80a1e2cccbb513525386d47656f8416b579502a58",
+          "candidateMatchesAllGroups": false
+        }
+      ],
+      "changedNonIndexDependencies": [
+        "src/worker-access.js"
+      ],
+      "sourceDisposition": "SOURCE_REVIEWED_WORKER_PASSWORD_POLICY_DELTA",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "setAttendancePolicy",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 1916,
+        "G2": 1918,
+        "G3": 1940,
+        "G4": 1940,
+        "candidate": 2004
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/attendance-shift-engine.js",
+          "groupSha256": {
+            "G1": "526bc60256faceb59d26f61c59408d2ef4dfab64a4df69f9e62099c243226ed8",
+            "G2": "526bc60256faceb59d26f61c59408d2ef4dfab64a4df69f9e62099c243226ed8",
+            "G3": "526bc60256faceb59d26f61c59408d2ef4dfab64a4df69f9e62099c243226ed8",
+            "G4": "526bc60256faceb59d26f61c59408d2ef4dfab64a4df69f9e62099c243226ed8"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "68666527f1d819b8373e457f2b04b21cb9d6161184c6e91b1f5cf551dafe1c15",
+          "candidateMatchesAllGroups": false
+        }
+      ],
+      "changedNonIndexDependencies": [
+        "src/attendance-shift-engine.js"
+      ],
+      "sourceDisposition": "SOURCE_REVIEWED_ATTENDANCE_SEMANTIC_DELTA",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "setWorkerAvailability",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4243,
+        "G2": 4245,
+        "G3": 4272,
+        "G4": 4306,
+        "candidate": 4552
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/worker-availability.js",
+          "groupSha256": {
+            "G1": "aa9190b9ed3dfde4c184de31a04823517a1c51bf6bd4f8873ed21ccd1a24ba16",
+            "G2": "aa9190b9ed3dfde4c184de31a04823517a1c51bf6bd4f8873ed21ccd1a24ba16",
+            "G3": "aa9190b9ed3dfde4c184de31a04823517a1c51bf6bd4f8873ed21ccd1a24ba16",
+            "G4": "aa9190b9ed3dfde4c184de31a04823517a1c51bf6bd4f8873ed21ccd1a24ba16"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "aa9190b9ed3dfde4c184de31a04823517a1c51bf6bd4f8873ed21ccd1a24ba16",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "startWorkerService",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4248,
+        "G2": 4250,
+        "G3": 4277,
+        "G4": 4311,
+        "candidate": 4557
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/worker-services.js",
+          "groupSha256": {
+            "G1": "08451133f2cc40f633682483dc2555b983e070115aad074678b9eb5f3582008f",
+            "G2": "08451133f2cc40f633682483dc2555b983e070115aad074678b9eb5f3582008f",
+            "G3": "08451133f2cc40f633682483dc2555b983e070115aad074678b9eb5f3582008f",
+            "G4": "08451133f2cc40f633682483dc2555b983e070115aad074678b9eb5f3582008f"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "08451133f2cc40f633682483dc2555b983e070115aad074678b9eb5f3582008f",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "submitBranchWorkRequest",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4254,
+        "G2": 4256,
+        "G3": 4283,
+        "G4": 4317,
+        "candidate": 4563
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/branch-requests.js",
+          "groupSha256": {
+            "G1": "c70533f79aa46ab3e2f232fd7ab79aae5c87eb28048277a28d620629f045877a",
+            "G2": "c70533f79aa46ab3e2f232fd7ab79aae5c87eb28048277a28d620629f045877a",
+            "G3": "c70533f79aa46ab3e2f232fd7ab79aae5c87eb28048277a28d620629f045877a",
+            "G4": "c70533f79aa46ab3e2f232fd7ab79aae5c87eb28048277a28d620629f045877a"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "bd19ee41bdbc144230b4ec8832f33a43517faf77b525abd538641b7a17e59a19",
+          "candidateMatchesAllGroups": false
+        }
+      ],
+      "changedNonIndexDependencies": [
+        "src/branch-requests.js"
+      ],
+      "sourceDisposition": "SOURCE_REVIEWED_BRANCH_REQUEST_CONTRACT_DELTA",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    },
+    {
+      "name": "submitWorkerRequest",
+      "trigger": "CALLABLE",
+      "sourceGroupExports": {
+        "G1": 4184,
+        "G2": 4186,
+        "G3": 4213,
+        "G4": 4247,
+        "candidate": 4493
+      },
+      "exportBlockEqualCandidateAndAllGroups": true,
+      "dependencies": [
+        {
+          "path": "src/index.js",
+          "groupSha256": {
+            "G1": "69631a25897d304b87aa9fef0e084c1ec71b4c9b0e08b428191ddef534b83a75",
+            "G2": "15f57afd17bd2da6a996a8197b1a3024cf6e278d064de39ec4635c2ba8bc9f3a",
+            "G3": "b34cffc6e71fee6e7b6b44ce955e1c36d39a8451b307009774fcb8174cc1f7d0",
+            "G4": "87f123d689f737e549c3f289a5a1051dc67160cb6e25438f6625242042eb76f2"
+          },
+          "groupsIdentical": false,
+          "candidateExists": true,
+          "candidateSha256": "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+          "candidateMatchesAllGroups": false
+        },
+        {
+          "path": "src/worker-requests.js",
+          "groupSha256": {
+            "G1": "09292860d3337ddf51093f356798a7bd28d682945f187746bea655180531a0a3",
+            "G2": "09292860d3337ddf51093f356798a7bd28d682945f187746bea655180531a0a3",
+            "G3": "09292860d3337ddf51093f356798a7bd28d682945f187746bea655180531a0a3",
+            "G4": "09292860d3337ddf51093f356798a7bd28d682945f187746bea655180531a0a3"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "09292860d3337ddf51093f356798a7bd28d682945f187746bea655180531a0a3",
+          "candidateMatchesAllGroups": true
+        },
+        {
+          "path": "src/order-additions.js",
+          "groupSha256": {
+            "G1": "c5ee7fd6001e918cda66d19a11f239ec5dde1646e7a8486e087897c31bc4f6f1",
+            "G2": "c5ee7fd6001e918cda66d19a11f239ec5dde1646e7a8486e087897c31bc4f6f1",
+            "G3": "c5ee7fd6001e918cda66d19a11f239ec5dde1646e7a8486e087897c31bc4f6f1",
+            "G4": "c5ee7fd6001e918cda66d19a11f239ec5dde1646e7a8486e087897c31bc4f6f1"
+          },
+          "groupsIdentical": true,
+          "candidateExists": true,
+          "candidateSha256": "c5ee7fd6001e918cda66d19a11f239ec5dde1646e7a8486e087897c31bc4f6f1",
+          "candidateMatchesAllGroups": true
+        }
+      ],
+      "changedNonIndexDependencies": [],
+      "sourceDisposition": "SOURCE_REVIEWED_SHARED_INDEX_ONLY",
+      "runtimeCompatibility": "UNVERIFIED",
+      "reason": "Per-function source and transitive dependency comparison is complete; production source does not prove image/revision execution. Mixed frontend/backend pairs and active deployed handler runtime remain unverified."
+    }
+  ]
+}

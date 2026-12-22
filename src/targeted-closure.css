@@ -1,0 +1,61 @@
+/* Isolated corrections for confirmed Phase 3 public and POS layout defects. */
+body[data-public-refinement] #categoryFilters {
+  display: flex;
+  flex-wrap: nowrap;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scroll-padding-inline: 8px;
+  scrollbar-width: thin;
+}
+body[data-public-refinement] #categoryFilters > .filter-chip {
+  flex: 0 0 auto;
+  scroll-margin-inline: 8px;
+  white-space: nowrap;
+}
+body[data-public-refinement] #bookingDialog #bookingProgress li b {
+  display: block;
+  min-block-size: 1.45em;
+  line-height: 1.45;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+body[data-public-refinement] #bookingDialog .booking-step h3:focus {
+  outline: none;
+}
+#posCategoryRail {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  touch-action: pan-x;
+}
+#posCategoryRail > button {
+  flex: 0 0 auto;
+  scroll-margin-inline: 8px;
+}
+@media (max-width: 760px) {
+  body[data-public-refinement][data-branch-page] .branch-landing {
+    min-block-size: 0;
+    align-items: start;
+    padding-block: 14px 28px;
+  }
+  body[data-public-refinement][data-branch-page] .branch-landing-grid { gap: 14px; }
+  body[data-public-refinement][data-branch-page] .branch-landing .brand { margin-block-end: 12px; }
+  body[data-public-refinement][data-branch-page] .branch-landing .eyebrow { margin-block-start: 8px; }
+  body[data-public-refinement][data-branch-page] .branch-landing h1 {
+    margin-block: 12px;
+    font-size: clamp(30px, 8vw, 42px);
+    line-height: 1.3;
+  }
+  body[data-public-refinement][data-branch-page] .branch-landing p { font-size: 15px; line-height: 1.65; }
+  body[data-public-refinement][data-branch-page] .branch-landing-photo {
+    order: 1;
+    block-size: clamp(170px, 48vw, 220px);
+    max-block-size: none;
+    border-radius: 18px;
+  }
+}

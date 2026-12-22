@@ -11,6 +11,7 @@ import {createLocalDemoCatalog,assertDemoWorkerScope} from "./local-demo-catalog
 import { availableAtBranch } from "./branch-availability.js";
 import {PUBLIC_EDITORIAL_TYPES,globalEditorialRecord} from '../functions/src/public-editorial-scope.js';
 import {createPublicCatalogRequests} from './public-catalog-requests.js';
+import {recordLocalPerformance} from './local-performance.js';
 
 const config = globalThis.__FIREBASE_CONFIG__ || {};
 let browseStorage;try{browseStorage=globalThis.sessionStorage;}catch{}
@@ -59,15 +60,17 @@ function readCatalogCache() { return readPublicCatalogCache(); }
 function saveCatalogCache(data) { savePublicCatalogCache(data); }
 
 async function callFunction(name, payload = {}, timeout = 30000) {
+  const started=performance.now();let status='ok',errorCode='';
   try { const data = (await httpsCallable(functions, name, { timeout })(payload)).data; assertBackendCompatibility(data); return data; }
   catch (error) {
+    status='error';errorCode=String(error?.code||error?.name||'Error').replace(/^functions\//,'').slice(0,48);
     if (error?.code === "BACKEND_VERSION_MISMATCH") throw error;
     const code = String(error?.code || "").replace(/^functions\//, "");
     const original = String(error?.message || "");
     if (/[\u0600-\u06ff]/.test(original) && !/^Firebase:/.test(original)) throw Object.assign(new Error(original, { cause: error }), { code });
     const messages = { unauthenticated: "انتهت الجلسة؛ حدّث الصفحة", "permission-denied": "تعذر التحقق من حماية الموقع؛ حدّث الصفحة ثم حاول مرة أخرى", "invalid-argument": "راجع البيانات المدخلة", "failed-precondition": "لا يمكن تنفيذ الطلب بهذه البيانات", "not-found": "لم يتم العثور على البيانات المطلوبة", "already-exists": "تم إرسال هذا الطلب من قبل", "resource-exhausted": "محاولات كثيرة؛ انتظر قليلًا ثم حاول مرة أخرى", unavailable: "الخدمة غير متاحة مؤقتًا", "deadline-exceeded": "الاتصال بطيء؛ تحقق من النتيجة قبل إعادة المحاولة", internal: "حدث خطأ في الخادم؛ حاول مرة أخرى لاحقًا" };
     throw Object.assign(new Error(messages[code] || "تعذر الاتصال بالخدمة الآن", { cause: error }), { code });
-  }
+  } finally {recordLocalPerformance({kind:'callable',name,status,errorCode,durationMs:performance.now()-started});}
 }
 
 let catalogRequest;
@@ -217,13 +220,17 @@ export async function createBooking(payload) {
   return { ok: true, bookingCode: code, subtotal, discountAmount: record.discountAmount, total, preview: true };
 }
 
-export async function signedInCustomer() {
+async function customerAuthSession() {
   if (!firebaseConfigured) return null;
   const { getAuth,connectAuthEmulator } = await import("firebase/auth");
   const auth = getAuth(app);
   if(globalThis.__USE_EMULATORS__)connectLocalAuth(auth,connectAuthEmulator);
   await auth.authStateReady();
-  const user = auth.currentUser;
+  return auth.currentUser?.phoneNumber ? auth.currentUser : null;
+}
+
+export async function signedInCustomer() {
+  const user = await customerAuthSession();
   if (!user?.phoneNumber) return null;
   const portal = await callFunction("getCustomerPortal", { profileOnly: true }, 20000);
   return portal.customer;
@@ -231,7 +238,10 @@ export async function signedInCustomer() {
 
 export async function getCustomerBooking(payload) {
   if (navigator.onLine === false) throw new Error("مراجعة الحجز تحتاج اتصالًا بالإنترنت");
-  if (firebaseConfigured) return await callFunction("getCustomerBooking", payload, 15000);
+  if (firebaseConfigured) {
+    if (!await customerAuthSession()) throw Object.assign(new Error("سجّل دخول العميل أولًا"), { code: "unauthenticated" });
+    return await callFunction("getCustomerBooking", payload, 15000);
+  }
   const saved = JSON.parse(localStorage.getItem("mz-preview-bookings") || "[]");
   let phone; try { phone = normalizePhone(payload.phone); } catch { throw new Error("اكتب رقم موبايل مصري صحيح"); }
   const booking = saved.find(item => { try { return item.code === String(payload.code || "").trim().toUpperCase() && normalizePhone(item.customer?.phone) === phone; } catch { return false; } });
@@ -241,7 +251,10 @@ export async function getCustomerBooking(payload) {
 
 export async function cancelCustomerBooking(payload) {
   if (navigator.onLine === false) throw new Error("إلغاء الحجز يحتاج اتصالًا بالإنترنت");
-  if (firebaseConfigured) return await callFunction("cancelCustomerBooking", payload, 20000);
+  if (firebaseConfigured) {
+    if (!await customerAuthSession()) throw Object.assign(new Error("سجّل دخول العميل أولًا"), { code: "unauthenticated" });
+    return await callFunction("cancelCustomerBooking", payload, 20000);
+  }
   const saved = JSON.parse(localStorage.getItem("mz-preview-bookings") || "[]");
   let phone; try { phone = normalizePhone(payload.phone); } catch { throw new Error("اكتب رقم موبايل مصري صحيح"); }
   const index = saved.findIndex(item => { try { return item.code === String(payload.code || "").trim().toUpperCase() && normalizePhone(item.customer?.phone) === phone; } catch { return false; } });

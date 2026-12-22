@@ -32,7 +32,8 @@ test('cashier team callables reuse scoped attendance, task and notification reso
 
 test('POS coupon uses canonical priced lines, branch and transactional usage, with no coupon management grant', async () => {
   const backend = await read('functions/src/index.js');
-  const pos = backend.slice(backend.indexOf('export const createPosOrder ='), backend.indexOf('export const updateBooking ='));
+  const posStart = backend.indexOf('const createPosOrderHandler =');
+  const pos = backend.slice(posStart, backend.indexOf('\n};', posStart));
   assert.match(pos, /couponSnapshot\.data\(\)\.branchIds\.includes\(branch\.id\)/);
   assert.match(pos, /calculateCoupon\(coupon, items/);
   assert.match(pos, /transaction\.update\(couponRef, \{ usageCount: FieldValue\.increment\(1\)/);

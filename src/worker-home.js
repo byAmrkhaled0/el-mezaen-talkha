@@ -6,7 +6,7 @@ export function mountWorkerHome({anchor,getContext,history,enablePush}){
  const note=node('p','الزيارات والشيكات المكتملة والمحصلة في فرعك الحالي، من الأحدث للأقدم.');note.className='worker-home-note';
  const message=node('p');message.setAttribute('role','status');message.setAttribute('aria-live','polite');const list=node('div');list.className='worker-home-history';
  const nav=node('nav');nav.setAttribute('aria-label','صفحات سجل الحجوزات');nav.className='catalog-pagination';const prev=node('button','السابق'),next=node('button','التالي'),page=node('span');prev.type=next.type='button';prev.disabled=next.disabled=true;nav.append(prev,page,next);panel.append(header,note,message,list,nav);
- const push=node('section');push.className='worker-home-push';const pushTitle=node('h3','خليك متابع شغلك'),pushNote=node('p'),pushButton=node('button','تفعيل تنبيهات الموبايل');pushButton.type='button';push.append(pushTitle,pushNote,pushButton);anchor.append(push,panel);
+ const push=node('section');push.className='worker-home-push';const pushTitle=node('h3','خليك متابع شغلك'),pushNote=node('p'),pushButton=node('button','تفعيل تنبيهات الموبايل');pushButton.type='button';push.append(pushTitle,pushNote,pushButton);anchor.append(panel,push);
  let version=0,signature='',scope='',disposed=false,pending=false;
  const pager=createCursorPager(history,{take:20,maxHistory:1000});
  function pushState(){if(globalThis.__USE_EMULATORS__){pushNote.textContent='تنبيهات حسابك متاحة في الجرس. تنبيهات الموبايل الفعلية تحتاج النسخة المنشورة وإعداد إشعارات الجهاز.';pushButton.hidden=true;}else{pushNote.textContent='الحجوزات الجديدة بعد موافقة الكاشير، والمهام والتنبيهات المهمة توصلك هنا وعلى جهازك بعد السماح بالإشعارات.';pushButton.hidden=false;}}

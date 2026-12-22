@@ -10,7 +10,7 @@ import {parsePosCustomerIntake} from './pos-customer-intake.js';
 import {orderAdditionHandlers} from './order-additions.js';
 import {posCatalogPages} from './pos-catalog-pages.js';
 import {adminSearchPages} from './admin-search-pages.js';
-import {bookingPages} from './booking-pages.js';
+import {bookingCreationShiftKey,bookingPages} from './booking-pages.js';
 import {parsePage,publicCatalogPaging} from './cursor-pagination.js';
 import {bookingPresence,checkBookingPresence,presentForBooking,workerDecisionAllowed,workerBookingVisible,appointmentDuration} from './booking-readiness.js';
 import {offlinePosProtocol} from './offline-pos-protocol.js';
@@ -26,6 +26,7 @@ import {workerServiceHandlers,activeServiceLeaves,liveServiceLeave} from './work
 import {cashHandoverHandlers,assertDrawerActor,sumCashShiftDayTotals} from './cash-handover.js';
 import {workerAvailabilityHandlers} from './worker-availability.js';
 import {withoutPublicTargetFields} from './public-target-fields.js';
+import {projectPublicCatalogDocument} from './public-catalog-fields.js';
 import {createTargetAchievementHandlers,affectedTargetScopes} from './target-achievements.js';
 import {assertInitialTarget,rejectGenericTargetFields} from './target-policy.js';
 import {createAdminAdvisor,createTargetDraftStore,generateAdminAdvice} from './admin-advisor.js';
@@ -39,7 +40,8 @@ import { scheduling } from "./scheduling.js";
 import { leaveIntegrationHandlers } from "./leave-integration.js";
 import { workerRequestHandlers, requestReviewerAllowed } from "./worker-requests.js";
 import { workerContext } from "./worker-context.js";
-import { workerPushAllowed, deliverWorkerNotification } from "./worker-notification-delivery.js";
+import { workerPushAllowed, deliverWorkerNotification, workerDeliveryStatus } from "./worker-notification-delivery.js";
+import { assignedWorkerIds, createWorkerAssignmentAcceptance } from "./worker-assignment-acceptance.js";
 import {operationalPushAllowed} from './operational-push.js';
 import {publishBookingInboxSignal} from './booking-inbox-signals.js';
 import {normalizeWorkerUsername, workerAuthEmail} from './worker-username.js';
@@ -47,6 +49,7 @@ import { readAccountPage } from "./account-center.js";
 import { aiAgentHandlers } from './ai-agent.js';
 import { cairoAppointmentMillis, reminderVersion, reminderEligible, isCurrentEvent, workerEventKey } from './worker-reminders.js';
 import { workerAccessHandlers } from './worker-access.js';
+import { createStaffPasswordChangeHandler } from './staff-password-change.js';
 import { createHash, randomBytes } from "node:crypto";
 import { initializeApp } from "firebase-admin/app";
 import { AggregateField, FieldPath, FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
@@ -65,10 +68,13 @@ import { CAMPAIGN_STATES, campaignBranchAllowed, campaignComponents, campaignTem
 import { ownerRange } from "./owner-mobile.js";
 import { canonicalManagedStoragePath, isOwnManagedStaffPhoto } from "./managed-media.js";
 import { isCurrentAdmin, replaceClaimsAndRevoke } from "./privilege-change.js";
+import { acquireFinancialBarrierOperation, financialWritePath, getFinancialBarrierOperation, installFinancialWriteBarrier, markFinancialBarrierOperationCommitted, markFinancialBarrierOperationInDoubt, releaseFinancialBarrierOperation, runFinancialWrite } from "./financial-write-barrier.js";
 
 initializeApp();
 const db = getFirestore();
+installFinancialWriteBarrier(db, { errorFactory: (code, message) => new HttpsError(code, message) });
 const region = "europe-west1";
+const processCampaignBatchResource = `locations/${region}/functions/processCampaignBatch`;
 const API_VERSION = "2026-08-27";
 const MIN_FRONTEND_VERSION = "2.0.0";
 const whatsappAccessToken = defineSecret("WHATSAPP_ACCESS_TOKEN");
@@ -230,9 +236,12 @@ async function enforceBookingRateLimits(request, phone) {
   await consumeRateLimit(`booking_ip_phone|${requestFingerprint(request, phone)}|${bucket}`, "booking_ip_phone", 5, windowMs, bucket);
 }
 
-function requireRole(request, roles = ADMIN_ROLES) {
+function requireRole(request, roles = ADMIN_ROLES, { allowTemporaryPassword = false } = {}) {
   const role = request.auth?.token?.role;
   if (!request.auth || !roles.includes(role)) throw new HttpsError("permission-denied", "غير مصرح بالدخول");
+  if (!allowTemporaryPassword && role !== 'worker'
+      && (request.auth.token.mustChangePassword === true || request.auth.token.passwordChangePending === true))
+    throw new HttpsError('failed-precondition','غيّر كلمة المرور المؤقتة قبل استخدام الحساب');
   return role;
 }
 
@@ -271,6 +280,7 @@ function requireBranchAccess(request, branchId) {
   if (!canAccessBranch(request, branchId)) throw new HttpsError("permission-denied", "هذا الحساب غير مصرح له بهذا الفرع");
 }
 async function requireMarketingGrant(request, capability) {
+  await requireLiveStaff(request);
   requirePermission(request, capability);
   const role = request.auth.token.role;
   if (role === "admin" || (role === "manager" && capability === "offers")) return;
@@ -327,19 +337,31 @@ async function requireLiveStaff(request) {
   catch { throw new HttpsError('permission-denied','الحساب غير متاح'); }
   const equal = (a,b) => JSON.stringify([...(a||[])].sort())===JSON.stringify([...(b||[])].sort());
   const profile=await db.doc(`users/${request.auth.uid}`).get();
-  if(profile.exists && (profile.data().active===false || profile.data().role && profile.data().role!==role || profile.data().roleChangePending))throw new HttpsError('permission-denied','الحساب غير فعال');
+  const account=profile.data();
+  const sameList=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&equal(a,b);
+  if(!profile.exists || account?.role!==role || account?.active!==true
+      || account?.accessOperation || account?.roleChangePending || account?.passwordChangeOperation
+      || account?.passwordChangePending===true || user.customClaims?.passwordChangePending===true
+      || account?.temporaryPasswordEnforcementVersion===1 && (account?.mustChangePassword!==true
+        || user.customClaims?.mustChangePassword!==true || request.auth.token.mustChangePassword!==true)
+      || role!=='admin' && (!sameList(account?.branchIds,user.customClaims?.branchIds)
+        || !sameList(account?.permissions,user.customClaims?.permissions)
+        || !sameList(user.customClaims?.branchIds,request.auth.token.branchIds)
+        || !sameList(user.customClaims?.permissions,request.auth.token.permissions)))
+    throw new HttpsError('permission-denied','الحساب غير فعال أو بيانات الصلاحيات غير مكتملة؛ تواصل مع الإدارة');
   if(!Number.isFinite(Number(request.auth.token.auth_time)) || user.disabled || user.customClaims?.role!==role
       || role!=='admin' && (!equal(user.customClaims?.branchIds,request.auth.token.branchIds) || !equal(user.customClaims?.permissions,request.auth.token.permissions))
       || user.tokensValidAfterTime && Number(request.auth.token.auth_time)*1000<Date.parse(user.tokensValidAfterTime))
     throw new HttpsError('permission-denied','صلاحيات الحساب تغيرت؛ سجل الدخول مجددًا');
+  return {role,user,account};
 }
 
 async function requireLiveAdmin(request) {
   requireRole(request, ["admin"]);
-  await requireLiveStaff(request);
+  const live=await requireLiveStaff(request);
   const { getAuth } = await import("firebase-admin/auth");
   try {
-    if (!await isCurrentAdmin(getAuth(), request.auth.uid)) throw new HttpsError("permission-denied", "صلاحيات الحساب تغيرت؛ سجّل الدخول من جديد");
+    if (!await isCurrentAdmin(getAuth(), request.auth.uid, live?.user)) throw new HttpsError("permission-denied", "صلاحيات الحساب تغيرت؛ سجّل الدخول من جديد");
   } catch (error) {
     if (error instanceof HttpsError) throw error;
     console.error("Current admin authorization failed", { code: error.code });
@@ -450,7 +472,7 @@ async function loadCatalog() {
     db.collection("drinks").limit(200).get(),
     readSettings()
   ]);
-  const payload = Object.fromEntries(PUBLIC_COLLECTIONS.map((name, index) => [name, results[index].docs.filter(doc=>!['services','packages','offers','content','staff'].includes(name)||publicPages.visible(doc.data())).map(name === 'staff'?publicStaff:['services','packages','offers','content'].includes(name)?publicPages.project:cleanDoc).filter(item => item.catalogVisible !== false).sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0))]));
+  const payload = Object.fromEntries(PUBLIC_COLLECTIONS.map((name, index) => [name, results[index].docs.filter(doc=>!['services','packages','offers','content','staff'].includes(name)||publicPages.visible(doc.data())).map(name === 'staff'?publicStaff:['services','packages','offers','content'].includes(name)?publicPages.project:['branches','categories','faqs','translations'].includes(name)?doc=>projectPublicCatalogDocument(name,doc):cleanDoc).filter(item => item.catalogVisible !== false).sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0))]));
   payload.branches = (payload.branches || []).map(withoutPublicTargetFields);
   payload.reviews = (payload.reviews || []).map(item => ({ id: item.id, name: sanitizeText(item.name, 60), rating: Math.max(1, Math.min(5, Number(item.rating || 5))), comment: sanitizeText(item.comment, 500), featured: item.featured === true, verified: item.verified === true, adminReply: sanitizeText(item.adminReply, 500), createdAt: item.createdAt }));
   payload.drinks = drinksSnapshot.docs.flatMap(snapshot => {
@@ -471,7 +493,7 @@ export const getCatalog = onCall(catalogOptions, async (request={}) => {
   if(request.data?.mode==='page'){await enforceRateLimit(request,'catalog-pages',120,10*60*1000);return {...await publicPages.page(request.data),_meta:{apiVersion:API_VERSION,minimumFrontendVersion:MIN_FRONTEND_VERSION}};}
   if(request.data?.mode==='metadata'){
     const [branches,categories,settings]=await Promise.all([db.collection('branches').where('active','==',true).limit(10).get(),db.collection('categories').where('active','==',true).limit(100).get(),readSettings()]);
-    return {branches:branches.docs.map(cleanDoc).map(withoutPublicTargetFields),categories:categories.docs.map(cleanDoc),settings:Object.fromEntries(PUBLIC_SETTING_KEYS.filter(key=>settings[key]!=null).map(key=>[key,settings[key]])),_meta:{apiVersion:API_VERSION,minimumFrontendVersion:MIN_FRONTEND_VERSION}};
+    return {branches:branches.docs.map(doc=>projectPublicCatalogDocument('branches',doc)).map(withoutPublicTargetFields),categories:categories.docs.map(doc=>projectPublicCatalogDocument('categories',doc)),settings:Object.fromEntries(PUBLIC_SETTING_KEYS.filter(key=>settings[key]!=null).map(key=>[key,settings[key]])),_meta:{apiVersion:API_VERSION,minimumFrontendVersion:MIN_FRONTEND_VERSION}};
   }
   if(request.data?.mode==='hydrate'){await enforceRateLimit(request,'catalog-hydrate',60,10*60*1000);return {...await publicPages.hydrate(request.data.ids||[]),_meta:{apiVersion:API_VERSION,minimumFrontendVersion:MIN_FRONTEND_VERSION}};}
 
@@ -963,7 +985,10 @@ export const rescheduleBooking = onCall(adminOptions, async request => {
   return db.runTransaction(async transaction => {
     const [guard, latest, duplicate] = await transaction.getAll(guardRef, bookingRef, duplicateRef);
     if (!latest.exists || (customerIdentity && latest.data().phoneHash !== customerIdentity.customerId)) throw new HttpsError("not-found", "الحجز غير موجود لحسابك");
+    if (!customerIdentity) requireBranchAccess(request, latest.data().branchId);
     if (guard.exists) return { ok: true, idempotent: true, bookingId: id, bookingCode: latest.data()?.code || id, date: latest.data()?.bookingDate, time: latest.data()?.bookingTime, workerId: latest.data()?.staffId, workerNameAr: latest.data()?.staffNameAr, items:latest.data()?.items||[], workerIds:latest.data()?.workerIds||[], orderRevision:Number(latest.data()?.orderRevision||0) };
+    // The proposed slots and assignment were computed from the preflight snapshot.
+    if (!latest.updateTime.isEqual(bookingSnapshot.updateTime)) throw new HttpsError("failed-precondition", "تم تحديث الحجز. حدّث البيانات ثم أعد المحاولة");
     if (!['pending', 'confirmed'].includes(latest.data().status) || latest.data().bookingDate !== current.bookingDate || latest.data().bookingTime !== current.bookingTime || latest.data().staffId !== current.staffId) throw new HttpsError("failed-precondition", "تغير الحجز أثناء إعادة الجدولة؛ حدّث الصفحة");
     if (duplicate.exists && duplicate.data()?.bookingId !== id) throw new HttpsError("already-exists", "أنت حجزت بالفعل في هذا الموعد", { code: "BOOKING_ALREADY_EXISTS", bookingId: duplicate.data()?.bookingId });
     const schedulingGuards = await schedule.readGuards(transaction, [
@@ -1216,7 +1241,8 @@ export const getAdminDashboard = onCall(adminOptions, async request => {
   const month = today.slice(0, 7);
   const nextMonth = nextMonthKey(month);
   const zero = Promise.resolve({ count: 0, amount: 0 });
-  const [bookings, ledger, expenses, allBookings, todayAll, todayPos, unpaid, paid, completed, cancelled, noShow, upcoming, revenueToday, revenueTotal, expenseToday, expenseMonth, expenseTotal] = await Promise.all([
+  const [bookings, ledger, expenses, allBookings, todayAll, todayPos, unpaid, paid, completed, cancelled, noShow, upcoming, revenueToday, revenueTotal, expenseToday, expenseMonth, expenseTotal,
+    cashToday, openShifts, cashTotals, inventorySnapshots, newCustomersToday, branchSnapshots, branchMonthRevenue, ownerMonthPayments, ownerNewCustomers] = await Promise.all([
     canBookings ? recentScoped("bookings", allowedBranches, 140) : [],
     canRevenue ? recentScoped("revenueLedger", allowedBranches, 80) : [],
     canExpenses ? recentScoped("expenses", allowedBranches, 80) : [],
@@ -1233,9 +1259,7 @@ export const getAdminDashboard = onCall(adminOptions, async request => {
     canRevenue ? aggregateScoped("revenueLedger", allowedBranches, query => query, { amount: AggregateField.sum("amount") }) : zero,
     canExpenses ? aggregateScoped("expenses", allowedBranches, query => query.where("dateKey", "==", today), { amount: AggregateField.sum("amount") }) : zero,
     canExpenses ? aggregateScoped("expenses", allowedBranches, query => query.where("dateKey", ">=", `${month}-01`).where("dateKey", "<", `${nextMonth}-01`), { amount: AggregateField.sum("amount") }) : zero,
-    canExpenses ? aggregateScoped("expenses", allowedBranches, query => query, { amount: AggregateField.sum("amount") }) : zero
-  ]);
-  const [cashToday, openShifts, cashTotals, inventorySnapshots, newCustomersToday, branchSnapshots, branchMonthRevenue, ownerMonthPayments, ownerNewCustomers] = await Promise.all([
+    canExpenses ? aggregateScoped("expenses", allowedBranches, query => query, { amount: AggregateField.sum("amount") }) : zero,
     canDailyRevenue ? aggregateScoped("revenueLedger", allowedBranches, query => query.where("dateKey", "==", today).where("paymentMethod", "==", "cash"), { amount: AggregateField.sum("amount") }) : zero,
     hasPermission(request, "pos") ? aggregateScoped("cashShifts", allowedBranches, query => query.where("status", "==", "OPEN")) : zero,
     hasPermission(request, "pos") ? sumCashShifts(allowedBranches, today) : zero,
@@ -1369,6 +1393,7 @@ export const getCashierSnapshot = onCall(adminOptions, async request => {
 // POS can sell an active offer without acquiring the separate capability to
 // manage offers. The server scopes the query and returns only checkout fields.
 export const getPosOffers = onCall(adminOptions, async request => {
+  await requireLiveStaff(request);
   requirePermission(request, "pos");
   const branchId = sanitizeText(request.data?.branchId, 40).toLowerCase();
   if (!["talkha", "mashaya"].includes(branchId)) throw new HttpsError("invalid-argument", "حدد فرع البيع");
@@ -1392,13 +1417,24 @@ function scopedPayrollPayment(item,request){
 const readPosCatalogPage=posCatalogPages({db,HttpsError,offerAtBranch});
 const readAdminSearchPage=adminSearchPages({db,HttpsError});
 const readBookingPage=bookingPages({db,HttpsError,Timestamp,cleanDoc,normalizePhone});
+async function readCurrentShiftForTransactions(request, branches) {
+  requireCashPermission(request);
+  if (branches.length !== 1 || request.data?.branchId === 'all') throw new HttpsError('invalid-argument', 'اختر فرعًا واحدًا لعرض الوردية');
+  return db.runTransaction(tx => ledgerShiftInTransaction(tx, branches[0], false, request, true));
+}
 export const getAdminCollection = onCall(adminOptions, async request => {
   await requireLiveStaff(request);
   const role = requireRole(request);
   const collection = sanitizeText(request.data?.collection, 40);
   if(collection==='posCustomers'){requireRole(request,['admin','manager','cashier']);requirePermission(request,'pos');const branchId=request.data?.branchId;if(!['talkha','mashaya'].includes(branchId))throw new HttpsError('invalid-argument','حدد الفرع');requireBranchAccess(request,branchId);const page=await readAdminSearchPage(request.data,{collection:'customers',branches:[branchId],globalRead:false,branchField:'lastBranchId'});const {docs,...meta}=page;return {...meta,items:docs.map(doc=>({id:doc.id,firstName:doc.data().firstName||'',lastName:doc.data().lastName||'',phone:doc.data().phone||'',fromRecent:true}))};}
   if(collection==='posCatalog'){requireRole(request,['admin','manager','cashier']);requirePermission(request,'pos');const branchId=request.data?.branchId;if(!['talkha','mashaya'].includes(branchId))throw new HttpsError('invalid-argument','حدد الفرع');requireBranchAccess(request,branchId);return await readPosCatalogPage(request.data,branchId);}
-  if(collection==='bookings'){requireRole(request,['admin','manager','cashier']);requirePermission(request,'bookings');return await readBookingPage(request.data,selectedReadBranches(request));}
+  if(collection==='bookings'){
+    requireRole(request,['admin','manager','cashier']);
+    requirePermission(request,'bookings');
+    const branches=selectedReadBranches(request);
+    const shift=request.data?.transactionScope==='currentShift' ? await readCurrentShiftForTransactions(request,branches) : null;
+    return readBookingPage(request.data,branches,{uid:request.auth.uid,role,authTime:request.auth.token.auth_time,permissions:[...permissionsFor(request)].sort(),branches:[...branchesFor(request)].sort()},shift?.ref.id);
+  }
 
   const allowed = [...ADMIN_COLLECTIONS, "customers", "walletTransactions", "campaigns", "activityLogs", "users", "revenueLedger", "expenses", "payrollPayments"];
   if (!allowed.includes(collection)) throw new HttpsError("invalid-argument", "قسم غير صالح");
@@ -1646,7 +1682,9 @@ export const adminUpsert = onCall(adminOptions, async request => {
     invalidateCatalogCache();
     return {ok:true,id};
   }
-  await ref.set({ ...payload, updatedAt: FieldValue.serverTimestamp(), ...(before.exists ? {} : { createdAt: FieldValue.serverTimestamp() }) }, { merge: true });
+  const nextRecord = { ...payload, updatedAt: FieldValue.serverTimestamp(), ...(before.exists ? {} : { createdAt: FieldValue.serverTimestamp() }) };
+  if (financialWritePath(ref)) await runFinancialWrite(db, ref, (transaction, target) => transaction.set(target, nextRecord, { merge: true }));
+  else await ref.set(nextRecord, { merge: true });
   await db.collection("activityLogs").add({ ...auditActor(request), action: collection === "offers" ? (before.exists ? (payload.active === false || payload.status === "stopped" ? "offer-disabled" : "offer-updated") : "offer-created") : collection === "content" ? (before.exists ? (payload.active !== before.data()?.active ? payload.active ? "content-publish" : "content-hide" : "content-update") : "content-create") : before.exists ? "update" : "create", collection, entityId: id, type: collection === "content" ? payload.type : null, branchId: payload.branchId || before.data()?.branchId || null, branchIds: payload.branchIds || before.data()?.branchIds || [], userId: request.auth.uid, userEmail: request.auth.token.email || "", createdAt: FieldValue.serverTimestamp() });
   if ([...PUBLIC_COLLECTIONS, "drinks"].includes(collection) || collection === "settings" && Object.keys(payload).some(key => PUBLIC_SETTING_KEYS.includes(key))) await markCatalogChanged();
   if (before.exists && ["content", "staff", "packages", "offers"].includes(collection)) {
@@ -1678,7 +1716,9 @@ export const adminDelete = onCall(adminOptions, async request => {
     if (role === "cashier") await requireMarketingGrant(request, contentPermission(target.data()?.type));
   } else requirePermission(request, COLLECTION_PERMISSIONS[collection] || "settings");
   if (collection === "offers") await requireMarketingGrant(request, "offers");
-  await db.collection(collection).doc(id).delete();
+  const targetRef = db.collection(collection).doc(id);
+  if (financialWritePath(targetRef)) await runFinancialWrite(db, targetRef, (transaction, target) => transaction.delete(target));
+  else await targetRef.delete();
   await db.collection("activityLogs").add({ ...auditActor(request), action: collection === "content" ? "content-delete" : "delete", collection, entityId: id, type: collection === "content" ? target.data()?.type : null, branchId: target.data()?.branchId || null, branchIds: target.data()?.branchIds || [], userId: request.auth.uid, userEmail: request.auth.token.email || "", createdAt: FieldValue.serverTimestamp() });
   if ([...PUBLIC_COLLECTIONS, "drinks"].includes(collection) || collection === "settings") await markCatalogChanged();
   if (target.exists && ["content", "staff", "packages", "offers"].includes(collection)) await deleteManagedMedia(target.data());
@@ -1687,6 +1727,10 @@ export const adminDelete = onCall(adminOptions, async request => {
 
 export const getBusinessDashboard = onCall(adminOptions, async request => {
   await requireLiveStaff(request);
+  const scope = request.data?.scope === undefined ? "full" : request.data.scope;
+  if (!["full", "inventory"].includes(scope)) throw new HttpsError("invalid-argument", "نطاق البيانات غير صالح");
+  const inventoryOnly = scope === "inventory";
+  if (inventoryOnly) requirePermission(request, "inventory");
   if(request.auth.token.role==='media')throw new HttpsError('permission-denied','حساب الميديا لا يفتح بيانات التشغيل والحسابات');
   const access = permissionsFor(request);
   if (!["pos", "expenses", "inventory", "drinks", "payroll", "reviews"].some(value => access.has(value))) throw new HttpsError("permission-denied", "لا تملك صلاحية بيانات التشغيل");
@@ -1695,10 +1739,10 @@ export const getBusinessDashboard = onCall(adminOptions, async request => {
   if (!isValidDateKey(`${month}-01`)) throw new HttpsError("invalid-argument", "الشهر غير صحيح");
   const nextMonth = nextMonthKey(month);
   const allowedBranches = selectedReadBranches(request);
-  const canReadPayroll = access.has("payroll");
-  const canReadExpenses = access.has("expenses");
+  const canReadPayroll = !inventoryOnly && access.has("payroll");
+  const canReadExpenses = !inventoryOnly && access.has("expenses");
   const canReadInventory = access.has("inventory");
-  const canReadDrinks = access.has("drinks") || access.has("pos");
+  const canReadDrinks = !inventoryOnly && (access.has("drinks") || access.has("pos"));
   const canReadFinancialTotals = canReadExpenses || canReadPayroll;
   const monthRange = query => query.where("dateKey", ">=", `${month}-01`).where("dateKey", "<", `${nextMonth}-01`);
   const sumMonth = (collection, configure, field = "amount") =>
@@ -1713,7 +1757,7 @@ export const getBusinessDashboard = onCall(adminOptions, async request => {
     canReadPayroll ? db.runTransaction(async tx => {
       const queries = scopedQueries("revenueLedger", allowedBranches, query => monthRange(query)
         .orderBy("dateKey").orderBy(FieldPath.documentId())
-        .select("staffId", "amount", "workerBreakdown", "revenueBreakdown", "bookingId", "bookingCode"));
+        .select("dateKey", "staffId", "amount", "workerBreakdown", "revenueBreakdown", "bookingId", "bookingCode"));
       const rows = [];
       for (const query of queries) rows.push(...await monthLedgerPages(tx, query));
       return rows;
@@ -1722,11 +1766,11 @@ export const getBusinessDashboard = onCall(adminOptions, async request => {
     canReadExpenses || canReadInventory || access.has("pos") ? scopedRows(scopedQueries("inventoryItems", allowedBranches, query => query.limit(500))) : [],
     canReadDrinks ? scopedRows(scopedQueries("drinks", allowedBranches.length ? [...allowedBranches, "all"] : [], query => query.limit(300))) : [],
     canReadPayroll ? scopedRows(scopedQueries("payrollPayments", allowedBranches, query => query.where("month", "==", month).limit(300))) : [],
-    access.has("reviews") ? scopedRows(scopedQueries("reviews", allowedBranches, query => query.limit(500))) : [],
+    !inventoryOnly && access.has("reviews") ? scopedRows(scopedQueries("reviews", allowedBranches, query => query.limit(500))) : [],
     canReadFinancialTotals ? sumMonth("revenueLedger", monthRange) : noAmount,
     canReadFinancialTotals ? sumMonth("expenses", monthRange) : noAmount,
     canReadInventory || canReadExpenses ? sumMonth("expenses", query => monthRange(query.where("category", "==", "inventory"))) : noAmount,
-    access.has("drinks") ? sumMonth("revenueLedger", monthRange, "revenueBreakdown.drinks") : noAmount
+    !inventoryOnly && access.has("drinks") ? sumMonth("revenueLedger", monthRange, "revenueBreakdown.drinks") : noAmount
   ]);
   const legacyBookingIds = [...new Set(rawLedger.filter(item => !item.revenueBreakdown)
     .map(item => item.bookingId || item.bookingCode).filter(Boolean))];
@@ -1746,8 +1790,20 @@ export const getBusinessDashboard = onCall(adminOptions, async request => {
   const inventoryById = new Map(inventory.map(item => [item.id, item]));
   const expenses = expenseRows.filter(item => String(item.dateKey || "").startsWith(month)).map(item => ({ ...item, inventoryCategory: item.inventoryCategory || inventoryById.get(item.inventoryItemId)?.category || null })).sort((a, b) => String(b.dateKey || "").localeCompare(String(a.dateKey || "")));
   const payrollPayments = new Map(payrollRows.map(item => [item.staffId, scopedPayrollPayment(item,request)]));
+  // Attribute the same ledger rows once. The previous per-worker reduce scanned
+  // the complete monthly ledger for every staff member (O(staff × ledger)).
+  const revenueByStaff = new Map(staffRows.map(staff => [staff.id, 0]));
+  for (const item of ledger) {
+    const allocations = item.workerBreakdown && typeof item.workerBreakdown === "object" ? item.workerBreakdown : null;
+    if (allocations) for (const [staffId, amount] of Object.entries(allocations)) {
+      if (amount != null && revenueByStaff.has(staffId)) revenueByStaff.set(staffId, revenueByStaff.get(staffId) + Number(amount));
+    }
+    if (item.staffId && revenueByStaff.has(item.staffId) && allocations?.[item.staffId] == null) {
+      revenueByStaff.set(item.staffId, revenueByStaff.get(item.staffId) + Number(item.revenueBreakdown?.services || item.amount || 0));
+    }
+  }
   const payroll = staffRows.map(staff => {
-    const revenue = ledger.reduce((sum, item) => sum + Number(item.workerBreakdown?.[staff.id] ?? (item.staffId === staff.id ? item.revenueBreakdown?.services || item.amount || 0 : 0)), 0);
+    const revenue = revenueByStaff.get(staff.id) ?? 0;
     return { ...staff, ...calculatePayroll({ ...staff, revenue }), payment: payrollPayments.get(staff.id) || null };
   }).sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
   const grossRevenue = monthRevenueAggregate.amount;
@@ -1756,7 +1812,7 @@ export const getBusinessDashboard = onCall(adminOptions, async request => {
   const productPurchaseCost = productPurchaseAggregate.amount;
   const drinkRevenue = drinkRevenueAggregate.amount;
   const posOnly = access.has("pos") && !access.has("inventory");
-  return {
+  const result = {
     month,
     payroll: access.has("payroll") ? payroll : [],
     expenses: access.has("expenses") ? expenses : [],
@@ -1777,6 +1833,11 @@ export const getBusinessDashboard = onCall(adminOptions, async request => {
       pendingReviews: access.has("reviews") ? reviews.filter(item => item.active !== true).length : 0
     }
   };
+  if (inventoryOnly) return {
+    scope: "inventory", month, inventory: result.inventory,
+    stats: Object.fromEntries(["inventoryValue", "productPurchaseCost", "productStockValue", "productLowStock", "lowStockCount"].map(key => [key, result.stats[key]]))
+  };
+  return result;
 });
 
 // One complete, projected month/branch read shared by every displayed worker.
@@ -1813,12 +1874,13 @@ export const getWorkerLeaderboard = onCall(adminOptions, async request => {
   const start = `${month}-01`, end = `${nextMonthKey(month)}-01`;
   const staff = await scopedRows(scopedArrayQueries('staff', allowed, q => q.limit(501)));
   if (staff.length > 500) throw new HttpsError('resource-exhausted', 'يلزم ترقيم صفحات الفريق لهذا الحجم؛ لا نعرض ترتيبًا ناقصًا');
-  const ledger = await monthlyAttributedLedger(allowed, month);
+  if (!staff.length) return {month,branchId:request.data?.branchId||'all',rows:[],metric:'server-attributed-net-ledger',legacyNote:'Exact workerBreakdown; legacy fallback only for explicit staffId. Tasks never create revenue.'};
   // Complete projected counters, shared across the team instead of one query per worker.
   const readCounters=queries=>db.runTransaction(async tx=>{
     const rows=[];for(const query of queries)rows.push(...await monthLedgerPages(tx,query));return rows;
   },{readOnly:true});
-  const [completedBookings, completedTasks] = await Promise.all([
+  const [ledger, completedBookings, completedTasks] = await Promise.all([
+    monthlyAttributedLedger(allowed, month),
     readCounters(scopedQueries('bookings',allowed,q=>q.where('status','==','completed').where('bookingDate','>=',start).where('bookingDate','<',end).orderBy('bookingDate').orderBy(FieldPath.documentId()).select('staffId','bookingDate'))),
     readCounters(scopedQueries('workerTasks',allowed,q=>q.where('status','==','DONE').where('completedAt','>=',Timestamp.fromMillis(cairoAppointmentMillis(start,"00:00"))).where('completedAt','<',Timestamp.fromMillis(cairoAppointmentMillis(end,"00:00"))).orderBy('completedAt').orderBy(FieldPath.documentId()).select('assigneeStaffId','completedAt')))
   ]);
@@ -1895,6 +1957,8 @@ export const getAttendanceDashboard = onCall(adminOptions, async request => {
   else requirePermission(request, "attendance");
   const dateKey = sanitizeText(request.data?.dateKey || businessDateParts().dateKey, 10);
   const requestedBranch = sanitizeText(request.data?.branchId || "all", 40).toLowerCase();
+  const includeTasks = request.data?.includeTasks;
+  if (includeTasks !== undefined && typeof includeTasks !== "boolean") throw new HttpsError("invalid-argument", "includeTasks must be boolean");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || (requestedBranch !== "all" && !/^[a-z0-9-]{2,40}$/.test(requestedBranch))) throw new HttpsError("invalid-argument", "التاريخ أو الفرع غير صحيح");
   if (request.auth.token.role === "cashier" && dateKey !== businessDateParts().dateKey) throw new HttpsError("permission-denied", "الكاشير يرى حالة الفريق الحالية فقط");
   if (requestedBranch !== "all") requireBranchAccess(request, requestedBranch);
@@ -1903,14 +1967,14 @@ export const getAttendanceDashboard = onCall(adminOptions, async request => {
   const branchIds = requestedBranch !== "all" ? [requestedBranch] : allowedBranches.length ? allowedBranches : ["talkha", "mashaya"];
   const [attendanceSnapshots, taskSnapshots, staffRows] = await Promise.all([
     Promise.all(branchIds.map(branchId => db.collection("attendanceDays").where("branchId", "==", branchId).where("dateKey", "==", dateKey).limit(1000).get())),
-    Promise.all(branchIds.map(branchId => db.collection("workerTasks").where("branchId", "==", branchId).limit(250).get())),
+    includeTasks === false ? Promise.resolve([]) : Promise.all(branchIds.map(branchId => db.collection("workerTasks").where("branchId", "==", branchId).limit(250).get())),
     scopedRows(scopedArrayQueries("staff", branchIds, query => query.where("active", "==", true).limit(500)))
   ]);
   const attendance = new Map(attendanceSnapshots.flatMap(snapshot => snapshot.docs).map(document => [document.id, cleanDoc(document)]));
   const staff = staffRows.filter(member => member.available !== false);
   const rows = staff.map(member => {
     const record = attendance.get(`${dateKey}_${member.id}`);
-    return { staffId: member.id, nameAr: member.nameAr || member.id, imageUrl: member.imageUrl || "", branchIds: member.branchIds, status: record?.status || "ABSENT", attendance: record || null };
+    return { staffId: member.id, nameAr: member.nameAr || member.id, imageUrl: member.imageUrl || "", branchIds: member.branchIds, hasLinkedAccount: Boolean(member.userUid), status: record?.status || "ABSENT", attendance: record || null };
   }).sort((a, b) => Number(Boolean(b.attendance)) - Number(Boolean(a.attendance)) || String(a.nameAr).localeCompare(String(b.nameAr), "ar"));
   // Managers/cashiers have personal account records, not bookable service-worker profiles.
   for (const record of attendance.values()) {
@@ -1964,8 +2028,11 @@ export const getWorkerWorkspace = onCall(adminOptions, async request => {
   if(request.data?.view==='history')return workerHistoryPage({db,FieldPath,branchId:context.activeBranchId,staffId,uid:request.auth.uid,data:request.data,HttpsError});
   const allowedBranches = [context.activeBranchId];
   const activeAttendance = await attendanceEngine.settle(request.auth.uid);
+  const scopedAttendance = activeAttendance && itemInAllowedBranch(activeAttendance, context.authorizedBranchIds)
+    ? attendanceEngine.project(activeAttendance)
+    : null;
   const [attendanceSnapshot, bookings, tasks, notifications, scopedLedger, activeServiceState] = await Promise.all([
-    db.doc(`attendanceDays/${dateKey}_${staffId}`).get(),
+    scopedAttendance ? null : db.doc(`attendanceDays/${dateKey}_${staffId}`).get(),
     scopedRows([...scopedQueries("bookings", allowedBranches, query => query.where("staffId", "==", staffId).where("bookingDate", ">=", dateKey).orderBy("bookingDate").limit(60)),...scopedQueries("bookings",allowedBranches,query=>query.where("workerIds","array-contains",staffId).where("bookingDate",">=",dateKey).orderBy("bookingDate").limit(60))]),
     scopedRows(scopedQueries("workerTasks", allowedBranches, query => query.where("assigneeStaffId", "==", staffId).orderBy("createdAt", "desc").limit(80))),
     scopedRows(scopedQueries("workerNotifications", allowedBranches, query => query.where("staffId", "==", staffId).orderBy("createdAt", "desc").limit(30))),
@@ -1984,7 +2051,7 @@ export const getWorkerWorkspace = onCall(adminOptions, async request => {
     account: {username:request.workerAccount?.username || null},
     serverNowMs:Date.now(),
     // One attendance record per worker/day remains authoritative across contexts.
-    attendance: activeAttendance && itemInAllowedBranch(activeAttendance, context.authorizedBranchIds) ? attendanceEngine.project(activeAttendance) : attendanceSnapshot.exists && itemInAllowedBranch(attendanceSnapshot.data(), context.authorizedBranchIds) ? cleanDoc(attendanceSnapshot) : null,
+    attendance: scopedAttendance ?? (attendanceSnapshot?.exists && itemInAllowedBranch(attendanceSnapshot.data(), context.authorizedBranchIds) ? cleanDoc(attendanceSnapshot) : null),
     activeBookingId,
     activeService:activeService?.exists&&activeService.data().active===true&&activeService.data().staffId===staffId&&activeService.data().branchId===context.activeBranchId?serviceOperations.project(activeService.id,activeService.data()):null,
     bookings: bookings.filter(item => workerBookingVisible(item)&&!["cancelled", "rejected"].includes(item.status)),
@@ -2104,23 +2171,45 @@ export const notifyWorker = onCall(adminOptions, async request => {
   requireBranchAccess(request, branchId);
   const [staffSnapshot, bookingSnapshot] = await Promise.all([db.doc(`staff/${staffId}`).get(), bookingId ? db.doc(`bookings/${bookingId}`).get() : Promise.resolve(null)]);
   if (!staffSnapshot.exists || staffSnapshot.data()?.active === false || !Array.isArray(staffSnapshot.data()?.branchIds) || !staffSnapshot.data().branchIds.includes(branchId)) throw new HttpsError("failed-precondition", "العامل غير متاح في هذا الفرع");
-  if (bookingId && (!bookingSnapshot?.exists || bookingSnapshot.data()?.branchId !== branchId || !(bookingSnapshot.data()?.staffId===staffId||bookingSnapshot.data()?.items?.some(item=>item.workerId===staffId)))) throw new HttpsError("failed-precondition", "الحجز غير مرتبط بهذا العامل");
-  const notificationId = hash(`${request.auth.uid}|${idempotencyKey}`);
+  if (bookingId && (!bookingSnapshot?.exists || bookingSnapshot.data()?.branchId !== branchId || !(bookingSnapshot.data()?.staffId===staffId||bookingSnapshot.data()?.workerIds?.includes(staffId)||bookingSnapshot.data()?.items?.some(item=>item.workerId===staffId)))) throw new HttpsError("failed-precondition", "الحجز غير مرتبط بهذا العامل");
+  const proposedNotificationId = hash(`${request.auth.uid}|${idempotencyKey}`);
+  const currentNotification=bookingSnapshot?.data()?.workerNotificationStatus?.[staffId];
+  const sameAssignment=bookingSnapshot?.exists&&Number(bookingSnapshot.data()?.orderRevision||0)===Number(bookingSnapshot.data()?.workerNotificationStatus?.[staffId]?.assignmentRevision);
+  if(bookingId&&sameAssignment&&['PENDING_DELIVERY','ACKNOWLEDGED','ACCEPTED'].includes(currentNotification?.status))return {ok:true,notificationId:currentNotification.notificationId,idempotent:true,assignmentRevision:Number(assignmentVersion),delivery:{state:currentNotification.status,status:currentNotification.status,receiptConfirmed:currentNotification.status==='ACKNOWLEDGED'||currentNotification.status==='ACCEPTED'}};
+  const notificationId=bookingId&&sameAssignment&&currentNotification?.status==='FAILED'?currentNotification.notificationId:proposedNotificationId;
   const ref = db.doc(`workerNotifications/${notificationId}`);
-  let created = false;
+  const bookingRef = bookingId ? db.doc(`bookings/${bookingId}`) : null;
+  const assignmentVersion = bookingSnapshot?.exists ? Number(bookingSnapshot.data()?.orderRevision || 0) : null;
+  let created = false,shouldDeliver=true;
   await db.runTransaction(async transaction => {
-    created = false;
+    created = false;shouldDeliver=true;
     const current = await transaction.get(ref);
-    if (current.exists) return;
+    const liveBooking = bookingRef ? await transaction.get(bookingRef) : null;
+    if (liveBooking && (!liveBooking.exists || liveBooking.data()?.branchId !== branchId || Number(liveBooking.data()?.orderRevision || 0) !== assignmentVersion || !(liveBooking.data()?.staffId === staffId || liveBooking.data()?.workerIds?.includes(staffId) || liveBooking.data()?.items?.some(item => item.workerId === staffId)))) throw new HttpsError('failed-precondition', 'تم تغيير إسناد الطلب؛ حدّث القائمة قبل التنبيه');
+    if (current.exists) {
+      const prior=current.data(),attempts=Number(prior.workerPush?.attempts||0);
+      const liveStatus=liveBooking?.data()?.workerNotificationStatus?.[staffId];
+      if(!bookingRef||!sameAssignment||liveStatus?.notificationId!==notificationId||liveStatus?.assignmentRevision!==assignmentVersion||liveStatus?.status!=='FAILED'||attempts>=8){shouldDeliver=false;return;}
+      transaction.update(ref,{workerPush:{...(prior.workerPush||{}),state:'RETRY',leaseUntil:Timestamp.fromMillis(0)}});
+      created=true;
+      return;
+    }
     created = true;
     const now = FieldValue.serverTimestamp();
-    transaction.create(ref, { staffId, staffNameAr: sanitizeText(staffSnapshot.data()?.nameAr, 100), branchId, bookingId: bookingId || null, type: "alert", entityId: bookingId || notificationId, title: `تنبيه ${sanitizeText(staffSnapshot.data()?.nameAr, 80)}`, body: message, read: false, createdBy: request.auth.uid, createdAt: now });
+    transaction.create(ref, { staffId, staffNameAr: sanitizeText(staffSnapshot.data()?.nameAr, 100), branchId, bookingId: bookingId || null, assignmentRevision: assignmentVersion, type: "alert", entityId: bookingId || notificationId, title: `تنبيه ${sanitizeText(staffSnapshot.data()?.nameAr, 80)}`, body: message, read: false, createdBy: request.auth.uid, createdAt: now });
+    if (liveBooking) transaction.update(bookingRef, { [`workerNotificationStatus.${staffId}`]: { notificationId, assignmentRevision: assignmentVersion, status: 'PENDING_DELIVERY', ...(liveBooking.data()?.workerNotificationStatus?.[staffId]?.sourceRevision?{sourceRevision:liveBooking.data().workerNotificationStatus[staffId].sourceRevision}:{}), updatedAt: now } });
     transaction.set(db.collection("activityLogs").doc(), { ...auditActor(request), action: "notify-worker", collection: "workerNotifications", entityId: notificationId, staffId, branchId, bookingId: bookingId || null, userId: request.auth.uid, createdAt: now });
   });
-  const pushState=await deliverWorkerNotification({db,ref,send:(note,accepted)=>sendWorkerPush(note.staffId,{...note,type:"worker_alert"},accepted)});
+  if(!shouldDeliver){const prior=(await ref.get()).data();return {ok:true,notificationId,idempotent:true,assignmentRevision:assignmentVersion,delivery:{attempted:prior?.workerPush?.attempted||0,sent:prior?.workerPush?.accepted||0,state:prior?.workerPush?.state||'UNKNOWN',status:currentNotification?.status||'UNKNOWN',receiptConfirmed:Boolean(prior?.readAt||prior?.read)}};}
+  let pushState='UNKNOWN';
+  try { pushState=await deliverWorkerNotification({db,ref,send:(note,accepted)=>sendWorkerPush(note.staffId,{...note,type:"worker_alert"},accepted)}); }
+  catch { /* Notification delivery is independent from an already committed order. */ }
   const note=(await ref.get()).data();
-  const delivery={attempted:note.workerPush?.attempted||0,sent:note.workerPush?.accepted||0,state:pushState};
-  return { ok: true, notificationId, idempotent: !created, delivery };
+  const deliveryState=note.workerPush?.state||pushState;
+  const visibleStatus=workerDeliveryStatus(deliveryState);
+  if(bookingRef)await persistWorkerNotificationStatus({bookingId,branchId,staffId,assignmentRevision:assignmentVersion,notificationId,status:visibleStatus});
+  const delivery={attempted:note.workerPush?.attempted||0,sent:note.workerPush?.accepted||0,state:deliveryState,status:visibleStatus,receiptConfirmed:Boolean(note.readAt||note.read)};
+  return { ok: true, notificationId, idempotent: !created, assignmentRevision: assignmentVersion, delivery };
 });
 
 function cashAmount(value, label = "المبلغ") {
@@ -2137,18 +2226,27 @@ function requireCashPermission(request, type = "read") {
 // Resolve the branch's current shift inside the financial write transaction.
 // Reading both documents makes a concurrent close/open retry this transaction;
 // a client-supplied shiftId is never used for attribution.
-async function ledgerShiftInTransaction(transaction, branchId, cashRequired = false, request = null) {
+async function ledgerShiftInTransaction(transaction, branchId, cashRequired = false, request = null, optional = false, requiredBusinessDate = null) {
   const state = await transaction.get(db.doc(`cashShiftState/${branchId}`));
+  if(optional && (state.data()?.pendingHandoverId || state.data()?.status !== "OPEN")) return null;
   if(state.data()?.pendingHandoverId) throw new HttpsError("failed-precondition", "تسليم العهدة في انتظار الاستلام؛ أكمل التسليم أولًا");
   if (state.data()?.status === "CLOSING") throw new HttpsError("failed-precondition", "إغلاق الوردية جارٍ؛ أعد المحاولة بعد اكتماله");
   const shiftId = sanitizeText(state.data()?.openShiftId, 100);
   if (!shiftId || state.data()?.status !== "OPEN") {
+    if (requiredBusinessDate) throw new HttpsError("failed-precondition", "افتح وردية اليوم للفرع قبل إنشاء أي شيك POS");
     if (cashRequired) throw new HttpsError("failed-precondition", "افتح وردية الكاش قبل العملية النقدية");
     return null;
   }
   const ref = db.doc(`cashShifts/${shiftId}`);
   const snapshot = await transaction.get(ref);
-  if (!snapshot.exists || snapshot.data()?.status !== "OPEN" || snapshot.data()?.branchId !== branchId) throw new HttpsError("failed-precondition", "وردية الكاش غير مفتوحة لهذا الفرع");
+  if (!snapshot.exists || snapshot.data()?.status !== "OPEN" || snapshot.data()?.branchId !== branchId) {
+    if(optional)return null;
+    throw new HttpsError("failed-precondition", "وردية الكاش غير مفتوحة لهذا الفرع");
+  }
+  if (requiredBusinessDate && snapshot.data()?.businessDate !== requiredBusinessDate) {
+    throw new HttpsError("failed-precondition", "الوردية المفتوحة تخص يوم عمل سابق أو تاريخها غير مكتمل؛ راجعها وأغلقها بالتسوية قبل فتح وردية اليوم");
+  }
+  if(optional && request?.auth?.token?.role==="cashier" && snapshot.data().cashierUid!==request.auth.uid)return null;
   if(request)assertDrawerActor(request,snapshot.data(),HttpsError);
   return { ref, snapshot };
 }
@@ -2161,15 +2259,35 @@ export const openCashShift = onCall(adminOptions, async request => {
   const openingCash = cashAmount(request.data?.openingCash, "رصيد البداية");
   const idempotencyKey = sanitizeText(request.data?.idempotencyKey, 100);
   if (!/^[A-Za-z0-9_-]{16,100}$/.test(idempotencyKey)) throw new HttpsError("invalid-argument", "تعذر تأمين فتح الوردية");
-  const { dateKey } = businessDateParts();
   const shiftRef = db.doc(`cashShifts/shift_${hash(`${branch.id}|${request.auth.uid}|${idempotencyKey}`)}`);
   const stateRef = db.doc(`cashShiftState/${branch.id}`);
   return db.runTransaction(async transaction => {
+    const { dateKey } = businessDateParts();
     const [state, existing, closing] = await transaction.getAll(stateRef, shiftRef, db.doc(`dailyClosings/${branch.id}_${dateKey}`));
-    if (existing.exists) return { ok: true, idempotent: true, shift: cleanDoc(existing) };
+    if (existing.exists) {
+      const prior = existing.data();
+      if (prior?.status === "OPEN" && prior.businessDate !== dateKey) {
+        throw new HttpsError("failed-precondition", "توجد وردية مفتوحة من يوم عمل سابق؛ راجعها وأغلقها بالتسوية قبل فتح وردية اليوم");
+      }
+      if (prior?.status === "OPEN" && (state.data()?.status !== "OPEN" || state.data()?.openShiftId !== existing.id)) {
+        throw new HttpsError("failed-precondition", "حالة الوردية تغيّرت؛ حدّث الصفحة وتحقق من الوردية المفتوحة قبل المتابعة");
+      }
+      return { ok: true, idempotent: true, shift: cleanDoc(existing) };
+    }
     if(state.data()?.pendingHandoverId)throw new HttpsError("failed-precondition","استلم العهدة المعلقة قبل فتح وردية جديدة");
-    if (state.data()?.openShiftId) throw new HttpsError("already-exists", "توجد وردية مفتوحة بالفعل لهذا الفرع");
+    if (state.data()?.openShiftId) {
+      const openShiftId = sanitizeText(state.data()?.openShiftId, 100);
+      if (openShiftId) {
+        const priorShift = await transaction.get(db.doc(`cashShifts/${openShiftId}`));
+        const prior = priorShift.data();
+        if (priorShift.exists && prior?.status === "OPEN" && prior.branchId === branch.id && prior.businessDate !== dateKey) {
+          throw new HttpsError("failed-precondition", "توجد وردية مفتوحة من يوم عمل سابق؛ راجعها وأغلقها بالتسوية قبل فتح وردية اليوم");
+        }
+      }
+      throw new HttpsError("already-exists", "توجد وردية مفتوحة بالفعل لهذا الفرع");
+    }
     if (closing.exists) throw new HttpsError("failed-precondition", "تم إغلاق يوم الفرع");
+    if (businessDateParts().dateKey !== dateKey) throw new HttpsError("failed-precondition", "تغيّر يوم العمل أثناء فتح الوردية؛ حدّث الصفحة وحاول مرة أخرى");
     const now = FieldValue.serverTimestamp();
     const record = { branchId: branch.id, businessDate: dateKey, cashierUid: request.auth.uid, cashierName: request.auth.token.name || request.auth.token.email || request.auth.uid, openingCash, cashSales: 0, cashIn: 0, cashOut: 0, cashRefunds: 0, expectedCash: openingCash, status: "OPEN", openedAt: now, openedBy: request.auth.uid, createdAt: now, updatedAt: now };
     transaction.create(shiftRef, record);
@@ -2387,10 +2505,29 @@ export const getBookingCalendar = onCall(adminOptions, async request => {
   if (requestedBranch !== "all" && !["talkha", "mashaya"].includes(requestedBranch)) throw new HttpsError("invalid-argument", "نطاق الفرع غير صحيح");
   if (requestedBranch !== "all" && claimedBranches.length && !claimedBranches.includes(requestedBranch)) throw new HttpsError("permission-denied", "هذا الفرع خارج صلاحيات الحساب");
   const allowedBranches = requestedBranch === "all" ? claimedBranches : [requestedBranch];
-  const snapshots = await Promise.all(scopedQueries("bookings", allowedBranches, query => query.where("bookingDate", ">=", from).where("bookingDate", "<=", to).orderBy("bookingDate", "asc").orderBy("bookingTime", "asc").limit(500)).map(query => query.get()));
+  const workspace = request.data?.workspace === true;
+  const ids = allowedBranches.length ? allowedBranches : ["talkha", "mashaya"];
+  const [snapshots, rosters, configs] = await Promise.all([
+    Promise.all(scopedQueries("bookings", allowedBranches, query => query.where("bookingDate", ">=", from).where("bookingDate", "<=", to).orderBy("bookingDate", "asc").orderBy("bookingTime", "asc").limit(500)).map(query => query.get())),
+    workspace ? Promise.all(scopedArrayQueries("staff", ids, query => query.where("active", "==", true).limit(101)).map(query => query.get())) : [],
+    workspace ? db.getAll(...ids.map(id => db.doc(`branches/${id}`))) : []
+  ]);
   const unique = new Map();
   snapshots.forEach(snapshot => snapshot.docs.forEach(document => unique.set(document.id, cleanDoc(document))));
   const bookings = [...unique.values()].filter(item => item.source !== "pos");
+  if (workspace) {
+    const staff = [...new Map(rosters.flatMap(snapshot => snapshot.docs.slice(0, 100)).map(document => [document.id, document])).values()].map(document => {
+      const member = document.data();
+      return {id:document.id,nameAr:member.nameAr || document.id,branchIds:(member.branchIds || []).filter(id=>ids.includes(id)),
+        shiftStart:member.shiftStart || null,shiftEnd:member.shiftEnd || null,workDays:Array.isArray(member.workDays)?member.workDays:null,available:member.available!==false};
+    });
+    const schedule = configs.filter(document=>document.exists).map(document=>{
+      const value=document.data();
+      return {id:document.id,openingTime:value.openingTime || null,closingTime:value.closingTime || null,active:value.active!==false};
+    });
+    return {from,to,bookings,staff,schedule,rosterLimited:rosters.some(snapshot=>snapshot.size>100),
+      bookingsLimited:snapshots.some(snapshot=>snapshot.size>=500)};
+  }
   const staffIds = [...new Set(bookings.map(item => item.staffId).filter(id => id && id !== "none"))];
   const staffSnapshots = staffIds.length ? await db.getAll(...staffIds.map(id => db.doc(`staff/${id}`))) : [];
   return { from, to, bookings, staff: staffSnapshots.filter(item => item.exists).map(item => ({ id: item.id, nameAr: item.data()?.nameAr || "", nameEn: item.data()?.nameEn || "", imageUrl: item.data()?.imageUrl || "", branchIds: (item.data()?.branchIds || []).filter(branchId => !claimedBranches.length || claimedBranches.includes(branchId)) })) };
@@ -2696,17 +2833,17 @@ export const getAuditEvents = onCall(adminOptions, async request => {
   return { items: matches, nextCursor: page.size === limit ? page.docs.at(-1).id : null, scanned: page.size };
 });
 
-export const recordPasswordChange = onCall(adminOptions, async request => {
-  const role = requireRole(request, ["admin", "manager", "cashier"]);
-  if (!isRecentAuthentication(request.auth?.token?.auth_time)) throw new HttpsError("unauthenticated", "أعد تسجيل الدخول لتوثيق العملية");
-  const id = `password_changed_${hash(`${request.auth.uid}|${request.auth.token.auth_time}`)}`;
-  // The update happens in Firebase Auth. This is an authenticated client
-  // acknowledgement, not server proof that a password was updated.
-  const allowedBranches = role === "admin" ? [] : branchesFor(request);
-  await db.doc(`activityLogs/${id}`).create({ ...auditActor(request), action: "password-change-client-confirmed", actorUid: request.auth.uid, actorRole: role, entityType: "user", entityId: request.auth.uid, branchId: allowedBranches.length === 1 ? allowedBranches[0] : null, createdAt: FieldValue.serverTimestamp() }).catch(error => { if (error.code !== 6) throw error; });
-  return { ok: true };
+const staffPasswordAuth = {
+  getUser: async (...args) => (await import('firebase-admin/auth')).getAuth().getUser(...args),
+  updateUser: async (...args) => (await import('firebase-admin/auth')).getAuth().updateUser(...args),
+  revokeRefreshTokens: async (...args) => (await import('firebase-admin/auth')).getAuth().revokeRefreshTokens(...args),
+  setCustomUserClaims: async (...args) => (await import('firebase-admin/auth')).getAuth().setCustomUserClaims(...args),
+};
+const recordPasswordChangeHandler = createStaffPasswordChangeHandler({
+  db, auth: staffPasswordAuth, FieldValue, HttpsError, requireRole, isRecentAuthentication,
+  rateLimit: enforceStaffRateLimit, requireAppCheck: enforcePublicAppCheck,
 });
-
+export const recordPasswordChange = onCall(adminOptions, recordPasswordChangeHandler);
 // Coordinate every expense aggregate mutation with its existing closing guard.
 // Physical guards are branch-wide; shared accounting guards are date-specific.
 async function expenseGuardsInTransaction(transaction, scopes) {
@@ -2831,7 +2968,7 @@ export const updateExpense = onCall(adminOptions, async request => {
   });
 });
 
-export const createPosOrder = onCall(adminOptions, async request => {
+const createPosOrderHandler = async request => {
   await requireLiveStaff(request);
   requirePermission(request, "pos");
   const operationStarted = Date.now();
@@ -2899,9 +3036,9 @@ export const createPosOrder = onCall(adminOptions, async request => {
   const drinkRefs = drinkLines.map(line => db.doc(`drinks/${sanitizeText(line.id, 100)}`));
   const activityRef = db.collection("activityLogs").doc();
   const idempotencyRef = db.doc(`posOrderGuards/${hash(`${request.auth.uid}|${idempotencyKey}`)}`);
-  const { dateKey, time } = businessDateParts();
   const settings = await readSettings();
   return db.runTransaction(async transaction => {
+    const { dateKey, time } = businessDateParts();
     const existingGuard = await transaction.get(idempotencyRef);
     if (existingGuard.exists) {
       if (offlineOrder) offlineProtocol.match(offlineOrder, existingGuard.data());
@@ -2939,6 +3076,8 @@ export const createPosOrder = onCall(adminOptions, async request => {
     const couponResult = couponCode ? calculateCoupon(coupon, items, { usageCount: Number(coupon?.usageCount || 0), phoneUsageCount: Number(couponUsageSnapshot?.data()?.count || 0) }) : null;
     if (couponCode && !couponResult?.valid) throw new HttpsError("failed-precondition", "كود الخصم غير متاح لهذه الفاتورة أو الفرع");
     const manualDiscountAmount = Math.max(0, Math.min(subtotal, Number(request.data?.discountAmount || 0)));
+    const rawDiscountReason = request.data?.discountReason;
+    const discountReason = typeof rawDiscountReason === "string" ? sanitizeText(rawDiscountReason, 300) : "";
     const couponDiscountAmount = Math.min(subtotal - manualDiscountAmount, Number(couponResult?.discountAmount || 0));
     const discountAmount = manualDiscountAmount + couponDiscountAmount;
     const beforeWalletTotal = subtotal - discountAmount;
@@ -2953,23 +3092,28 @@ export const createPosOrder = onCall(adminOptions, async request => {
     }
     const closingSnapshot = await transaction.get(db.doc(`dailyClosings/${branch.id}_${dateKey}`));
     if (closingSnapshot.exists) throw new HttpsError("failed-precondition", "تم إغلاق يوم الفرع؛ لا يمكن إضافة شيك مالي لهذا التاريخ");
-    const activeShift = paid ? await ledgerShiftInTransaction(transaction, branch.id, method === "cash" && settings.cashDrawerEnabled === true, request) : null;
+    const enforceTodayShift = !offlineOrder && request.data?.previewOnly !== true;
+    const activeShift = paid && (request.data?.previewOnly !== true || offlineOrder) ? await ledgerShiftInTransaction(transaction, branch.id, method === "cash" && settings.cashDrawerEnabled === true, request, false, enforceTodayShift ? dateKey : null) : null;
     if (offlineOrder) offlineProtocol.check(offlineOrder, {items, total:beforeWalletTotal, activeShift, dateKey});
     const cashShiftRef = method === "cash" && activeShift ? activeShift.ref : null;
     const cashShift = cashShiftRef ? activeShift.snapshot : null;
     const requestedPoints=Math.max(0,Math.floor(Number(request.data?.redeemPoints||0)));const requestedCashback=Math.max(0,Math.round(Number(request.data?.redeemCashback||0)*100)/100);const pointValue=Math.max(0,Number(settings.pointValue||0.1));const redemptionValue=requestedPoints*pointValue+requestedCashback;const maxRedemption=beforeWalletTotal*Math.max(0,Math.min(100,Number(settings.maximumRedemptionPercent||0)))/100;
     if((requestedPoints||requestedCashback)&&(!paid||settings.walletRedemptionEnabled!==true))throw new HttpsError("failed-precondition","استبدال المحفظة يحتاج شيكًا مدفوعًا وتفعيل الميزة");
-    if(requestedPoints>Number(customerSnapshot.data()?.pointsBalance||0)||requestedCashback>Number(customerSnapshot.data()?.cashbackBalance||0)||redemptionValue>maxRedemption||redemptionValue<Math.max(0,Number(settings.minimumRedemption||0)))throw new HttpsError("failed-precondition","قيمة استبدال المحفظة غير مسموحة");
+    if((requestedPoints||requestedCashback)&&(requestedPoints>Number(customerSnapshot.data()?.pointsBalance||0)||requestedCashback>Number(customerSnapshot.data()?.cashbackBalance||0)||redemptionValue>maxRedemption||redemptionValue<Math.max(0,Number(settings.minimumRedemption||0))))throw new HttpsError("failed-precondition","قيمة استبدال المحفظة غير مسموحة");
     const total=Math.max(0,beforeWalletTotal-redemptionValue);const revenueBreakdown=calculateRevenueBreakdown(publicItems,total);
     if(request.data?.expectedTotal!=null&&(!Number.isFinite(request.data.expectedTotal)||request.data.expectedTotal<0||Math.abs(request.data.expectedTotal-total)>0.005))throw new HttpsError("failed-precondition","السعر اتغير؛ راجع إجمالي الشيك قبل التحصيل");
     if(request.data?.previewOnly===true){if(offlineOrder)throw new HttpsError("invalid-argument","معاينة السعر تحتاج اتصالًا");return {ok:true,previewOnly:true,items:publicItems,subtotal,manualDiscountAmount,couponDiscountAmount,walletRedemptionAmount:redemptionValue,total};}
+    if (manualDiscountAmount > 0 && !discountReason) throw new HttpsError("invalid-argument", "اكتب سبب الخصم اليدوي قبل حفظ الفاتورة");
 
     const redemption=(requestedPoints||requestedCashback)?{points:requestedPoints,cashback:requestedCashback,value:redemptionValue}:null;
     const targetEntries = serviceTargetEntries(publicItems);
     const bookingRecord = { code, receiptNumber: code, branchId: branch.id, branchNameAr: branch.nameAr, branchNameEn: branch.nameEn, branchPhone: branch.phone, branchWhatsapp: branch.whatsapp, customer, customerName: `${customer.firstName} ${customer.lastName}`.trim(), phone: customer.phone, phoneHash: hash(customer.phone), items: publicItems, itemIds: publicItems.map(item => item.id), serviceNamesAr: publicItems.map(item => `${item.nameAr}${item.option ? ` (${item.option})` : ""}`), staffId: primaryWorkerId, workerIds:[...new Set(publicItems.map(item=>item.workerId).filter(id=>id&&id!=='none'))], staffNameAr: primaryWorker?.nameAr || "عدة عمال / بدون عامل", staffNameEn: primaryWorker?.nameEn || "Multiple / no staff", bookingDate: dateKey, bookingTime: time, duration: catalogItems.reduce((sum, item) => sum + Number(item.duration || 0), 0), productOnly: catalogItems.every(item => !item.staffRequired), subtotal, discountAmount, manualDiscountAmount, couponDiscountAmount, couponCode: couponCode || null, walletRedemptionAmount:redemptionValue, discountPercent: subtotal ? Math.round((discountAmount+redemptionValue) / subtotal * 10000) / 100 : 0, total, finalTotal: total, status: "completed", orderState: paid ? "PAID" : "UNPAID", paymentStatus: paid ? "paid" : "unpaid", paymentMethod: paid ? method : null, source: "pos", financialPosted: paid, stockPosted: inventoryItems.length > 0, rewardPosted: paid, cashPosted: Boolean(cashShiftRef), serviceTargetsPosted: paid && targetEntries.length > 0, serviceTargetsDateKey: paid && targetEntries.length ? dateKey : null, finalizedAt: now, updatedAt: now, paidAt: paid ? now : null };
+    const creationShift = paid ? activeShift : await ledgerShiftInTransaction(transaction, branch.id, false, request, !enforceTodayShift, enforceTodayShift ? dateKey : null);
     Object.assign(bookingRecord, receiptActor(request), {createdAt:now});
+    if (creationShift) bookingRecord.creationShiftKey = bookingCreationShiftKey(branch.id, creationShift.ref.id, Date.now(), code);
     if (offlineOrder) Object.assign(bookingRecord,{offlineOperationId:idempotencyKey,offlineShiftId:offlineOrder.shiftId,offlineSyncedAt:now});
     if (paid) await applyRewards(transaction, { booking: bookingRecord, customerRef, settings, now, redemption });
+    if (request.data?.previewOnly !== true && businessDateParts().dateKey !== dateKey) throw new HttpsError("failed-precondition", "تغيّر يوم العمل أثناء تجهيز البيع؛ أعد المحاولة على وردية اليوم");
     transaction.create(bookingRef, bookingRecord);
     transaction.set(customerRef, { firstName: customer.firstName, lastName: customer.lastName, phone: customer.phone, qrToken: customerSnapshot.data()?.qrToken || customerQrToken(), lastBranchId: branch.id, lastBookingAt: now, lastVisitAt: now, bookingCount: FieldValue.increment(1), completedVisits: FieldValue.increment(1), ...(customerSnapshot.exists ? {} : { ...customerIntake, firstVisitAt: now, firstVisitDateKey: dateKey, createdAt: now }), ...(paid ? { totalSpent: FieldValue.increment(total) } : {}) }, { merge: true });
     if (couponCode) {
@@ -2993,6 +3137,16 @@ export const createPosOrder = onCall(adminOptions, async request => {
     });
     transaction.create(idempotencyRef, { bookingCode: code, total, paymentStatus: paid ? "paid" : "unpaid", branchId: branch.id, createdBy: request.auth.uid, createdAt: now, ...(offlineOrder ? {offlineFingerprint:offlineOrder.fingerprint} : {expiresAt: Timestamp.fromMillis(Date.now() + 7 * 24 * 60 * 60 * 1000)}) });
     transaction.set(activityRef, { action: "create-pos-order", collection: "bookings", entityId: code, entityType: "booking", branchId: branch.id, actorUid: request.auth.uid, actorRole: request.auth.token.role, userId: request.auth.uid, userEmail: request.auth.token.email || "", createdAt: now });
+    if (manualDiscountAmount > 0) {
+      const discountAuditRef = db.doc(`activityLogs/pos_discount_${hash(`${request.auth.uid}|${idempotencyKey}`)}`);
+      transaction.create(discountAuditRef, {
+        action: "pos-manual-discount", collection: "bookings", entityType: "booking", entityId: code,
+        invoiceReference: code, branchId: branch.id, amount: manualDiscountAmount,
+        originalSubtotal: subtotal, finalTotal: total, reason: discountReason,
+        actorUid: request.auth.uid, actorRole: request.auth.token.role,
+        userId: request.auth.uid, userEmail: request.auth.token.email || "", createdAt: now,
+      });
+    }
     const clientTimestamp = new Date().toISOString();
     return { ok: true, bookingCode: code, total, paymentStatus: paid ? "paid" : "unpaid", receipt: { id: code, ...bookingRecord, createdAt: clientTimestamp, updatedAt: clientTimestamp, paidAt: paid ? clientTimestamp : null } };
   }).then(result => {
@@ -3002,7 +3156,12 @@ export const createPosOrder = onCall(adminOptions, async request => {
     console.error(JSON.stringify({ severity: "ERROR", event: "pos_finalize", ok: false, durationMs: Date.now() - operationStarted, branchId: branch.id, code: error.code || "internal" }));
     throw error;
   });
-});
+};
+
+// Keep the established endpoint for compatible clients. The audited alias gives
+// newer clients a fail-closed route: historical deployments do not export it.
+export const createPosOrder = onCall(adminOptions, createPosOrderHandler);
+export const createPosOrderAudited = onCall(adminOptions, createPosOrderHandler);
 
 export const syncOfflinePosOrder = onCall(adminOptions, async request => {
   // Dedicated endpoint keeps older deployments from ignoring the offline contract.
@@ -3166,24 +3325,85 @@ async function deleteExpensePermanently(id, request, reason) {
 
 async function deleteUserAccountPermanently(uid, request) {
   if (uid === request.auth.uid) throw new HttpsError("failed-precondition", "لا يمكنك حذف حساب الأدمن المستخدم حاليًا");
+  const { getAuth } = await import("firebase-admin/auth");
+  const operationId = hash(`${request.auth.uid}|adminSecureDelete.user|${uid}`);
+  const actorHash = hash(request.auth.uid);
+  const subjectHash = hash(uid);
+  const auditRef = db.doc(`activityLogs/secure_delete_${operationId}`);
+  const previousOperation = await getFinancialBarrierOperation(db, operationId);
+  if (previousOperation && (previousOperation.operation !== "adminSecureDelete.user" || previousOperation.actorHash !== actorHash || previousOperation.subjectHash !== subjectHash)) {
+    throw new HttpsError("already-exists", "\u0639\u0645\u0644\u064a\u0629 \u062d\u0630\u0641 \u0627\u0644\u062d\u0633\u0627\u0628 \u0644\u0627 \u062a\u0637\u0627\u0628\u0642 \u0627\u0644\u0637\u0644\u0628");
+  }
+  if (previousOperation?.state === "ACTIVE") {
+    const activeAudit = await auditRef.get();
+    if (activeAudit.exists) throw new HttpsError("unavailable", "SECURE_DELETE_OPERATION_STILL_ACTIVE");
+  }
+  if (previousOperation?.state === "COMMITTED") {
+    await releaseFinancialBarrierOperation(db, operationId);
+    return { ok: true, idempotent: true };
+  }
+  const auditSnapshot = await auditRef.get();
+  if (auditSnapshot.exists && auditSnapshot.data()?.action === "secure-delete-user" && auditSnapshot.data()?.entityId === uid && auditSnapshot.data()?.userId === request.auth.uid) {
+    if (previousOperation?.state === "IN_DOUBT") await markFinancialBarrierOperationCommitted(db, operationId);
+    if (previousOperation && ["IN_DOUBT", "COMMITTED"].includes(previousOperation.state)) await releaseFinancialBarrierOperation(db, operationId);
+    if (!previousOperation || ["IN_DOUBT", "COMMITTED"].includes(previousOperation.state)) return { ok: true, idempotent: true };
+  }
   const userRef = db.doc(`users/${uid}`);
   const userSnapshot = await userRef.get();
-  if (!userSnapshot.exists) throw new HttpsError("not-found", "حساب العامل غير موجود");
+  if (!userSnapshot.exists && previousOperation?.state !== "IN_DOUBT") throw new HttpsError("not-found", "حساب العامل غير موجود");
   const user = userSnapshot.data() || {};
   if (user.role === "admin") throw new HttpsError("permission-denied", "لا يمكن حذف حساب أدمن من شاشة العاملين");
-  const { getAuth } = await import("firebase-admin/auth");
-  try { await getAuth().deleteUser(uid); }
-  catch (error) { if (error.code !== "auth/user-not-found") throw new HttpsError("internal", "تعذر حذف الحساب من Firebase Authentication"); }
-  const tokenSnapshots = await db.collection("pushTokens").where("uid", "==", uid).limit(500).get();
-  const batch = db.batch();
-  batch.delete(userRef);
-  if (user.staffId) batch.set(db.doc(`staff/${sanitizeText(user.staffId, 100)}`), { userUid: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-  tokenSnapshots.docs.forEach(snapshot => batch.delete(snapshot.ref));
-  batch.set(db.collection("activityLogs").doc(), { ...auditActor(request), action: "secure-delete-user", collection: "users", entityId: uid, deletedUserEmail: sanitizeText(user.email, 200), deletedUserName: sanitizeText(user.name, 80), deletedUserRole: sanitizeText(user.role, 30), userId: request.auth.uid, userEmail: request.auth.token.email || "", createdAt: FieldValue.serverTimestamp() });
-  await batch.commit();
+  await acquireFinancialBarrierOperation(db, {
+    operationId,
+    operation: "adminSecureDelete.user",
+    actorHash,
+    subjectHash,
+  });
+
+  let authDeleteStarted = false;
+  let firestoreCommitted = false;
+  try {
+    // Finish fallible reads and batch construction before crossing Firebase Auth.
+    const tokenSnapshots = await db.collection("pushTokens").where("uid", "==", uid).limit(500).get();
+    const batch = db.batch();
+    batch.delete(userRef);
+    if (user.staffId) batch.set(db.doc(`staff/${sanitizeText(user.staffId, 100)}`), { userUid: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    tokenSnapshots.docs.forEach(snapshot => batch.delete(snapshot.ref));
+    batch.set(db.doc(`activityLogs/secure_delete_${operationId}`), { ...auditActor(request), action: "secure-delete-user", collection: "users", entityId: uid, deletedUserEmail: sanitizeText(user.email, 200), deletedUserName: sanitizeText(user.name, 80), deletedUserRole: sanitizeText(user.role, 30), userId: request.auth.uid, userEmail: request.auth.token.email || "", createdAt: FieldValue.serverTimestamp() });
+
+    // A supported PAUSED transition serializes on the same control document
+    // and cannot commit while this lease is active.
+    await requireLiveAdmin(request);
+    authDeleteStarted = true;
+    try { await getAuth().deleteUser(uid); }
+    catch (error) { if (error.code !== "auth/user-not-found") throw error; }
+    await batch.commit();
+    firestoreCommitted = true;
+    await markFinancialBarrierOperationCommitted(db, operationId);
+  } catch (error) {
+    if (!authDeleteStarted) {
+      try { await releaseFinancialBarrierOperation(db, operationId); }
+      catch (cleanupError) {
+        await markFinancialBarrierOperationInDoubt(db, operationId, "PRE_AUTH_CLEANUP_UNCERTAIN").catch(markError => {
+          console.error("Financial barrier operation cleanup pending", { code: markError?.code || cleanupError?.code || "unknown" });
+        });
+      }
+      throw error;
+    }
+    // Any error after the Auth boundary is uncertain; retain the lease until reconciled.
+    await markFinancialBarrierOperationInDoubt(db, operationId, "AUTH_OR_FIRESTORE_RESULT_UNCERTAIN").catch(markError => {
+      console.error("Financial barrier operation state uncertain", { code: markError?.code || "unknown" });
+    });
+    throw new HttpsError("unavailable", "تعذر استكمال حذف الحساب؛ يلزم التحقق من حالة الحساب");
+  }
+
+  // If lease release fails after both systems committed, leave it as a blocker;
+  // the completed operation remains successful and the owner reconciles the lease.
+  await releaseFinancialBarrierOperation(db, operationId).catch(cleanupError => {
+    console.error("Completed account deletion has an unreleased barrier lease", { code: cleanupError?.code || "unknown" });
+  });
   return { ok: true };
 }
-
 export const adminSecureDelete = onCall(adminOptions, async request => {
   requireRecentAdmin(request);
   await requireLiveAdmin(request);
@@ -3367,6 +3587,7 @@ export const updateBooking = onCall(adminOptions, async request => {
     const activeShift = await ledgerShiftInTransaction(transaction, booking.branchId, transition.method === "cash" && settings.cashDrawerEnabled === true, request);
     const refundShiftRef = action === "refund" && transition.method === "cash" && activeShift ? activeShift.ref : null;
     const refundShift = refundShiftRef ? activeShift.snapshot : null;
+    const cashSaleShiftRef = action === "markPaid" && transition.method === "cash" && activeShift ? activeShift.ref : null;
     const refundableInventory = action === "refund" && !booking.inventoryReleased ? (booking.items || []).filter(item => item.kind === "inventory" && item.id) : [];
     const refundableSnapshots = refundableInventory.length ? await transaction.getAll(...refundableInventory.map(item => db.doc(`inventoryItems/${item.id}`))) : [];
     const revenueBreakdown = calculateRevenueBreakdown(booking.items || [], transition.ledgerAmount);
@@ -3383,13 +3604,37 @@ export const updateBooking = onCall(adminOptions, async request => {
         : [];
     if (targetEntries.length) postServiceMonthlyTargets(transaction, { items: booking.items || [], branchId: booking.branchId || "talkha", dateKey: targetDateKey, direction: action === "refund" ? -1 : 1, now });
     transaction.create(ledgerRef, { bookingId: id, bookingCode: booking.code, branchId: booking.branchId, ...(activeShift ? { shiftId: activeShift.ref.id } : {}), amount: transition.ledgerAmount, revenueBreakdown, workerBreakdown: Object.fromEntries(workerBreakdown), type: transition.ledgerType, paymentMethod: transition.method, source: booking.source || null, ...(booking.staffId ? { staffId: sanitizeText(booking.staffId, 100) } : {}), itemIds: booking.itemIds || [], dateKey, reason: action === "refund" ? reason : null, requestId: action === "refund" ? idempotencyKey : null, createdAt: now, createdBy: request.auth.uid });
-    transaction.update(ref, { paymentStatus: transition.status, orderState: action === "refund" ? "REFUNDED" : "PAID", financialPosted: action !== "refund", paymentMethod: transition.method, paidAt: action === "markPaid" ? now : booking.paidAt || null, refundedAt: action === "refund" ? now : null, refundReason: action === "refund" ? reason : null, refundedBy: action === "refund" ? request.auth.uid : null, serviceTargetsPosted: action === "refund" ? false : Boolean(booking.serviceTargetsPosted) || targetEntries.length > 0, serviceTargetsDateKey: action === "refund" ? booking.serviceTargetsDateKey || null : targetEntries.length ? targetDateKey : booking.serviceTargetsDateKey || null, inventoryReleased: refundableInventory.length ? true : Boolean(booking.inventoryReleased), updatedAt: now });
+    transaction.update(ref, { paymentStatus: transition.status, orderState: action === "refund" ? "REFUNDED" : "PAID", financialPosted: action !== "refund", ...(cashSaleShiftRef ? { cashPosted: true } : {}), paymentMethod: transition.method, paidAt: action === "markPaid" ? now : booking.paidAt || null, refundedAt: action === "refund" ? now : null, refundReason: action === "refund" ? reason : null, refundedBy: action === "refund" ? request.auth.uid : null, serviceTargetsPosted: action === "refund" ? false : Boolean(booking.serviceTargetsPosted) || targetEntries.length > 0, serviceTargetsDateKey: action === "refund" ? booking.serviceTargetsDateKey || null : targetEntries.length ? targetDateKey : booking.serviceTargetsDateKey || null, inventoryReleased: refundableInventory.length ? true : Boolean(booking.inventoryReleased), updatedAt: now });
     refundableSnapshots.forEach((inventory, index) => {
       if (inventory.exists && inventory.data().branchId !== booking.branchId) throw new HttpsError("permission-denied", "الصنف تابع لفرع آخر");
       if (inventory.exists) transaction.update(inventory.ref, { stockQty: FieldValue.increment(Math.max(1, Number(refundableInventory[index].qty || 1))), updatedAt: now });
       transaction.create(db.doc(`stockMovements/${id}_${refundableInventory[index].id}_refund`), { inventoryItemId: refundableInventory[index].id, branchId: booking.branchId, bookingId: id, quantity: Math.max(1, Number(refundableInventory[index].qty || 1)), type: "refund-reversal", dateKey, reason, createdAt: now, createdBy: request.auth.uid });
     });
     if (operationGuardRef) transaction.create(operationGuardRef, { bookingId: id, reason, actorUid: request.auth.uid, createdAt: now, expiresAt: Timestamp.fromMillis(Date.now() + 30 * 24 * 60 * 60 * 1000) });
+    if (cashSaleShiftRef) {
+      const cashSaleShift = activeShift.snapshot.data();
+      const amount = transition.ledgerAmount;
+      const nextShift = {
+        ...cashSaleShift,
+        cashSales: Number(cashSaleShift.cashSales || 0) + amount
+      };
+      transaction.update(cashSaleShiftRef, {
+        cashSales: FieldValue.increment(amount),
+        expectedCash: calculateExpectedCash(nextShift),
+        updatedAt: now
+      });
+      transaction.create(db.doc(`cashMovements/sale_${id}`), {
+        type: "CASH_SALE",
+        amount,
+        bookingId: id,
+        receiptNumber: booking.receiptNumber || booking.code || id,
+        branchId: booking.branchId,
+        shiftId: cashSaleShiftRef.id,
+        businessDate: dateKey,
+        actorUid: request.auth.uid,
+        createdAt: now
+      });
+    }
     if (refundShiftRef && refundShift) {
       const refundAmount = Math.abs(transition.ledgerAmount);
       const nextShift = { ...refundShift.data(), cashRefunds: Number(refundShift.data().cashRefunds || 0) + refundAmount };
@@ -3494,7 +3739,8 @@ export const saveFavoriteBarber = onCall(publicOptions, async request => {
   const [customer, staff] = await Promise.all([customerRef.get(), staffRef.get()]);
   if (!customer.exists) throw new HttpsError("not-found", "العميل غير موجود");
   if (!staff.exists || staff.data().active === false) throw new HttpsError("failed-precondition", "الحلاق غير متاح");
-  await customerRef.update({ favoriteStaffId: staffId, favoriteStaffNameAr: sanitizeText(staff.data().nameAr, 100), authUid: identity.uid, updatedAt: FieldValue.serverTimestamp() });
+  const favoritePatch = { favoriteStaffId: staffId, favoriteStaffNameAr: sanitizeText(staff.data().nameAr, 100), authUid: identity.uid, updatedAt: FieldValue.serverTimestamp() };
+  await runFinancialWrite(db, customerRef, (transaction, target) => transaction.update(target, favoritePatch));
   return { ok: true, staffId };
 });
 
@@ -3574,7 +3820,7 @@ export const adjustCustomerWallet = onCall(adminOptions, async request => {
 });
 
 export const updateWhatsappConsent = onCall(adminOptions, async request => {
-  requireRole(request, ["admin"]); // Consent is attached to the shared customer identity.
+  await requireLiveAdmin(request); // Consent is attached to the shared customer identity.
   const customerId = sanitizeText(request.data?.customerId, 100); const optedIn = request.data?.optedIn === true; const source = sanitizeText(request.data?.source || "in_branch", 60);
   const customerRef = db.doc(`customers/${customerId}`); const historyRef = db.collection("whatsappConsentHistory").doc();
   await db.runTransaction(async transaction => { const customer = await transaction.get(customerRef); if (!customer.exists) throw new HttpsError("not-found", "العميل غير موجود"); const now=FieldValue.serverTimestamp();transaction.update(customerRef,{whatsappOptIn:optedIn,whatsappConsentUpdatedAt:now,updatedAt:now});transaction.create(historyRef,{customerId,optedIn,source,updatedBy:request.auth.uid,createdAt:now}) });
@@ -3673,7 +3919,7 @@ export const createWhatsappCampaign = onCall(adminOptions, async request => {
     const previous = await db.doc(`campaigns/${previousGuard.data().campaignId}`).get();
     if (!previous.exists || previous.data()?.createdBy !== request.auth.uid) throw new HttpsError("permission-denied", "الحملة غير متاحة");
     campaignScope(request, previous.data().branchId);
-    if (previous.data().state === "QUEUED" && (await readSettings()).whatsappCampaignsEnabled === true) await getAdminFunctions().taskQueue("processCampaignBatch").enqueue({ campaignId: previous.id });
+    if (previous.data().state === "QUEUED" && (await readSettings()).whatsappCampaignsEnabled === true) await getAdminFunctions().taskQueue(processCampaignBatchResource).enqueue({ campaignId: previous.id });
     return { ok: true, campaignId: previous.id, state: previous.data().state, idempotent: true };
   }
   const settings = await readSettings();
@@ -3702,14 +3948,15 @@ export const createWhatsappCampaign = onCall(adminOptions, async request => {
     const previous = await db.doc(`campaigns/${created.campaignId}`).get();
     if (!previous.exists || previous.data()?.createdBy !== request.auth.uid) throw new HttpsError("permission-denied", "الحملة غير متاحة");
     campaignScope(request, previous.data().branchId);
-    if (previous.data().state === "QUEUED") await getAdminFunctions().taskQueue("processCampaignBatch").enqueue({ campaignId: created.campaignId });
+    if (previous.data().state === "QUEUED") await getAdminFunctions().taskQueue(processCampaignBatchResource).enqueue({ campaignId: created.campaignId });
     return { ok: true, campaignId: created.campaignId, state: previous.data().state, idempotent: true };
   }
-  await getAdminFunctions().taskQueue("processCampaignBatch").enqueue({ campaignId: campaignRef.id });
+  await getAdminFunctions().taskQueue(processCampaignBatchResource).enqueue({ campaignId: campaignRef.id });
   return { ok: true, campaignId: campaignRef.id, state: "QUEUED" };
 });
 
 export const sendWhatsappReceipt = onCall(whatsappOptions, async request => {
+  await requireLiveStaff(request);
   requirePermission(request, "pos");
   await enforceRateLimit(request, "whatsapp_receipt", 60, 15 * 60 * 1000, request.auth.uid);
   const bookingId = sanitizeText(request.data?.bookingId, 100);
@@ -3763,7 +4010,7 @@ export const updateWhatsappCampaignState = onCall(adminOptions, async request =>
     transaction.update(ref, { state: next, updatedAt: FieldValue.serverTimestamp() });
     transaction.create(db.collection("activityLogs").doc(), { ...auditActor(request), action: { PAUSE: "campaign-paused", RESUME: "campaign-resumed", CANCEL: "campaign-cancelled" }[action], targetType: "campaign", targetId: campaignId, campaignId, offerId: current.data().offerId || null, recipientCap: current.data().recipientCap, testMode: current.data().testMode, branchId: current.data().branchId, createdAt: FieldValue.serverTimestamp() });
   });
-  if (action === "RESUME") await getAdminFunctions().taskQueue("processCampaignBatch").enqueue({ campaignId });
+  if (action === "RESUME") await getAdminFunctions().taskQueue(processCampaignBatchResource).enqueue({ campaignId });
   return { ok: true, state: next };
 });
 
@@ -3813,7 +4060,7 @@ export const processCampaignBatch = onTaskDispatched({ region, secrets: [whatsap
   const accessToken = whatsappAccessToken.value(); const phoneNumberId = whatsappPhoneNumberId.value();
   if (!accessToken || !/^[0-9]{5,25}$/.test(phoneNumberId || "")) { await ref.update({ state: "PAUSED", lastError: "META_NOT_CONFIGURED", updatedAt: FieldValue.serverTimestamp() }); return; }
   const remaining = Number(campaign.recipientCap || 100) - Number(campaign.targetedCount || 0);
-  if (remaining <= 0) { await ref.update({ state: Number(campaign.failedCount || 0) ? "PARTIAL" : "COMPLETED", completedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }); return; }
+  if (remaining <= 0) { const hasFailures = Number(campaign.failedCount || 0) > 0; await ref.update({ state: hasFailures ? "PARTIAL" : "COMPLETED", ...(!hasFailures ? { lastError: FieldValue.delete() } : {}), completedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }); return; }
   let customerDocs;
   if (campaign.testMode) {
     const testIds = [...new Set((settings.whatsappTestCustomerIds || []).filter(id => /^[A-Za-z0-9_-]{1,100}$/.test(id)))].slice(0, 30);
@@ -3825,7 +4072,7 @@ export const processCampaignBatch = onTaskDispatched({ region, secrets: [whatsap
     if (campaign.lastCustomerId) query = query.startAfter(campaign.lastCustomerId);
     customerDocs = (await query.get()).docs;
   }
-  if (!customerDocs.length) { await ref.update({ state: Number(campaign.failedCount || 0) ? "PARTIAL" : "COMPLETED", completedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }); return; }
+  if (!customerDocs.length) { const hasFailures = Number(campaign.failedCount || 0) > 0; await ref.update({ state: hasFailures ? "PARTIAL" : "COMPLETED", ...(!hasFailures ? { lastError: FieldValue.delete() } : {}), completedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }); return; }
   await ref.update({ state: "SENDING", updatedAt: FieldValue.serverTimestamp() });
   const offerSnapshot = await db.doc(`offers/${campaign.offerId}`).get();
   const offer = offerSnapshot.data();
@@ -3884,10 +4131,11 @@ export const processCampaignBatch = onTaskDispatched({ region, secrets: [whatsap
     const latest = await transaction.get(ref);
     if (!["QUEUED", "SENDING"].includes(latest.data()?.state)) return false;
     const finished = complete || Number(latest.data()?.targetedCount || 0) >= Number(campaign.recipientCap || 100);
-    transaction.update(ref, { state: finished ? (Number(latest.data()?.failedCount || 0) ? "PARTIAL" : "COMPLETED") : "QUEUED", lastCustomerId, updatedAt: FieldValue.serverTimestamp(), ...(finished ? { completedAt: FieldValue.serverTimestamp() } : {}) });
+    const hasFailures = Number(latest.data()?.failedCount || 0) > 0;
+    transaction.update(ref, { state: finished ? (hasFailures ? "PARTIAL" : "COMPLETED") : "QUEUED", ...(finished && !hasFailures ? { lastError: FieldValue.delete() } : {}), lastCustomerId, updatedAt: FieldValue.serverTimestamp(), ...(finished ? { completedAt: FieldValue.serverTimestamp() } : {}) });
     return !finished;
   });
-  if (shouldContinue) await getAdminFunctions().taskQueue("processCampaignBatch").enqueue({ campaignId }, { scheduleDelaySeconds: 2 });
+  if (shouldContinue) await getAdminFunctions().taskQueue(processCampaignBatchResource).enqueue({ campaignId }, { scheduleDelaySeconds: 2 });
 });
 
 function validMetaSignature(request) {
@@ -3942,6 +4190,7 @@ export const registerPushToken = onCall(adminOptions, async request => {
 });
 
 export const unregisterPushToken = onCall(adminOptions, async request => {
+  await requireLiveStaff(request);
   requireRole(request);
   const token = sanitizeText(request.data?.token, 4096);
   if (!token) throw new HttpsError("invalid-argument", "Token required");
@@ -4056,7 +4305,7 @@ export const createAdminUser = onCall({ ...adminOptions, memory: "256MiB", concu
   }
   let workerPersisted=false;
   try {
-    await getAuth().setCustomUserClaims(user.uid, { role, permissions, branchIds, ...(role === "worker" ? { staffId, mustChangePassword:true } : {}) });
+    await getAuth().setCustomUserClaims(user.uid, { role, permissions, branchIds, ...(role === "worker" ? { staffId } : {}), mustChangePassword:true });
     const now = FieldValue.serverTimestamp();
     const persist = async batch => {
       if (role === 'worker') {
@@ -4066,7 +4315,7 @@ export const createAdminUser = onCall({ ...adminOptions, memory: "256MiB", concu
             || !branchIds.every(id=>current.data().branchIds?.includes(id)))
           throw new HttpsError('failed-precondition','تغير سجل العامل أثناء إنشاء الحساب');
       }
-    batch.set(db.doc(`users/${user.uid}`), { name, email, ...(username ? {username, accountStatus:"ACTIVE", authProviders:["password"]} : {}), role, permissions, branchIds, staffId: role === "worker" ? staffId : null, active: role !== "worker", ...(role === "worker" ? {accountStatus:"PENDING"} : {}), mustChangePassword: true, createdBy: request.auth.uid, createdAt: now, updatedAt: now });
+    batch.set(db.doc(`users/${user.uid}`), { name, email, ...(username ? {username, accountStatus:"ACTIVE", authProviders:["password"]} : {}), role, permissions, branchIds, staffId: role === "worker" ? staffId : null, active: role !== "worker", ...(role === "worker" ? {accountStatus:"PENDING"} : {}), mustChangePassword: true, ...(role==='worker'?{}:{temporaryPasswordEnforcementVersion:1}), createdBy: request.auth.uid, createdAt: now, updatedAt: now });
     if (role === "worker" && staffSnapshot) batch.set(staffSnapshot.ref, { userUid: user.uid, updatedAt: now }, { merge: true });
     batch.set(db.collection("activityLogs").doc(), { ...auditActor(request), action: "create-user-account", collection: "users", entityType: "user", entityId: user.uid, targetUserName: name, targetUserEmail: email, afterRole: role, staffId: role === "worker" ? staffId : null, branchIds, actorUid: request.auth.uid, actorRole: "admin", userId: request.auth.uid, createdAt: now });
     };
@@ -4074,13 +4323,32 @@ export const createAdminUser = onCall({ ...adminOptions, memory: "256MiB", concu
     else { const batch=db.batch(); await persist(batch); await batch.commit(); }
   } catch (error) {
     if(workerPersisted)throw new HttpsError('unavailable','حساب العامل محفوظ لكنه لم يكتمل؛ أعد تفعيله من مركز الحسابات',{uid:user.uid,recoveryAction:'activate'});
-    await getAuth().deleteUser(user.uid).catch(() => {});
+    let cleanupFailed=false;
+    try { await getAuth().updateUser(user.uid,{disabled:true}); await getAuth().setCustomUserClaims(user.uid,{}); await getAuth().deleteUser(user.uid); }
+    catch { cleanupFailed=true; await getAuth().updateUser(user.uid,{disabled:true}).catch(()=>{}); await getAuth().setCustomUserClaims(user.uid,{}).catch(()=>{}); }
     console.error("createAdminUser permissions failed", { code: error.code });
+    if(cleanupFailed)throw new HttpsError('unavailable',`تعذر حذف حساب غير مكتمل؛ تم إيقافه. مرجع الحساب: ${user.uid}`,{uid:user.uid,recoveryAction:'remove-disabled-orphan'});
     throw new HttpsError("internal", "تعذر حفظ صلاحيات الحساب؛ لم يتم إنشاء الحساب");
   }
   let activationLink = "";
-  if (!username) { try { activationLink = await getAuth().generatePasswordResetLink(email); } catch {} }
-  return { ok: true, uid: user.uid, activationLink };
+  if (!username) {
+    try { activationLink = await getAuth().generatePasswordResetLink(email); }
+    catch (error) { console.error("createAdminUser activation-link generation failed", {code:error.code||"unknown",uid:user.uid}); }
+  }
+  return { ok: true, uid: user.uid, activationLink, activationPending: !username && !activationLink };
+});
+
+export const retryStaffActivation = onCall(adminOptions, async request => {
+  requireRole(request,["admin"]); await requireLiveAdmin(request); requireRecentAdmin(request);
+  await enforceRateLimit(request,'staff-activation-retry',5,15*60*1000,request.auth.uid);
+  const uid=sanitizeText(request.data?.uid,128);
+  if(!uid)throw new HttpsError('invalid-argument','الحساب غير صالح');
+  const [profile,user]=await Promise.all([db.doc(`users/${uid}`).get(),(async()=>{try{return await (await import('firebase-admin/auth')).getAuth().getUser(uid);}catch{return null;}})()]);
+  const account=profile.data();
+  if(!profile.exists||!user||!['manager','cashier','media'].includes(account?.role)||account.active!==true||account.mustChangePassword!==true||account.temporaryPasswordEnforcementVersion!==1||user.disabled)
+    throw new HttpsError('failed-precondition','الحساب غير مؤهل لإعادة إرسال التفعيل');
+  try { return {ok:true,activationLink:await (await import('firebase-admin/auth')).getAuth().generatePasswordResetLink(user.email)}; }
+  catch(error){console.error('retryStaffActivation link generation failed',{code:error.code||'unknown',uid});throw new HttpsError('unavailable','تعذر إنشاء رابط التفعيل؛ حاول لاحقًا بعد مراجعة إعدادات البريد والنطاق');}
 });
 
 async function sendOperationalPush(branchId, notification, data, acceptedTokenHashes=[]) {
@@ -4106,9 +4374,9 @@ async function sendOperationalPush(branchId, notification, data, acceptedTokenHa
 }
 export const notifyAdminsOnBooking = onDocumentWritten({region,document:'bookings/{bookingId}'},async event=>{
   const before=event.data?.before?.data(),booking=event.data?.after?.data();if(!booking)return;
-  if(before && ['status','bookingDate','bookingTime','staffId','branchId'].every(key=>before[key]===booking[key]))return;
+  const bookingFieldsChanged=!before||['status','bookingDate','bookingTime','staffId','branchId'].some(key=>before[key]!==booking[key]);const workerStateChanged=Boolean(before)&&JSON.stringify([before.workerNotificationStatus||{},before.workerAssignmentAcceptances||{}])!==JSON.stringify([booking.workerNotificationStatus||{},booking.workerAssignmentAcceptances||{}]);if(!bookingFieldsChanged&&!workerStateChanged)return;
   const {getAuth}=await import('firebase-admin/auth');
-  await Promise.all([publishBookingInboxSignal({db,auth:getAuth(),event}),sendOperationalPush(booking.branchId,{title:before?'تم تحديث الحجز':'حجز جديد',body:`${booking.bookingDate||''} • ${booking.bookingTime||''}`},{type:before?'booking_changed':'new_booking',entityId:event.params.bookingId,bookingId:event.params.bookingId})]);
+  await publishBookingInboxSignal({db,auth:getAuth(),event});if(bookingFieldsChanged)await sendOperationalPush(booking.branchId,{title:before?'تم تحديث الحجز':'حجز جديد',body:`${booking.bookingDate||''} • ${booking.bookingTime||''}`},{type:before?'booking_changed':'new_booking',entityId:event.params.bookingId,bookingId:event.params.bookingId});
 });
 
 const workerAccess = workerAccessHandlers({ db, requireLiveAdmin, requireRecentAdmin, rateLimit: enforceRateLimit });
@@ -4120,6 +4388,26 @@ export const changeWorkerPassword = onCall(adminOptions, workerAccess.changeWork
 
 const runBackgroundEvent=backgroundRetry({db,timestamp:()=>FieldValue.serverTimestamp()});
 
+function bookingEventRevision(snapshot) {
+  const stamp=snapshot?.updateTime;
+  return stamp&&Number.isSafeInteger(Number(stamp.seconds))
+    ?`${Number(stamp.seconds)}:${Number(stamp.nanoseconds||0)}`:'';
+}
+function bookingRevisionIsAfter(left,right) {
+  const a=String(left||'').match(/^(\d+):(\d+)$/),b=String(right||'').match(/^(\d+):(\d+)$/);
+  return Boolean(a&&b&&(Number(a[1])>Number(b[1])||(Number(a[1])===Number(b[1])&&Number(a[2])>Number(b[2]))));
+}
+
+async function persistWorkerNotificationStatus({bookingId,branchId,staffId,assignmentRevision,notificationId,status,sourceRevision}) {
+  if(!bookingId||!branchId||!staffId||!notificationId)return false;
+  const ref=db.doc(`bookings/${bookingId}`);
+  return db.runTransaction(async tx=>{
+    const snapshot=await tx.get(ref);if(!snapshot.exists)return false;const row=snapshot.data(),current=row.workerNotificationStatus?.[staffId];
+    if(row.branchId!==branchId||Number(row.orderRevision||0)!==Number(assignmentRevision)||!assignedWorkerIds(row).includes(staffId)||current?.notificationId!==notificationId||['ACKNOWLEDGED','ACCEPTED'].includes(current.status))return false;if(current.status===status)return true;
+    tx.update(ref,{[`workerNotificationStatus.${staffId}`]:{notificationId,assignmentRevision:Number(assignmentRevision),status,...(sourceRevision||current.sourceRevision?{sourceRevision:sourceRevision||current.sourceRevision}:{}),updatedAt:FieldValue.serverTimestamp()}});return true;
+  });
+}
+
 // One indexed queue document per booking. No scan of the bookings collection.
 export const syncWorkerBookingNotifications = onDocumentWritten({ region, document: "bookings/{bookingId}", retry: true }, async event => runBackgroundEvent('syncWorkerBookingNotifications',event,async()=>{
   const id=event.params.bookingId,ref=db.doc(`bookings/${id}`),before=event.data?.before?.data(),after=event.data?.after?.data();
@@ -4127,26 +4415,37 @@ export const syncWorkerBookingNotifications = onDocumentWritten({ region, docume
     await db.runTransaction(async tx=>{if(!(await tx.get(ref)).exists)tx.delete(db.doc(`workerBookingReminders/${id}`));});return;
   }
   if(before&&reminderVersion(before)===reminderVersion(after)&&before.status===after.status)return;
-  const version=reminderVersion(after),eventKey=workerEventKey(event,id,`${version}|${after.status}`),notes=[];
+  const version=reminderVersion(after),eventKey=workerEventKey(event,id,`${version}|${after.status}`),sourceRevision=bookingEventRevision(event.data?.after),notes=[];
   await db.runTransaction(async tx=>{
     notes.length=0;
     const live=await tx.get(ref),booking=live.data();
-    if(!booking||!isCurrentEvent(live,event.data.after)||reminderVersion(booking)!==version||booking.status!==after.status)return;
+    if(!booking||reminderVersion(booking)!==version||booking.status!==after.status)return;
     const queueRef=db.doc(`workerBookingReminders/${id}`),previousQueue=await tx.get(queueRef);
-    const oldAssignments=new Map();
-    for(const old of (before?.source==='website'&&before.status==='pending'?[]:[before,previousQueue.data()]))if(old?.staffId&&old.staffId!==booking.staffId&&!['any','none'].includes(old.staffId))oldAssignments.set(old.staffId,old.branchId);
+    const currentWorkers=assignedWorkerIds(booking),oldAssignments=new Map();
+    // Internal workerNotificationStatus writes update the booking snapshot's
+    // Firestore updateTime. Use a durable source revision per worker so an
+    // original retry stays eligible while a genuinely newer booking event wins.
+    if(sourceRevision&&currentWorkers.some(staffId=>bookingRevisionIsAfter(booking.workerNotificationStatus?.[staffId]?.sourceRevision,sourceRevision)))return;
+    for(const old of (before?.source==='website'&&before.status==='pending'?[]:[before,previousQueue.data()]))for(const oldStaffId of assignedWorkerIds(old||{}))if(!currentWorkers.includes(oldStaffId))oldAssignments.set(oldStaffId,old.branchId);
     const candidates=[];
-    if(workerBookingVisible(booking)&&!(booking.source==='website'&&['rejected','cancelled'].includes(booking.status)&&before?.status==='pending')&&booking.staffId&&!['any','none'].includes(booking.staffId))candidates.push({ref:db.doc(`workerNotifications/booking_${eventKey}`),data:{staffId:booking.staffId,branchId:booking.branchId,type:'booking',entityId:id,title:['cancelled','rejected'].includes(booking.status)?'تم إلغاء الحجز':before?'تم تحديث الحجز':'حجز جديد',body:`${booking.bookingDate||''} • ${booking.bookingTime||''}`,bookingVersion:version,bookingStatus:booking.status}});
-    for(const [staffId,branchId] of oldAssignments)candidates.push({ref:db.doc(`workerNotifications/reassigned_${eventKey}_${hash(staffId)}`),data:{staffId,branchId,type:'booking',entityId:id,title:'تم تغيير العامل المسؤول عن الحجز',body:'',bookingVersion:version,bookingStatus:booking.status,reassignment:true}});
+    if(workerBookingVisible(booking)&&!(booking.source==='website'&&['rejected','cancelled'].includes(booking.status)&&before?.status==='pending'))for(const staffId of currentWorkers)candidates.push({ref:db.doc(`workerNotifications/booking_${eventKey}_${hash(staffId).slice(0,12)}`),data:{staffId,branchId:booking.branchId,type:'booking',entityId:id,bookingId:id,title:['cancelled','rejected'].includes(booking.status)?'تم إلغاء الحجز':before?'تم تحديث الحجز':'حجز جديد',body:`${booking.bookingDate||''} • ${booking.bookingTime||''}`,bookingVersion:version,bookingStatus:booking.status,assignmentRevision:Number(booking.orderRevision||0)}});
+    for(const [staffId,branchId] of oldAssignments)candidates.push({ref:db.doc(`workerNotifications/reassigned_${eventKey}_${hash(staffId)}`),data:{staffId,branchId,type:'booking',entityId:id,title:'تم تغيير العامل المسؤول عن الحجز',body:'',bookingVersion:version,bookingStatus:booking.status,reassignment:true,assignmentRevision:Number(booking.orderRevision||0)}});
     const existing=await Promise.all(candidates.map(note=>tx.get(note.ref)));
     if(reminderEligible(booking)){
       if(previousQueue.data()?.version!==version)tx.set(queueRef,{bookingId:id,staffId:booking.staffId,branchId:booking.branchId,version,dueAt:Timestamp.fromMillis(cairoAppointmentMillis(booking.bookingDate,booking.bookingTime)-900000),expiresAt:Timestamp.fromMillis(cairoAppointmentMillis(booking.bookingDate,booking.bookingTime)+86400000),state:'PENDING'});
     }else tx.delete(queueRef);
-    candidates.forEach((note,index)=>{if(!existing[index].exists)tx.create(note.ref,{...note.data,read:false,createdAt:FieldValue.serverTimestamp()});notes.push(note.ref);});
+    const statusPatch={};candidates.forEach((note,index)=>{if(!existing[index].exists){const now=FieldValue.serverTimestamp();tx.create(note.ref,{...note.data,read:false,createdAt:now});if(!note.data.reassignment)statusPatch[`workerNotificationStatus.${note.data.staffId}`]={notificationId:note.ref.id,assignmentRevision:note.data.assignmentRevision,status:'PENDING_DELIVERY',...(sourceRevision?{sourceRevision}:{}),updatedAt:now};}notes.push(note.ref);});if(Object.keys(statusPatch).length)tx.update(ref,statusPatch);
   });
-  for(const noteRef of notes)await deliverWorkerNotification({db,ref:noteRef,
-    valid:async note=>{const live=(await ref.get()).data();return Boolean(live&&reminderVersion(live)===note.bookingVersion&&live.status===note.bookingStatus&&(note.reassignment?live.staffId!==note.staffId:live.staffId===note.staffId&&live.branchId===note.branchId));},
-    send:(note,accepted)=>sendWorkerPush(note.staffId,{...note,type:'worker_booking'},accepted)});
+  let retryableDeliveryFailure=null;
+  for(const noteRef of notes){let deliveryState='UNKNOWN';try{deliveryState=await deliverWorkerNotification({db,ref:noteRef,
+    valid:async note=>{const live=(await ref.get()).data();return Boolean(live&&reminderVersion(live)===note.bookingVersion&&live.status===note.bookingStatus&&(note.reassignment?!assignedWorkerIds(live).includes(note.staffId):assignedWorkerIds(live).includes(note.staffId)&&live.branchId===note.branchId));},
+    send:(note,accepted)=>sendWorkerPush(note.staffId,{...note,type:'worker_booking'},accepted)});}catch(error){const note=(await noteRef.get()).data();deliveryState=note?.workerPush?.state||'RETRY';if(error.code==='DELIVERY_BUSY')continue;retryableDeliveryFailure ||= error;}
+    const note=(await noteRef.get()).data();if(note&&!note.reassignment){const status=workerDeliveryStatus(deliveryState);await persistWorkerNotificationStatus({bookingId:id,branchId:note.branchId,staffId:note.staffId,assignmentRevision:note.assignmentRevision,notificationId:noteRef.id,status,sourceRevision});}
+  }
+  // Keep durable inbox/status writes, but let the configured background retry
+  // policy retry transient delivery failures. FCM acceptance remains distinct
+  // from confirmed device receipt.
+  if(retryableDeliveryFailure)throw retryableDeliveryFailure;
 }));
 
 export const remindWorkersBeforeBooking = onSchedule({ region, schedule:'* * * * *', timeZone:'Africa/Cairo',timeoutSeconds:60,maxInstances:1 },async()=>{
@@ -4174,18 +4473,26 @@ export const remindWorkersBeforeBooking = onSchedule({ region, schedule:'* * * *
 });
 
 export const markWorkerNotificationRead = onCall(adminOptions, async request => {
+  await requireLiveStaff(request);
   requireRole(request, ['worker']);
   const staffId = await linkedStaffId(request);
+  await enforceRateLimit(request, 'worker_notification_read', 120, 15 * 60 * 1000, request.auth.uid);
   const id = String(request.data?.id || '');
   if (!/^[A-Za-z0-9_-]{1,200}$/.test(id)) throw new HttpsError('invalid-argument', 'الإشعار غير صحيح');
   const ref = db.doc(`workerNotifications/${id}`);
   await db.runTransaction(async tx => {
     const note = await tx.get(ref);
     if (!note.exists || note.data().staffId !== staffId || !canAccessBranch(request, note.data().branchId)) throw new HttpsError('permission-denied', 'الإشعار غير متاح');
-    tx.update(ref, { read: true, readAt: FieldValue.serverTimestamp() });
+    const data=note.data(),linkedBookingId=data.bookingId||(data.type==='booking'&&Number.isSafeInteger(Number(data.assignmentRevision))?data.entityId:null),bookingRef=linkedBookingId?db.doc(`bookings/${linkedBookingId}`):null,booking=bookingRef?await tx.get(bookingRef):null;
+    const at=data.readAt||FieldValue.serverTimestamp();
+    if(data.read!==true||!data.readAt)tx.update(ref, { read: true, readAt: at });
+    if(booking?.exists){const row=booking.data(),current=row.workerNotificationStatus?.[staffId];if(row.branchId===data.branchId&&Number(row.orderRevision||0)===Number(data.assignmentRevision||0)&&current?.notificationId===id&&!['ACKNOWLEDGED','ACCEPTED'].includes(current.status))tx.update(bookingRef,{[`workerNotificationStatus.${staffId}`]:{notificationId:id,assignmentRevision:Number(data.assignmentRevision||0),status:'ACKNOWLEDGED',...(current.sourceRevision?{sourceRevision:current.sourceRevision}:{}),acknowledgedAt:at,updatedAt:at}});}
   });
   return { ok: true };
 });
+
+const acceptWorkerAssignmentHandler = createWorkerAssignmentAcceptance({ db, FieldValue, HttpsError, requireLiveStaff, requireRole, linkedStaffId, requireBranchAccess, rateLimit:enforceRateLimit });
+export const acceptWorkerAssignment = onCall(adminOptions, acceptWorkerAssignmentHandler);
 
 // Bind the existing Secret Manager name only to AI endpoints.
 // Avoid registering a global deploy-time parameter for unrelated partial deploys.

@@ -7,6 +7,10 @@ service firebase.storage {
       return account.role == request.auth.token.role
         && (!('active' in account) || account.active != false)
         && (!('mustChangePassword' in account) || account.mustChangePassword != true)
+        && (!('passwordChangePending' in account) || account.passwordChangePending != true)
+        && !('passwordChangeOperation' in account)
+        && (!('mustChangePassword' in request.auth.token) || request.auth.token.mustChangePassword != true)
+        && (!('passwordChangePending' in request.auth.token) || request.auth.token.passwordChangePending != true)
         && !('accessOperation' in account) && !('roleChangePending' in account)
         && (request.auth.token.role == 'admin' ||
           (account.permissions is list && request.auth.token.permissions is list
@@ -32,6 +36,11 @@ service firebase.storage {
     function mediaAccountLive() {
       let account = firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
       return account.role == 'media' && account.active == true
+        && (!('mustChangePassword' in account) || account.mustChangePassword != true)
+        && (!('passwordChangePending' in account) || account.passwordChangePending != true)
+        && !('passwordChangeOperation' in account)
+        && (!('mustChangePassword' in request.auth.token) || request.auth.token.mustChangePassword != true)
+        && (!('passwordChangePending' in request.auth.token) || request.auth.token.passwordChangePending != true)
         && !('accessOperation' in account) && !('roleChangePending' in account)
         && account.permissions is list && request.auth.token.permissions is list
         && account.permissions.hasAll(request.auth.token.permissions)
@@ -57,6 +66,9 @@ service firebase.storage {
       let staff = firestore.get(/databases/(default)/documents/staff/$(staffId)).data;
       return account.role == 'worker' && account.active == true
         && (!('mustChangePassword' in account) || account.mustChangePassword != true)
+        && (!('passwordChangePending' in account) || account.passwordChangePending != true)
+        && !('passwordChangeOperation' in account)
+        && (!('passwordChangePending' in request.auth.token) || request.auth.token.passwordChangePending != true)
         && !('accessOperation' in account) && !('roleChangePending' in account)
         && account.staffId == staffId && staff.userUid == request.auth.uid
         && (!('active' in staff) || staff.active != false)
@@ -69,6 +81,7 @@ service firebase.storage {
       return request.auth != null
         && request.auth.token.role == 'worker'
         && (!('mustChangePassword' in request.auth.token) || request.auth.token.mustChangePassword != true)
+        && (!('passwordChangePending' in request.auth.token) || request.auth.token.passwordChangePending != true)
         && request.auth.token.staffId == staffId
         && canonicalWorkerPhotoAccess(staffId)
         && fileName.matches('[A-Za-z0-9._-]+\\.(jpg|jpeg|png|webp|avif)')
@@ -76,12 +89,12 @@ service firebase.storage {
         && request.resource.contentType.matches('image/(jpeg|png|webp|avif)');
     }
     match /public/staff/{staffId}/{fileName} {
-      allow read: if true;
+      allow get: if true;
       allow create, update: if (canManageMedia() && isValidMedia()) || isOwnWorkerPhoto(staffId, fileName);
       allow delete: if canManageMedia();
     }
     match /public/offers/{branchId}/{fileName} {
-      allow read: if true;
+      allow get: if true;
       allow create, update: if isValidMedia()
         && request.resource.contentType.matches('image/(jpeg|png|webp|avif)')
         && request.auth != null && canonicalMediaAccountLive()
@@ -101,13 +114,13 @@ service firebase.storage {
           && request.auth.token.branchIds.hasAny([branchId])));
     }
     match /public/content/{type}/{branchId}/{fileName} {
-      allow read: if true;
+      allow get: if true;
       allow create, update: if contentGrant(type, branchId) && isValidMedia()
         && request.resource.contentType.matches('image/(jpeg|png|webp|avif)');
       allow delete: if contentGrant(type, branchId);
     }
     match /public/content/{type}/{branchId}/videos/{fileName} {
-      allow read: if true;
+      allow get: if true;
       allow create, update: if contentGrant(type, branchId) && isValidMedia()
         && request.resource.contentType.matches('video/(mp4|webm)');
       allow delete: if contentGrant(type, branchId);
@@ -126,37 +139,37 @@ service firebase.storage {
         && canonicalMediaAccountLive() && mediaAccountLive() && request.auth.token.permissions.hasAny(['siteMedia']);
     }
     match /public/homepage/{fileName} {
-      allow read: if true;
+      allow get: if true;
       allow create, update: if siteMediaEditor() && isValidMedia()
         && request.resource.contentType.matches('image/(jpeg|png|webp|avif)');
       allow delete: if false;
     }
     match /public/branding/{fileName} {
-      allow read: if true;
+      allow get: if true;
       allow create, update: if siteMediaEditor() && isValidMedia()
         && request.resource.contentType.matches('image/(jpeg|png|webp|avif)');
       allow delete: if false;
     }
     match /public/packages/{fileName} {
-      allow read: if true;
+      allow get: if true;
       allow create, update: if sharedCatalogMedia() && isValidMedia()
         && request.resource.contentType.matches('image/(jpeg|png|webp|avif)');
       allow delete: if false;
     }
     match /public/services/{fileName} {
-      allow read: if true;
+      allow get: if true;
       allow create, update: if sharedCatalogMedia() && isValidMedia()
         && request.resource.contentType.matches('image/(jpeg|png|webp|avif)');
       allow delete: if false;
     }
     // SHOP_MEDIA_GRANTS_END
     match /public/{fileName} {
-      allow read: if true;
+      allow get: if true;
       allow create, update: if canManageMedia() && isValidMedia();
       allow delete: if canManageMedia();
     }
     match /public/{folder}/{allPaths=**} {
-      allow read: if true;
+      allow get: if true;
       allow create, update: if folder != 'offers' && folder != 'content' && canManageMedia() && isValidMedia();
       allow delete: if folder != 'offers' && folder != 'content' && canManageMedia();
     }

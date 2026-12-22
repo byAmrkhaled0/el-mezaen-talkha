@@ -1,0 +1,1366 @@
+{
+    "schemaVersion":  1,
+    "purpose":  "Owner-approved initial client release deployment cohort; does not authorize production execution by itself.",
+    "approvalStatus":  "OWNER_APPROVED",
+    "project":  "el-mezaen-talkha",
+    "source":  "functions/src/index.js",
+    "defaultRegion":  "europe-west1",
+    "generation":  2,
+    "historicalExpectedNonAiCount":  128,
+    "historicalLocalNonAiCount":  131,
+    "totalLocalExports":  133,
+    "explicitlyDeferred":  [
+                               {
+                                   "name":  "customerAiAgent",
+                                   "requiredSecrets":  [
+                                                           "AI_AGENT_API_KEY"
+                                                       ],
+                                   "reason":  "AI endpoints excluded from this candidate; deploy only after separate authorization."
+                               },
+                               {
+                                   "name":  "adminBusinessAssistant",
+                                   "requiredSecrets":  [
+                                                           "AI_AGENT_API_KEY"
+                                                       ],
+                                   "reason":  "AI endpoints excluded from this candidate; deploy only after separate authorization."
+                               }
+                           ],
+    "functions":  [
+                      {
+                          "name":  "acceptCashHandover",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "acceptWorkerAssignment",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "activateWorkerLeave",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "addCashMovement",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "adjustCustomerWallet",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "adminDelete",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "adminSecureDelete",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "adminUpsert",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "cancelCustomerBooking",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "cancelWorkerAvailability",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "changeWorkerPassword",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "checkWhatsappMarketingRecipient",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "checkWorkerLeaveConflicts",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "checkWorkerTargetsOnAssignment",
+                          "type":  "onDocumentWritten",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Eventarc document trigger; server-side Admin SDK execution under trigger service identity; retry semantics are source-specific."
+                      },
+                      {
+                          "name":  "checkWorkerTargetsOnRevenue",
+                          "type":  "onDocumentWritten",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Eventarc document trigger; server-side Admin SDK execution under trigger service identity; retry semantics are source-specific."
+                      },
+                      {
+                          "name":  "closeBusinessDay",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "closeCashShift",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "confirmAdminTargetAction",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "confirmAiAction",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "createAdminUser",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "createBooking",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "createBranchWorkerAccount",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "createPosOrder",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "createPosOrderAudited",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "createWhatsappCampaign",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "createWorkerInvitation",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "createWorkerTask",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "disburseWorkerAdvance",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "extendWorkerService",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "findCustomerByPhone",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "finishAttendanceShifts",
+                          "type":  "onSchedule",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Cloud Scheduler-triggered; invocation IAM and service account required; no browser caller."
+                      },
+                      {
+                          "name":  "finishWorkerService",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getAccessAccountCenter",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getAdminBusinessInsights",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getAdminCollection",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getAdminDashboard",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getAdminHistory",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getAttendanceDashboard",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getAttendanceMonth",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getAttendancePolicies",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getAuditEvents",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getAvailableSlots",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getBookingCalendar",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getBranchWorkRequests",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getBusinessDashboard",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getBusinessReport",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getCashHandover",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getCashHandoverHistory",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getCashierSnapshot",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getCashOperations",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getCatalog",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getCustomer360",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getCustomerBooking",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getCustomerHistory",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getCustomerPortal",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getMonthlyTargetProgress",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getOwnerMobileHistory",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getOwnMarketingGrants",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getOwnStaffAttendance",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getPosOffers",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getPublishedReviews",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getReadyWorkerAdvances",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getServiceTargetsDashboard",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getTargetAchievementNotifications",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getWhatsappCampaignOptions",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getWhatsappCampaignRecipients",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getWhatsappCampaignStats",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getWorkerAdvanceBalance",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getWorkerAdvancePolicy",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getWorkerAvailability",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getWorkerLeaderboard",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getWorkerRequests",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getWorkerServiceSessions",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "getWorkerWorkspace",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "health",
+                          "type":  "onRequest",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Public read-only health endpoint; no App Check callable wrapper; exposes service readiness only."
+                      },
+                      {
+                          "name":  "listBranchWorkerAccounts",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "manageAccessAccount",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "markTargetAchievementNotificationsRead",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "markWorkerNotificationRead",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "notifyAdminsOnBooking",
+                          "type":  "onDocumentWritten",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Eventarc document trigger; server-side Admin SDK execution under trigger service identity; retry semantics are source-specific."
+                      },
+                      {
+                          "name":  "notifyCashierOnServiceCompletion",
+                          "type":  "onDocumentWritten",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Eventarc document trigger; server-side Admin SDK execution under trigger service identity; retry semantics are source-specific."
+                      },
+                      {
+                          "name":  "notifyWorker",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "notifyWorkersOnTaskUpdate",
+                          "type":  "onDocumentWritten",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Eventarc document trigger; server-side Admin SDK execution under trigger service identity; retry semantics are source-specific."
+                      },
+                      {
+                          "name":  "openCashShift",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "prepareAdminTargetAction",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "previewWhatsappCampaign",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+                                                  "WHATSAPP_ACCESS_TOKEN",
+                                                  "WHATSAPP_PHONE_NUMBER_ID"
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "processCampaignBatch",
+                          "type":  "onTaskDispatched",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+                                                  "WHATSAPP_ACCESS_TOKEN",
+                                                  "WHATSAPP_PHONE_NUMBER_ID"
+                                              ],
+                          "securityRequirement":  "Task queue dispatch; restrict task invoker IAM/service identity; handler validates campaign state/eligibility; secrets are listed on this function."
+                      },
+                      {
+                          "name":  "rebuildBusinessReport",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "recordExpense",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "recordOwnStaffAttendance",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "recordPasswordChange",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "recordPayrollPayment",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "recordWorkerAttendance",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "redeemWorkerInvitation",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "registerPushToken",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "registerWorkerAccess",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "remindWorkersBeforeBooking",
+                          "type":  "onSchedule",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Cloud Scheduler-triggered; invocation IAM and service account required; no browser caller."
+                      },
+                      {
+                          "name":  "rescheduleBooking",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "resolveCashHandover",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "retryStaffActivation",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "rotateCustomerQr",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "saveCustomerProfile",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "saveFavoriteBarber",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "scanCustomerCode",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "scheduledBusinessReports",
+                          "type":  "onSchedule",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Cloud Scheduler-triggered; invocation IAM and service account required; no browser caller."
+                      },
+                      {
+                          "name":  "sendWhatsappReceipt",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+                                                  "WHATSAPP_ACCESS_TOKEN",
+                                                  "WHATSAPP_PHONE_NUMBER_ID"
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "setAttendancePolicy",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "setBranchMonthlyTarget",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "setUserRole",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "setWorkerAdvancePolicy",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "setWorkerAvailability",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "setWorkerMonthlyTarget",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "startWorkerService",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "submitBranchWorkRequest",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "submitReview",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "submitWorkerRequest",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "syncOfflinePosOrder",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "syncWorkerBookingNotifications",
+                          "type":  "onDocumentWritten",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Eventarc document trigger; server-side Admin SDK execution under trigger service identity; retry semantics are source-specific."
+                      },
+                      {
+                          "name":  "unregisterPushToken",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "updateBooking",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "updateBranchWorkRequest",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "updateExpense",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "updateOwnWhatsappConsent",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "updateWhatsappCampaignState",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "updateWhatsappConsent",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "updateWorkerProfilePhoto",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "updateWorkerRequest",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "updateWorkerTask",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "upsertServiceTarget",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "validateCoupon",
+                          "type":  "onCall",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+
+                                              ],
+                          "securityRequirement":  "Callable uses shared App Check option; ENFORCE_APP_CHECK defaults on outside Emulator. Authentication, role, permission and branch checks are function-specific."
+                      },
+                      {
+                          "name":  "whatsappWebhook",
+                          "type":  "onRequest",
+                          "generation":  2,
+                          "region":  "europe-west1",
+                          "requiredSecrets":  [
+                                                  "WHATSAPP_WEBHOOK_VERIFY_TOKEN",
+                                                  "WHATSAPP_APP_SECRET"
+                                              ],
+                          "securityRequirement":  "Public webhook; validates configured verify token/app secret; secrets listed on this function."
+                      }
+                  ],
+    "localOwnerDecision":  {
+                               "status":  "APPROVED_LOCAL_CANDIDATE",
+                               "scope":  "Preserve all 131 current non-AI Functions, including acceptWorkerAssignment, retryStaffActivation, and createPosOrderAudited; continue excluding customerAiAgent and adminBusinessAssistant.",
+                               "authorizedBy":  "Owner instruction in Phase C",
+                               "date":  "2026-12-12",
+                               "historical128NameListRecovered":  false,
+                               "productionInventoryReconciliation":  "PENDING_EXPLICIT_AUTHORIZATION",
+                               "productionDeploymentApproval":  "NOT_APPROVED",
+                               "authorizationNote":  "New audited POS callable authorized for local implementation only; production inventory comparison and deployment approval remain separate pending gates."
+                           },
+    "securityModel":  {
+                          "functionsAppCheck":  "adminOptions/publicOptions use enforceAppCheck=ENFORCE_APP_CHECK; defaults enabled outside Emulator unless explicitly configured.",
+                          "callableAuthorization":  "Per-handler, not blanket: live staff/admin, role, permission, branch and ownership checks vary; this inventory records runtime option and secret metadata, not a substitute for handler review.",
+                          "triggerIam":  "Task queues, Scheduler and Eventarc require their respective service identities/invoker bindings; production IAM remains unverified.",
+                          "productionVerification":  "Pending separately authorized comparison of published names/revisions, regions, generations, service identities, App Check, IAM and secret bindings."
+                      },
+    "ownerApproval":  {
+                          "approvedAt":  "2026-12-19",
+                          "scope":  "128 existing production functions preserved plus acceptWorkerAssignment, createPosOrderAudited and retryStaffActivation; preserve confirmAiAction; exclude customerAiAgent and adminBusinessAssistant",
+                          "productionDeploymentAuthorized":  false,
+                          "compatibilityExceptions":  "35 conservatively included functions remain runtime UNVERIFIED and are disclosed in release evidence."
+                      }
+}

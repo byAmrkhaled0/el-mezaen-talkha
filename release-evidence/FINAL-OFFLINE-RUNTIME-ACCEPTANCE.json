@@ -1,0 +1,489 @@
+{
+  "generatedAt": "2026-12-16T20:51:57.070Z",
+  "decision": "PASS_TARGETED_OFFLINE_RUNTIME_ACCEPTANCE; unrelated production security/release gates remain open",
+  "environment": {
+    "firebaseProject": "demo-el-mezaen-local",
+    "origin": "http://127.0.0.1:4206",
+    "loopbackOnly": true,
+    "serviceEmulatorPorts": {
+      "auth": 9099,
+      "firestore": 8080,
+      "functions": 5001,
+      "storage": 9199
+    },
+    "existingEmulatorStackReused": true,
+    "duplicateStartupAttemptStopped": "CLI failed on existing bound ports and shut down; no process was terminated",
+    "externalRequestsObserved": 0,
+    "diskGiB": {
+      "c": 7.49,
+      "d": 195.4,
+      "minimumC": 5
+    }
+  },
+  "fingerprints": {
+    "serviceWorkerVersion": "offline-7df4f096597925bc",
+    "serviceWorkerSha256": "5B065B46CA66207ED81AF3E027BD2BB7577753E23C643EB8EA12B4AFD2098702",
+    "offlineStoreSha256": "A4FC32C16888878FDC305EA7AE4B63A135C8816DC64C6BCB58EAB2E9A6334BAD",
+    "offlineProtocolSha256": "22CF33ABBFE60A2658BFDFA90BE2387A89C9F14425E123290867B8F38A70DB55",
+    "functionsIndexSha256": "6D6E911CDF741969ED01F848D6BBA6D3BE4368D8630C79CC60792235CB4FA84C",
+    "distManifestEntryMatches": true,
+    "priorWorkerVersion": "offline-b49d716d370066b2",
+    "priorEvidenceAppliesToCurrentWorker": false
+  },
+  "freshScenarios": {
+    "currentServiceWorker": {
+      "status": "PASS",
+      "evidence": "current-candidate-sw-update-waitready.json",
+      "phases": [
+        {
+          "name": "initial-service-worker",
+          "status": "PASS"
+        },
+        {
+          "name": "worker-update-with-unsaved-draft",
+          "status": "PASS"
+        },
+        {
+          "name": "worker-update-while-operation-pending",
+          "status": "PASS"
+        },
+        {
+          "name": "pending-operation-sync-after-update",
+          "status": "PASS"
+        },
+        {
+          "name": "no-duplicate-after-manual-sync",
+          "status": "PASS"
+        }
+      ],
+      "controller": true,
+      "activated": true,
+      "draftPreserved": true,
+      "encryptedOperationPreservedDuringUpdate": true,
+      "syncStatus": 200,
+      "operationId": "be829a98-050a-4cf0-9f31-e0caf02f537d",
+      "financial": {
+        "invoiceCount": 1,
+        "invoiceIds": [
+          "MZ-TK-20261216-2A647B"
+        ],
+        "ledgerCount": 1,
+        "cashMovementCount": 1,
+        "totals": [
+          100
+        ]
+      },
+      "duplicateSyncCalls": 0
+    },
+    "logoutAccountSwitchCache": {
+      "status": "PASS_WITH_RUNNER_ASSERTION_RECONCILIATION",
+      "rawEvidence": "current-sw-account-switch.json",
+      "details": {
+        "distinctUidHashes": true,
+        "roleA": "manager",
+        "roleB": "cashier",
+        "branchB": [
+          "talkha"
+        ],
+        "cacheApiOrPersonalPaths": 0,
+        "encryptedIndexedDbRowsAfterSwitch": 1,
+        "ownerKeyHashStable": true,
+        "operationInCashierUi": false,
+        "functionsSyncCallsDuringSwitch": 0,
+        "externalBlocked": 0
+      },
+      "reconciliation": "Raw runner marked two assertions FAIL because it expected the base cache name to remain after synthetic SW update and required cache name sets to be identical. Cache set changed when current base worker reinstalled; all cached URLs remained same-origin static assets with no API/personal paths. Logout cleared Firebase Auth keys; distinct Manager and Cashier identities/claims observed; encrypted IndexedDB record count and owner-key hash stayed stable; Cashier UI did not show the acknowledged record and made no sync call. No application defect indicated."
+    },
+    "pendingOperationBrowserRestartAndUnauthorizedIdentity": {
+      "status": "PASS_RESOLVED_BY_RETAINED_OPERATION_RUN",
+      "rawEvidence": "pending-restart-account-switch.json",
+      "reason": "Fresh isolated browser profile reached POS but normal offline readiness remained data-ready=false after the supported 60s wait. Runner aborted before offline enqueue; no new pending operation, financial write, deletion or identity was created.",
+      "historicalEvidence": "../final-e2e-20261214/round2/offline-process-restart-retry01.json",
+      "historicalApplicability": "Prior real process-restart/reconnect sync and exactly-one mutation result is carried only; it used the prior SW fingerprint. Offline store and offline protocol source fingerprints match current, but it is not runtime proof for current SW.",
+      "historicalStatus": "BLOCKED_BEFORE_ENQUEUE",
+      "resolutionEvidence": "PENDING-SYNC-ROOT-CAUSE-AND-RESOLUTION.json"
+    },
+    "finalPendingOfflineIsolation": {
+      "status": "PASS_RESOLVED",
+      "pass": 7,
+      "blocked": 1,
+      "fail": 0,
+      "details": "The historical blocked result is retained above; the same operation was recovered through the original owner’s existing conflict recheck control, acknowledged once, and subsequent reload/Sync Now caused no additional request or financial mutation.",
+      "historicalResult": {
+        "status": "PARTIAL",
+        "pass": 7,
+        "blocked": 1,
+        "fail": 0,
+        "rawEvidencePreserved": true
+      },
+      "finalEvidence": "PENDING-SYNC-ROOT-CAUSE-AND-RESOLUTION.json"
+    }
+  },
+  "reusedEvidence": {
+    "offlineOwnershipUnitTests": {
+      "result": "14/14 PASS",
+      "evidence": "../final-security-readiness-20261216/targeted-auth-data-closure/offline-pos-ownership-unit-tests.log",
+      "relevantAssertions": [
+        "different account cannot list or synchronize another account pending sale",
+        "session change keeps a queued sale pending under its original account"
+      ]
+    },
+    "previousBrowserRestart": "../final-e2e-20261214/round2/offline-process-restart-retry01.json",
+    "previousSwUpdate": "../final-e2e-20261214/round2/sw-update-draft-pending.json"
+  },
+  "securityConstraints": {
+    "noPendingOperationDeleted": true,
+    "noReadinessFlagInjected": true,
+    "noGuardBypassed": true,
+    "noApplicationSourceChanged": true,
+    "noProductionEndpointOrCredentialUsed": true,
+    "noExternalNotification": true,
+    "unexpectedOAuthCause": "Earlier isolated diagnostic error came from using the wrong Firebase Admin package context; current runners explicitly resolve candidate functions dependencies, set emulator hosts before Admin SDK initialization, delete GOOGLE_APPLICATION_CREDENTIALS, use a demo project and block non-loopback browser requests. No OAuth refresh attempt occurred in this run."
+  },
+  "integrity": {
+    "r2Sha256": "FCFCD98535FC8C201BEB0FACB45B3545672D90D972FB86DEE174CB449D301275",
+    "r2Verified": true,
+    "sourceFilesChanged": 0,
+    "distFilesChanged": 0,
+    "manifests": "Prior 778/778 source, 224/224 dist and 1002/1002 package manifests remain applicable because application source/dist did not change; current dist/sw.js fingerprint matches the saved dist manifest.",
+    "build": "Not rerun; no candidate source/build changes."
+  },
+  "defects": [],
+  "qaHarnessCorrection": {
+    "status": "READINESS_RACE_CORRECTED_IN_ISOLATED_RUNNER_ONLY",
+    "evidence": "current-candidate-sw-waitready.mjs",
+    "detail": "The runner now waits for the app to set data-ready=true naturally; no readiness state was forced. Fresh profile still remained false and was blocked."
+  },
+  "remaining": {
+    "currentSwPendingQueueAcrossBrowserRestart": "PASS for new operation ef771788-c8a2-4596-975c-2ff47330fee6; same profile, owner and encrypted record key survived restart.",
+    "directRuntimeSyncAttemptBySecondIdentity": "PASS for new operation ef771788-c8a2-4596-975c-2ff47330fee6; HTTP 403 PERMISSION_DENIED and no financial delta.",
+    "production": "Not in scope; existing production blockers unchanged",
+    "originalOwnerSynchronization": "PASS; original owner used the supported recheck-this-sale UI for the same operation ID; exactly one financial effect; post-ack reload and Sync Now created no request or duplicate."
+  },
+  "finalPendingIsolationClosure": {
+    "updatedAt": "2026-12-16T20:51:57.067Z",
+    "status": "PASS",
+    "preservedPreviouslyPassedCurrentWorkerPhases": {
+      "count": 5,
+      "total": 5,
+      "allStillPass": true
+    },
+    "environment": {
+      "project": "demo-el-mezaen-local",
+      "existingApprovedStackReused": true,
+      "loopbackOnly": true,
+      "ports": [
+        "127.0.0.1:5001",
+        "127.0.0.1:8080",
+        "127.0.0.1:9099",
+        "127.0.0.1:9199"
+      ],
+      "noProductionCredentials": true,
+      "noExternalRequests": true,
+      "cFreeGiB": 5.94,
+      "minimumGiB": 5
+    },
+    "readiness": {
+      "status": "PASS",
+      "dataReady": "true",
+      "serviceWorkerController": true,
+      "shiftId": "shift_d8ce4c8f924eb28f53342d6405823771",
+      "branch": "talkha",
+      "businessDate": "2026-12-16",
+      "ownerUidHash": "FD8A82C8FFFF69FC",
+      "rootCausePreviouslyDiagnosed": "Prior-day open shift belonged to a Manager rather than the target Cashier; stale shift was closed and current-date shift opened through normal UI. No readiness state was injected."
+    },
+    "newSyntheticOperation": {
+      "status": "PENDING_PRESERVED",
+      "operationId": "ef771788-c8a2-4596-975c-2ff47330fee6",
+      "amount": 100,
+      "branch": "talkha",
+      "encrypted": true,
+      "ownerUidHash": "FD8A82C8FFFF69FC",
+      "ownerKeyHash": "46D68FAD8EE1E211",
+      "recordKeyHash": "8B3EFC7A4BB1AE56",
+      "identityAndRecordKeyUnchangedAfterBrowserRestart": true,
+      "evidence": [
+        "pending-offline-isolation-controlled.json",
+        "pending-offline-isolation-final-database-assertion.json"
+      ]
+    },
+    "qaOnlyInterception": {
+      "status": "PASS",
+      "scope": "POST /demo-el-mezaen-local/europe-west1/syncOfflinePosOrder only, for the created operation ID",
+      "originalOwnerRequestCaptured": true,
+      "requestSha256": "08522FC7F0F021DF21E39A55E7B0E3D4CC9C2EC515B881BD28C11341CFFD9574",
+      "blockedBeforeBackend": true,
+      "queueStillEncryptedAndPending": true,
+      "financialBefore": {
+        "invoiceCount": 0,
+        "ledgerCount": 0,
+        "cashMovementCount": 0
+      },
+      "evidence": [
+        "pending-offline-isolation-raw-request.json",
+        "pending-offline-isolation-controlled.json"
+      ]
+    },
+    "browserRestart": {
+      "status": "PASS",
+      "samePersistentProfile": true,
+      "pendingOperationRetained": true,
+      "operationId": "ef771788-c8a2-4596-975c-2ff47330fee6",
+      "recordKeyHash": "8B3EFC7A4BB1AE56",
+      "ownerKeyHash": "46D68FAD8EE1E211"
+    },
+    "secondCashier": {
+      "status": "PASS",
+      "uidHash": "32C8184F135024E8",
+      "role": "cashier",
+      "branch": [
+        "mashaya"
+      ],
+      "originalOperationVisibleInBQueue": false,
+      "originalOperationVisibleInBUI": false,
+      "appSyncCallsForOperation": 0
+    },
+    "directCallable": {
+      "status": "PASS",
+      "project": "demo-el-mezaen-local",
+      "endpoint": "http://127.0.0.1:5001/demo-el-mezaen-local/europe-west1/syncOfflinePosOrder",
+      "http": 403,
+      "errorCode": "PERMISSION_DENIED",
+      "branchTarget": "talkha",
+      "operationId": "ef771788-c8a2-4596-975c-2ff47330fee6",
+      "authTokenValueSaved": false,
+      "financialDelta": {
+        "invoiceCount": 0,
+        "invoices": [],
+        "ledgerCount": 0,
+        "cashMovementCount": 0,
+        "ledgerAmounts": [],
+        "cashAmounts": []
+      }
+    },
+    "originalOwnerRecovery": {
+      "status": "PASS",
+      "sameOperationVisible": true,
+      "sameOwnerKeyHash": "46D68FAD8EE1E211",
+      "sameRecordKeyHash": "8B3EFC7A4BB1AE56",
+      "pendingFlag": "true"
+    },
+    "originalOwnerSync": {
+      "status": "BLOCKED",
+      "reason": "After removing the synchronization route, the app was naturally online and data-ready=true; the enabled normal Sync Now UI handler was exercised, but no syncOfflinePosOrder request was emitted. A later read-only reconnection diagnostic again observed no request. No callable was manually invoked as the owner.",
+      "runtime": {
+        "navigatorOnline": true,
+        "offlineModeSessionFlag": "0",
+        "documentVisible": true,
+        "readiness": "true",
+        "heldWebLocks": [],
+        "buttonHandlerPresent": true
+      },
+      "financial": {
+        "invoiceCount": 0,
+        "invoices": [],
+        "ledgerCount": 0,
+        "cashMovementCount": 0,
+        "shiftId": "shift_d8ce4c8f924eb28f53342d6405823771",
+        "shiftExpectedCash": 100,
+        "shiftCashSales": 100,
+        "pendingFinancialDelta": true
+      },
+      "requestCountAfterUnblock": 0
+    },
+    "confirmedDefects": [],
+    "unresolvedRootCause": "The application exposed a visible enabled sync control, had an authenticated owner-scoped pending row, online browser state and natural offline readiness, yet emitted no endpoint request after reconnect or UI retry. This confirms a runtime sync-dispatch gap, but the exact early-return cause (including busy/identity/lock/lease state) was not captured. It is not classified as QA-only or as a confirmed code defect without that evidence.",
+    "blocker": {
+      "classification": "UNRESOLVED_LOCAL_RUNTIME_SYNC_DISPATCH",
+      "requiredEvidence": "Targeted instrumentation of the existing offline sync function early-return state (busy, current identity, online predicate, lock/lease acquisition and selected pending row) for this retained operation, without changing application logic; then the normal owner UI retry must produce HTTP 200.",
+      "noAdditionalSaleAllowedForThisAttempt": true
+    },
+    "rawEvidencePreserved": [
+      "pending-restart-account-switch.json",
+      "pending-offline-isolation-final.json",
+      "pending-offline-isolation-post-ack.json"
+    ],
+    "newEvidence": [
+      "pending-offline-isolation-controlled.mjs",
+      "pending-offline-isolation-controlled.json",
+      "pending-offline-isolation-raw-request.json",
+      "pending-offline-isolation-final-database-assertion.json",
+      "pending-offline-owner-resume.mjs",
+      "pending-offline-owner-resume.json"
+    ],
+    "integrity": {
+      "applicationSourceChanged": false,
+      "distChanged": false,
+      "serviceWorkerSha256": "5B065B46CA66207ED81AF3E027BD2BB7577753E23C643EB8EA12B4AFD2098702",
+      "r2Sha256": "FCFCD98535FC8C201BEB0FACB45B3545672D90D972FB86DEE174CB449D301275",
+      "r2Verified": true
+    },
+    "evidenceReconciliation": "Correction to the earlier note in FINAL-OFFLINE-RUNTIME-ACCEPTANCE.md: Get-NetTCPConnection returned blank under the restricted host context, but netstat and loopback HTTP probes later confirmed the approved demo emulator stack was still active (Node PID 8368; Firestore Java PID 29036). The CLI startup attempts failed safely on occupied ports and did not stop/reset that stack. The original in-memory synthetic dataset was therefore still present.",
+    "resolutionEvidence": "PENDING-SYNC-ROOT-CAUSE-AND-RESOLUTION.json",
+    "originalOwnerSyncHistoricalAttempt": "BLOCKED raw result preserved; later resolved by the supported conflict recheck control",
+    "rootCause": {
+      "classification": "QA_ORCHESTRATION_CREATED_CONFLICT_STATE; no application defect confirmed",
+      "evidence": "The earlier QA-only route abort caused the app to display the sale as “يحتاج مراجعة” / conflict. In src/offline-pos.js, sync() selects only sale.status === pending (line 45), and force only bypasses nextAttempt. The ordinary Sync Now handler calls sync({force:true}) in src/offline-admin-ui.js; it therefore correctly skipped the conflict and emitted no request. The conflict row’s separate “recheck this sale” action calls retry(id), which restores the same non-confirmed record to pending, clears backoff, and invokes sync (src/offline-pos.js lines 78–83; src/offline-admin-ui.js line 36).",
+      "uncertainty": "The exact Firebase SDK error code produced by the earlier route abort was not captured; no specific code is claimed. Runtime queue/UI state proves it had entered conflict after the intentional QA interruption."
+    },
+    "ownerSync": {
+      "status": "PASS",
+      "operationId": "ef771788-c8a2-4596-975c-2ff47330fee6",
+      "request": {
+        "operationId": "ef771788-c8a2-4596-975c-2ff47330fee6",
+        "branchId": "talkha",
+        "total": 100,
+        "url": "http://127.0.0.1:5001/demo-el-mezaen-local/europe-west1/syncOfflinePosOrder",
+        "authorizationHeaderPresent": true,
+        "bodySha256": "08522FC7F0F021DF21E39A55E7B0E3D4CC9C2EC515B881BD28C11341CFFD9574"
+      },
+      "response": {
+        "operationId": "ef771788-c8a2-4596-975c-2ff47330fee6",
+        "status": 200
+      },
+      "financial": {
+        "invoiceCount": 1,
+        "ledgerCount": 1,
+        "cashMovementCount": 1,
+        "ledgerAmounts": [
+          100
+        ],
+        "cashAmounts": [
+          100
+        ],
+        "invoices": [
+          {
+            "id": "MZ-TK-20261216-2AE979",
+            "total": 100,
+            "branchId": "talkha",
+            "shiftId": "shift_d8ce4c8f924eb28f53342d6405823771",
+            "operationId": "ef771788-c8a2-4596-975c-2ff47330fee6"
+          }
+        ]
+      },
+      "acknowledgement": {
+        "status": "PASS",
+        "requestCountAfterAck": 0,
+        "pendingFlag": "false",
+        "ownerAndRecordIdentityPreserved": true
+      },
+      "repeatSync": "PASS_REPEAT_SYNC_NO_REQUEST_NO_DUPLICATES"
+    },
+    "applicationDefectConfirmed": false,
+    "noApplicationPatch": true
+  },
+  "currentTargetedPendingSyncResolution": {
+    "updatedAt": "2026-12-16T21:11:13.925Z",
+    "scenario": "resume and acknowledge the existing pending POS operation only",
+    "status": "PASS",
+    "operationId": "ef771788-c8a2-4596-975c-2ff47330fee6",
+    "rootCause": {
+      "classification": "QA_ORCHESTRATION_CREATED_CONFLICT_STATE; no application defect confirmed",
+      "evidence": "The earlier QA-only route abort caused the app to display the sale as “يحتاج مراجعة” / conflict. In src/offline-pos.js, sync() selects only sale.status === pending (line 45), and force only bypasses nextAttempt. The ordinary Sync Now handler calls sync({force:true}) in src/offline-admin-ui.js; it therefore correctly skipped the conflict and emitted no request. The conflict row’s separate “recheck this sale” action calls retry(id), which restores the same non-confirmed record to pending, clears backoff, and invokes sync (src/offline-pos.js lines 78–83; src/offline-admin-ui.js line 36).",
+      "uncertainty": "The exact Firebase SDK error code produced by the earlier route abort was not captured; no specific code is claimed. Runtime queue/UI state proves it had entered conflict after the intentional QA interruption."
+    },
+    "runtime": {
+      "readiness": "true",
+      "online": true,
+      "sessionOfflineFlag": "0",
+      "ownerCashierUidHash": "FD8A82C8FFFF69FC",
+      "queueOwnerKeyHash": "46D68FAD8EE1E211",
+      "recordKeyHash": "8B3EFC7A4BB1AE56",
+      "encrypted": true,
+      "locksHeld": 0,
+      "leasesObserved": 0,
+      "ordinarySyncButton": "PASS handler ran; it emitted no request while the row was conflict",
+      "supportedConflictRecovery": "PASS clicked the existing “recheck this sale” control as the original owner",
+      "backendRequest": {
+        "operationId": "ef771788-c8a2-4596-975c-2ff47330fee6",
+        "branchId": "talkha",
+        "total": 100,
+        "url": "http://127.0.0.1:5001/demo-el-mezaen-local/europe-west1/syncOfflinePosOrder",
+        "authorizationHeaderPresent": true,
+        "bodySha256": "08522FC7F0F021DF21E39A55E7B0E3D4CC9C2EC515B881BD28C11341CFFD9574"
+      },
+      "backendResponse": {
+        "operationId": "ef771788-c8a2-4596-975c-2ff47330fee6",
+        "status": 200
+      },
+      "acknowledgementAfterReload": {
+        "status": "PASS",
+        "requestCountAfterAck": 0,
+        "pendingFlag": "false",
+        "ownerAndRecordIdentityPreserved": true
+      },
+      "repeatSync": "PASS_REPEAT_SYNC_NO_REQUEST_NO_DUPLICATES"
+    },
+    "financial": {
+      "before": {
+        "invoiceCount": 0,
+        "ledgerCount": 0,
+        "cashMovementCount": 0,
+        "ledgerAmounts": [],
+        "cashAmounts": [],
+        "invoices": []
+      },
+      "after": {
+        "invoiceCount": 1,
+        "ledgerCount": 1,
+        "cashMovementCount": 1,
+        "ledgerAmounts": [
+          100
+        ],
+        "cashAmounts": [
+          100
+        ],
+        "invoices": [
+          {
+            "id": "MZ-TK-20261216-2AE979",
+            "total": 100,
+            "branchId": "talkha",
+            "shiftId": "shift_d8ce4c8f924eb28f53342d6405823771",
+            "operationId": "ef771788-c8a2-4596-975c-2ff47330fee6"
+          }
+        ]
+      },
+      "invoiceId": "MZ-TK-20261216-2AE979",
+      "operationIdentityPreserved": true,
+      "shiftBefore": {
+        "id": "shift_d8ce4c8f924eb28f53342d6405823771",
+        "expectedCash": 100,
+        "cashSales": 100
+      },
+      "shiftAfter": {
+        "id": "shift_d8ce4c8f924eb28f53342d6405823771",
+        "expectedCash": 200,
+        "cashSales": 200
+      },
+      "duplicateAssertions": {
+        "noRepeatRequest": true,
+        "noFinancialChange": true,
+        "pendingStillFalse": true,
+        "externalRequestsBlocked": true
+      }
+    },
+    "rawEvidencePreserved": [
+      "pending-offline-isolation-controlled.json",
+      "pending-offline-isolation-final.json",
+      "pending-offline-isolation-post-ack.json",
+      "pending-sync-runtime-diagnostic.json",
+      "pending-offline-owner-resume.json",
+      "pending-sync-postack-idempotency.json"
+    ],
+    "testHarnessOnlyChanges": [
+      "pending-sync-runtime-diagnostic.mjs",
+      "pending-sync-postack-idempotency.mjs",
+      "record-pending-sync-resolution.mjs"
+    ],
+    "applicationSourceChanged": false,
+    "r2Sha256": "FCFCD98535FC8C201BEB0FACB45B3545672D90D972FB86DEE174CB449D301275",
+    "productionAccess": false,
+    "externalRequestsObserved": 0,
+    "diskFreeGiB": 6.08,
+    "finalDecision": "PASS_EXISTING_PENDING_OPERATION_RESUMED_ONCE_AND_ACKNOWLEDGED; repeated UI sync made no request and no duplicate financial record"
+  },
+  "currentTargetedOfflineDecision": "PASS_PENDING_OPERATION_SYNC_AND_IDEMPOTENCY",
+  "updatedAt": "2026-12-16T21:12:05.362Z",
+  "latestFinalOfflineDecision": "PASS_TARGETED_OFFLINE_RUNTIME_ACCEPTANCE"
+}

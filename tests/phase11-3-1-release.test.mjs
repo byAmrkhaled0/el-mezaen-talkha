@@ -5,15 +5,40 @@ import {readFileSync,mkdtempSync,mkdirSync,copyFileSync,writeFileSync,rmSync,exi
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 const root=process.cwd();
-const verify=(dir=root)=>spawnSync(process.env.PYTHON || 'python3',['scripts/verify-premium-assets.py',dir],{encoding:'utf8'});
-test('all generated premium assets decode and responsive variants exist',()=>{const r=verify();assert.equal(r.status,0,r.stderr);});
+const verify=(dir=root)=>{
+ const command=process.env.PYTHON || 'python3',args=['scripts/verify-premium-assets.py',dir];
+ return Object.assign(spawnSync(command,args,{encoding:'utf8'}),{qaCommand:command,qaArgs:args});
+};
+
+// Subprocess infrastructure failures must never pass a negative asset test.
+function assertCheckerResult(result, expectedStatus, defect) {
+ const diagnostic = JSON.stringify({command:result.qaCommand,args:result.qaArgs,pid:result.pid,status:result.status??null,signal:result.signal??null,error:result.error ? {code:result.error.code??null,message:result.error.message}:null,stderr:result.stderr??null,stdout:result.stdout??null});
+ assert.equal(result.error,undefined,diagnostic);
+ assert.equal(result.signal, null, diagnostic);
+ assert.ok(Number.isInteger(result.pid) && result.pid > 0, diagnostic);
+ assert.ok(Number.isInteger(result.status), diagnostic);
+ assert.equal(result.status, expectedStatus, diagnostic);
+ if (expectedStatus === 0) {
+  assert.match(result.stdout, /PASS: \d+ premium assets decoded; dimensions and responsive pairs verified/, diagnostic);
+ } else {
+  const stderr = String(result.stderr).replaceAll('\\','/');
+  assert.match(stderr, /verify-premium-assets\.py/, diagnostic);
+  assert.doesNotMatch(stderr, /ModuleNotFoundError|ImportError|SyntaxError|can't open file/, diagnostic);
+  assert.ok(stderr.includes('package-premium-2-1280.webp'), diagnostic);
+  if(defect === 'empty') assert.match(stderr, /AssertionError: Empty asset:/, diagnostic);
+  else if(defect === 'missing') assert.match(stderr, /AssertionError: Missing asset:/, diagnostic);
+  else { assert.equal(defect,'corrupt'); assert.match(stderr, /PIL\.UnidentifiedImageError: cannot identify image file/, diagnostic); }
+ }
+}
+
+test('all generated premium assets decode and responsive variants exist',()=>{const r=verify();assertCheckerResult(r,0);});
 for(const defect of ['empty','corrupt','missing']) test(`asset gate rejects ${defect} file`,()=>{
  const dir=mkdtempSync(path.join(tmpdir(),'premium-integrity-'));
  try{
   for(const item of JSON.parse(readFileSync('scripts/premium-assets.manifest.json','utf8'))){const target=path.join(dir,item.path);mkdirSync(path.dirname(target),{recursive:true});copyFileSync(item.path,target);}
   const target=path.join(dir,'public/assets/premium/package-premium-2-1280.webp');
   if(defect==='missing')rmSync(target);else writeFileSync(target,defect==='empty'?'':'not a valid webp');
-  assert.notEqual(verify(dir).status,0);
+  assertCheckerResult(verify(dir),1,defect);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 test('public runtime module graph cannot open legacy static FAQ',()=>{

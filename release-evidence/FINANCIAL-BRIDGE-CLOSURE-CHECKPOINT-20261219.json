@@ -1,0 +1,364 @@
+{
+    "schema":  "elmezaen.financial-bridge-closure-checkpoint.v1",
+    "updateId":  "financial-bridge-implementation-closure-20261219",
+    "historicalCheckpoint":  "qa/production-release-readonly-20261218/FINANCIAL-BRIDGE-IMPLEMENTATION-UPDATE-20261219.json",
+    "historicalEvidencePreserved":  true,
+    "implementation":  {
+                           "controlDocument":  "systemControls/financialWriteBarrier",
+                           "state":  {
+                                         "missing":  "FAIL_CLOSED unavailable",
+                                         "invalid":  "FAIL_CLOSED unavailable",
+                                         "OPEN":  "allows backward-compatible writes",
+                                         "PAUSED":  "rejects protected writes"
+                                     },
+                           "bootstrap":  "Create/verify {state:OPEN} before deploying bridge-enabled group; do not rely on missing state as open.",
+                           "protectedWriteMechanism":  "Shared Admin Firestore transaction wrapper plus protected batch interception plus explicit helpers for three direct protected writes.",
+                           "sourceRecoveryCandidates":  "Four bridge-enabled G1-G4 source trees prepared from verified group copies; exact reverse check confirms only barrier installation and direct-write wrappers differ in index.js.",
+                           "immutableRecoveryBuild":  "NOT_CREATED"
+                       },
+    "evidence":  {
+                     "barrierTests":  "13/13 PASS",
+                     "actualSyncOfflinePosOrder":  "1/1 PASS; real exported handler, operation ID held constant across missing/PAUSED rejection, OPEN commit and idempotent retry; exactly one invoice/booking, revenue entry, cash movement.",
+                     "activeCloudTriggerDelivery":  "NOT_TESTED",
+                     "productionExecution":  "NOT_PERFORMED",
+                     "writerMatrix":  "qa/financial-bridge-recovery-20261219/FINANCIAL-WRITER-COVERAGE-20261219.json",
+                     "dependencyAnalysis":  "qa/financial-bridge-recovery-20261219/UNVERIFIED-35-DEPENDENCY-CLOSURE-20261219.json",
+                     "postVerificationManifest":  "qa/financial-bridge-recovery-20261219/FINAL-RECOVERY-CANDIDATE-MANIFEST-20261219.json"
+                 },
+    "dependencyClosure":  {
+                              "exports":  35,
+                              "declarationBlocksEqual":  35,
+                              "runtimeUnverified":  35,
+                              "candidateSemanticModuleDiffs":  [
+                                                                   "src/attendance-shift-engine.js",
+                                                                   "src/booking-inbox-signals.js",
+                                                                   "src/booking-pages.js",
+                                                                   "src/branch-requests.js",
+                                                                   "src/index.js",
+                                                                   "src/owner-promotion.js",
+                                                                   "src/pos-catalog-pages.js",
+                                                                   "src/privilege-change.js",
+                                                                   "src/shop-access-setup.js",
+                                                                   "src/shop-booking-accounts.js",
+                                                                   "src/worker-access.js",
+                                                                   "src/worker-notification-delivery.js",
+                                                                   "src/worker-reminders.js"
+                                                               ],
+                              "productionSourceGroupsHaveDistinctIndexJs":  true
+                          },
+    "releaseBlockers":  [
+                            "No immutable build artifact for any recovery candidate.",
+                            "No proof every active production revision is bridge-aware; do not close PAUSED until 100% active financial writer coverage is verified.",
+                            "35 function runtime compatibility classifications remain UNVERIFIED.",
+                            "Effective production App Check/Auth/IAM linkage remains UNKNOWN/PARTIAL from existing read-only evidence.",
+                            "No live Eventarc delivery validation of bridge errors/retry and no production deployment/provenance capture."
+                        ],
+    "productionDecision":  "NO_GO",
+    "r2Modified":  false,
+    "r3Generated":  false,
+    "productionAccessed":  false,
+    "cloudMutations":  false,
+    "finalArtifactHashes":  {
+                                "manifest":  "b5c792bbe8c4a3051286b34e779bf7d88601397f412878b31b2c827cf5d428e3",
+                                "writerMatrix":  "3614ed1a95fb0394123650f6e8406fcd4bc82c086325370ef2873f4943d66453",
+                                "dependencyMatrix":  "6effe8227d222f2c1fe8b1b57840c86a40b5e43c90d1f187c4283f6e4a2cdb3b",
+                                "report":  "c3e236d55c1fd8b5aa339bb5a94774d0167f0c1deebfc7f5a896a43bbbc17169"
+                            },
+    "historicalReconciliation":  {
+                                     "previousTwelvePassingTestsPreserved":  true,
+                                     "currentBarrierTests":  "13/13 PASS, including separate explicit OPEN and missing-state fail-closed assertions",
+                                     "oldImplementationJsonPreservedAt":  "qa/production-release-readonly-20261218/FINANCIAL-BRIDGE-IMPLEMENTATION-UPDATE-20261219.json",
+                                     "supersededOldClaim":  "That earlier report recorded missing state as OPEN and synthetic offline callback only. Current source and later tests supersede those two claims; original evidence was not edited."
+                                 },
+    "latestUpdate":  {
+                         "id":  "final-release-execution-preparation-20261219",
+                         "generatedUtc":  "2026-12-19T00:13:43.0055845Z",
+                         "sourceManifest":  {
+                                                "path":  "qa/financial-bridge-recovery-20261219/FINAL-BRIDGE-CANDIDATE-SOURCE-MANIFEST-20261219.json",
+                                                "entryCount":  783,
+                                                "verifiedEntries":  783,
+                                                "sha256":  "0a29eddf8177e89ff29fd2dcfc477c9dd536c941d98db87b77779eb259367622",
+                                                "candidateIndexSha256":  "737eaac326a8d1cae6d25b28771e65c4891949590a3e85e02d081f7428f5182d",
+                                                "barrierModuleSha256":  "e8b068bae7404c5710226683976b94b4028ce0f1b1f980e3d8035d24775d9e85"
+                                            },
+                         "localRegression":  {
+                                                 "path":  "qa/financial-bridge-recovery-20261219/FINAL-TARGETED-REGRESSION-20261219.log",
+                                                 "testsPassed":  32,
+                                                 "testsFailed":  0,
+                                                 "testsSkipped":  0,
+                                                 "syntaxChecksPassed":  12,
+                                                 "sha256":  "f4e8a3b338cf16c3f9134a7a0adc69d079225647d66264f1415f3019bcb16485",
+                                                 "scope":  "adminSecureDelete actual emulator handler, barrier unit/emulator, actual syncOfflinePosOrder handler, branch requests, staff password policy, attendance policy dependencies; not full application regression"
+                                             },
+                         "localPackages":  {
+                                               "path":  "qa/financial-bridge-recovery-20261219/packages-final-20261219/LOCAL-BRIDGE-PACKAGE-MANIFEST.json",
+                                               "classification":  "local source snapshots only; not built, not deployed, not verified cloud recovery targets",
+                                               "groups":  [
+                                                              {
+                                                                  "group":  "G1",
+                                                                  "sha256":  "cd8ad753ea299878602e7019da8d18e3b485cb93dca35da93fe8d11f6575674e",
+                                                                  "bytes":  255491,
+                                                                  "files":  71,
+                                                                  "entriesVerified":  71
+                                                              },
+                                                              {
+                                                                  "group":  "G2",
+                                                                  "sha256":  "0d16e92a124a380a4f91f5c32c270843fac25fa62ab878a535aba788b9ae1ed5",
+                                                                  "bytes":  255524,
+                                                                  "files":  71,
+                                                                  "entriesVerified":  71
+                                                              },
+                                                              {
+                                                                  "group":  "G3",
+                                                                  "sha256":  "71357b2afab681bd67822740d65d36276d067c67963dcabc38cb5efd084b28d6",
+                                                                  "bytes":  256227,
+                                                                  "files":  71,
+                                                                  "entriesVerified":  71
+                                                              },
+                                                              {
+                                                                  "group":  "G4",
+                                                                  "sha256":  "2f2c349311e78f9dd62164923cb82341bd4e8841d754b3aae7daf658f39105c5",
+                                                                  "bytes":  256620,
+                                                                  "files":  71,
+                                                                  "entriesVerified":  71
+                                                              }
+                                                          ]
+                                           },
+                         "writerCoverageAddendum":  {
+                                                        "path":  "qa/financial-bridge-recovery-20261219/FINANCIAL-WRITER-COVERAGE-ADDENDUM-20261219.json",
+                                                        "status":  "shared source instrumentation verified locally; external/direct privileged paths remain a limitation",
+                                                        "sha256":  "1e65c0ecfcf1decda596818d2ac724e163c7e20ebff921767ca6bb9f6bc4d927"
+                                                    },
+                         "unverified35":  {
+                                              "path":  "qa/financial-bridge-recovery-20261219/TARGETED-35-SEMANTIC-DEPENDENCY-REVIEW-20261219.json",
+                                              "sourceReviewed":  35,
+                                              "runtimeVerified":  0,
+                                              "runtimeUnverified":  35,
+                                              "candidateSemanticTests":  "attendance 3/3, branch requests 11/11, worker password 2/2; do not infer old/new runtime compatibility"
+                                          },
+                         "deployment":  {
+                                            "existingFunctionsToPreserve":  128,
+                                            "newRequired":  3,
+                                            "deferredAi":  2,
+                                            "proposedCount":  131,
+                                            "allowlistPath":  "qa/final-release-engineering-20261216/FINAL-DEPLOYMENT-ALLOWLIST-131-20261218.json",
+                                            "allowlistEntries":  131,
+                                            "status":  "candidate source fingerprints stale after final bridge/adminSecureDelete changes; refresh exact candidate binding before any deployment"
+                                        },
+                         "integrity":  {
+                                           "r2Sha256":  "fcfcd98535fc8c201beb0facb45b3545672d90d972fb86dee174cb449d301275",
+                                           "r2Expected":  "fcfcd98535fc8c201beb0facb45b3545672d90d972fb86dee174cb449d301275",
+                                           "r2Unchanged":  true,
+                                           "candidateSource":  "783/783 SHA256 and byte counts verified",
+                                           "dist":  "224/224 is prior carried-forward evidence; no frontend/dist files modified by this work, not regenerated here",
+                                           "diskFreeGiB":  {
+                                                               "C":  8.39,
+                                                               "D":  194.32
+                                                           }
+                                       },
+                         "productionBlockers":  [
+                                                    "No verified immutable built bridge artifact or validated group-specific deployment packaging; G1-G4 ZIPs are source snapshots only.",
+                                                    "No proof every active production financial writer revision is bridge-aware; do not activate PAUSED until complete 100% active coverage and zero in-flight/IN_DOUBT operations are verified.",
+                                                    "35 functions remain runtime UNVERIFIED; export equality is not compatibility evidence.",
+                                                    "Effective production App Check/Auth/inherited IAM linkage remains partial or unknown.",
+                                                    "Live Eventarc Protobuf delivery/retry and recovery after the local handler correction remain unverified.",
+                                                    "Application barrier is cooperative Admin SDK instrumentation and cannot block privileged direct writes outside the shared wrapped client.",
+                                                    "No verified compatible immutable backend recovery build.",
+                                                    "No production deployment/provenance or post-deployment verification; R3 is not generated and production authorization is absent."
+                                                ],
+                         "decisions":  {
+                                           "localBridgeTargetedAcceptance":  "PASS",
+                                           "localPackages":  "HASH_VERIFIED_SOURCE_ONLY",
+                                           "productionRelease":  "NO_GO"
+                                       },
+                         "r2Preserved":  true,
+                         "r3Generated":  false,
+                         "cloudMutations":  false,
+                         "productionAccess":  false,
+                         "report":  {
+                                        "path":  "qa/financial-bridge-recovery-20261219/FINAL-RELEASE-CLOSURE-UPDATE-20261219.md",
+                                        "sha256":  "df4244a9ce6a57a6c92597960c84ef491ca925ab8501df78f2a497bbd7c35f59"
+                                    }
+                     },
+    "latestDeploymentReadiness":  {
+                                      "id":  "final-deployment-readiness-20261219",
+                                      "generatedUtc":  "2026-12-19T00:45:47.1763917Z",
+                                      "status":  "LOCAL_PARTIAL_BLOCKED_PRODUCTION_NO_GO",
+                                      "allowlistPath":  "qa/final-release-engineering-20261216/FINAL-DEPLOYMENT-ALLOWLIST-131-20261219.json",
+                                      "allowlistSha256":  "0c930beee82b9eeb5b58068b903931e8020b82cf7c547e26abc8cb284b650b61",
+                                      "evidenceCollectorPath":  "qa/final-release-engineering-20261216/Collect-Production-ReadOnlyEvidence.ps1",
+                                      "evidenceCollectorSha256":  "7ddbe5ac7f6fcbd2e906e4d8fa5d8e4240f2bd051687ef9a6f7d2308deefec3f",
+                                      "sourceEntries":  "783/783",
+                                      "distEntries":  "224/224",
+                                      "packageEntries":  "1007/1007",
+                                      "bridgeBuildInputs":  "qa/financial-bridge-recovery-20261219/BRIDGE-RECOVERY-BUILD-INPUTS-20261219.json",
+                                      "bridgeBuildInputsSha256":  "b9b8995ab168ca2156ef4b0f76a12c7a439aa03a6081da6beb9fc0fc202fdd8e",
+                                      "freshEmulatorStatus":  "BLOCKED_LOOPBACK_BIND_IN_SANDBOX",
+                                      "nonEmulatorTestsPassed":  27,
+                                      "collectorSelfTest":  "PASS_ZERO_PRODUCTION_QUERIES",
+                                      "priorTargetedTest":  "32/32 PASS carried forward same candidate index hash",
+                                      "deploymentReadiness":  "NO_GO",
+                                      "r2Sha256":  "fcfcd98535fc8c201beb0facb45b3545672d90d972fb86dee174cb449d301275",
+                                      "r3Generated":  false,
+                                      "cloudMutations":  false,
+                                      "ownerProcedures":  {
+                                                              "path":  "qa/financial-bridge-recovery-20261219/FINAL-OWNER-EXECUTION-PROCEDURES-20261219.md",
+                                                              "sha256":  "28493b3082dfe2cdc805eb75893eba1d88beac09e9dc035f16a2ced717c5da36",
+                                                              "status":  "PREPARED_NOT_EXECUTED"
+                                                          },
+                                      "bridgePackageVerification":  {
+                                                                        "path":  "qa/financial-bridge-recovery-20261219/BRIDGE-PACKAGE-VERIFICATION-20261219.log",
+                                                                        "sha256":  "1d9f295ecc3bee271a751f5ec05a643df1ddd21afb6ef6523fde95d964a219d4",
+                                                                        "status":  "PASS"
+                                                                    },
+                                      "finalReadinessArtifact":  {
+                                                                     "path":  "qa/financial-bridge-recovery-20261219/FINAL-DEPLOYMENT-READINESS-20261219.json",
+                                                                     "sha256":  "9c25f2e588a3e2891e0394597850177b447e909cfdbb53bd6f76c726b6295aa0"
+                                                                 }
+                                  },
+    "latestClientDeliveryFinalization":  {
+                                             "id":  "client-delivery-finalization-20261219",
+                                             "generatedUtc":  "2026-12-19T01:43:39.5168768Z",
+                                             "eventarc":  {
+                                                              "status":  "PASS",
+                                                              "project":  "el-mezaen-barrier-8f3582e9",
+                                                              "attemptId":  "c824e3fe39434ba3a2e1a71bd1f9b751",
+                                                              "buildId":  "14502edd-0fe1-4da7-9c9a-43c6878efe4b",
+                                                              "revision":  "barrier-rehearsal-20261217-00005-sxd",
+                                                              "eventDocumentId":  "barrier-rehearsal-20261217-evt-c824e3fe39434ba3a2e1a71bd1f9b751",
+                                                              "cloudEventId":  "cb432cdc-0f40-4800-b587-92505fc63a58",
+                                                              "deniedDeliveryCount":  1,
+                                                              "deniedHttpStatus":  503,
+                                                              "firestorePermissionCode":  "7",
+                                                              "successfulDeliveryCount":  1,
+                                                              "successfulHttpStatus":  200,
+                                                              "receiptCount":  1,
+                                                              "receiptStatus":  "ONE_RECEIPT_SAME_CLOUD_EVENT_ID",
+                                                              "financialRowsBefore":  17,
+                                                              "financialRowsAfter":  17,
+                                                              "financialRecordsUnchanged":  true,
+                                                              "iamRestoration":  "RESTORED_CONFIRMED_AFTER_COMMAND_ERROR",
+                                                              "iamRestoredUtc":  "2026-12-19T01:36:28.0665908Z",
+                                                              "evidence":  [
+                                                                               "qa\\financial-barrier-cloud-rehearsal-20261217\\targeted-eventarc-c824e3fe39434ba3a2e1a71bd1f9b751.json",
+                                                                               "qa\\financial-barrier-cloud-rehearsal-20261217\\iam-allow-revocation-c824e3fe39434ba3a2e1a71bd1f9b751.json",
+                                                                               "qa\\financial-barrier-cloud-rehearsal-20261217\\cloud-test-run-targeted-c824e3fe39434ba3a2e1a71bd1f9b751.json"
+                                                                           ]
+                                                          },
+                                             "finalEmulatorGate":  {
+                                                                       "status":  "PASS_OWNER_CONFIRMED",
+                                                                       "closed":  true,
+                                                                       "evidenceReference":  "Owner confirmation in current task; no new standalone FINAL_EMULATOR_GATE artifact located in workspace",
+                                                                       "historicalFailuresPreserved":  [
+                                                                                                           "qa/release-candidate-working-20261213/final-emulator-gate.log",
+                                                                                                           "qa/release-candidate-working-20261213/final-emulator-gate-retry.log"
+                                                                                                       ]
+                                                                   },
+                                             "productionDecision":  "NO_GO",
+                                             "remainingMandatoryBlockers":  [
+                                                                                "Production Auth, callable App Check and effective/inherited IAM evidence is incomplete.",
+                                                                                "G1-G4 inputs remain hash-verified source snapshots; reproducible bridge and compatible recovery builds plus verified active writer coverage are not established.",
+                                                                                "35 functions remain runtime UNVERIFIED; no runtime compatibility evidence closes this gate.",
+                                                                                "Final candidate and 131-function allowlist require refreshed fingerprint binding and explicit owner approval before packaging/deployment.",
+                                                                                "Production cutover remains blocked until bridge coverage, drain/PAUSE, compatibility and recovery prerequisites are proven."
+                                                                            ]
+                                         },
+    "ownerConfirmedBarrierInitialization":  {
+                                                "schema":  "elmezaen.owner-confirmed-financial-barrier-state.v1",
+                                                "recordedUtc":  "2026-12-19T02:37:33.6173650Z",
+                                                "project":  "el-mezaen-talkha",
+                                                "state":  "OPEN",
+                                                "activeOperationCount":  0,
+                                                "hasUnresolvedLease":  false,
+                                                "source":  "Owner confirmation in current conversation; initialization and live readback executed by owner.",
+                                                "productionReadPerformedByThisExecution":  false,
+                                                "initializationGate":  "CLOSED_OWNER_CONFIRMED",
+                                                "operationalBarrierGate":  "OPEN_STATE_CONFIRMED_BUT_BRIDGE_COVERAGE_NOT_ESTABLISHED",
+                                                "limitations":  [
+                                                                    "Not independently queried in this workspace execution.",
+                                                                    "OPEN state does not prove bridge deployment, 100% active writer coverage, or authorization to pause financial writes."
+                                                                ]
+                                            },
+    "latestReleaseGateUpdate":  {
+                                    "id":  "owner-confirmed-barrier-initialization-20261219",
+                                    "recordedUtc":  "2026-12-19T02:37:33.6173650Z",
+                                    "evidencePath":  "qa/financial-bridge-recovery-20261219/OWNER-CONFIRMED-BARRIER-OPEN-20261219.json",
+                                    "initializationGate":  "CLOSED",
+                                    "productionDecision":  "NO_GO",
+                                    "productionBlockers":  [
+                                                               "Production Auth, callable App Check and effective/inherited IAM evidence remains incomplete or UNKNOWN.",
+                                                               "G1-G4 source snapshots have no validated immutable built bridge/recovery images or deployment provenance.",
+                                                               "35 functions remain runtime UNVERIFIED.",
+                                                               "Bridge active-revision coverage and live Eventarc/Scheduler behavior remain unverified in production.",
+                                                               "Candidate and 131-function allowlist still require explicit owner approval."
+                                                           ]
+                                },
+    "generatedUtc":  "2026-12-19T02:37:33.6173650Z",
+    "latestG1BridgeDeploymentPreparation":  {
+                                                "status":  "LOCAL_PLANNER_VERIFIED_NOT_DEPLOYED",
+                                                "plan":  "qa/financial-bridge-recovery-20261219/deploy-configs/G1-G4-BRIDGE-DEPLOYMENT-PLAN.json",
+                                                "planSha256":  "a53eb1698c2055060f6f32cb5b6de91f6065999920ca327979b0526c3285750f",
+                                                "cliPlannerEvidence":  "qa/financial-bridge-recovery-20261219/deploy-configs/FIREBASE-CLI-PLANNER-VERIFICATION.json",
+                                                "cliVersion":  "15.31.0",
+                                                "group":  "G1",
+                                                "selectedExistingFunctions":  123,
+                                                "noDeployExecuted":  true,
+                                                "deploymentCommand":  "firebase deploy --config qa/financial-bridge-recovery-20261219/deploy-configs/G1/firebase.json --project el-mezaen-talkha --only \u003cverified G1 selector from pinned plan\u003e",
+                                                "livePreconditions":  [
+                                                                          "Fresh owner-confirmed Auth/App Check/effective IAM evidence",
+                                                                          "35 runtime compatibility disposition approved or closed",
+                                                                          "explicit G1 deployment approval",
+                                                                          "capture managed build ID and immutable image digests during deployment"
+                                                                      ]
+                                            },
+    "ownerConfirmedProductionSecurityObservations":  {
+                                                         "path":  "qa/financial-bridge-recovery-20261219/OWNER-CONFIRMED-AUTH-APPCHECK-IAM-20261219.json",
+                                                         "sha256":  "616ea14b1f52e33c25711003882a01ccd6c73eb493b5c5c72ed7c9e6735cf736",
+                                                         "callableAppCheck":  "NOT_VERIFIED",
+                                                         "effectiveIam":  "UNKNOWN_PENDING_POLICY_TROUBLESHOOTER",
+                                                         "productionQueryPerformedThisExecution":  false
+                                                     },
+    "targetedProductionSecurityReadOnlyCommand":  {
+                                                      "path":  "qa/production-release-readonly-20261218/VERIFY-CALLABLE-APPCHECK-EFFECTIVE-IAM.ps1",
+                                                      "sha256":  "134b85c6ee0543cd5186a425f1188c6e99f94a6f27072ceb188d1594f85b0666",
+                                                      "status":  "PREPARED_NOT_EXECUTED",
+                                                      "scope":  "5 P0 callable active service descriptions, callable verification log summaries, Firestore write permissions, Cloud Build/Eventarc/Auth deletion permissions, and run.routes.invoke on financial callable services",
+                                                      "productionQueriesExecuted":  0,
+                                                      "runtimeIdentity":  "706014992341-compute@developer.gserviceaccount.com",
+                                                      "ownerObservationPath":  "qa/financial-bridge-recovery-20261219/OWNER-CONFIRMED-AUTH-APPCHECK-IAM-20261219.json",
+                                                      "ownerObservationSha256":  "fe45d3250c7550140256b08a4506c84debbb537c7282b1f5e697d0f205eb8037",
+                                                      "limitations":  [
+                                                                          "Callable metrics are not enforcement proof.",
+                                                                          "Policy Troubleshooter results must be interpreted per permission and resource.",
+                                                                          "Effective IAM must remain UNKNOWN if query is denied or conditional context is unresolved."
+                                                                      ]
+                                                  },
+    "targetedCallableSecurityReadOnlyVerification":  {
+                                                         "status":  "PASS_MOCKED_E2E_NOT_LIVE",
+                                                         "rootCause":  "Owner observation stores runtime identity at iam.runtimeIdentity; old script incorrectly read root.runtimeIdentity under StrictMode.",
+                                                         "sourceFile":  "qa/production-release-readonly-20261218/VERIFY-CALLABLE-APPCHECK-EFFECTIVE-IAM.ps1",
+                                                         "sourceSha256":  "0f611fd0c5e564f50c9a5a92c5a662c9172e451297620f6b31b733a4877c7780",
+                                                         "testFile":  "qa/production-release-readonly-20261218/test-VERIFY-CALLABLE-APPCHECK-EFFECTIVE-IAM.ps1",
+                                                         "testSha256":  "58e263384318a88bac19ab70d0fc1d41ecba1d5524c33c3a81f81661aaad90bf",
+                                                         "testResult":  "qa/production-release-readonly-20261218/callable-appcheck-iam-mock-e2e-20261219/MOCK-E2E-TEST-RESULT.json",
+                                                         "testResultSha256":  "5c76c162236130fb4b8441337295868f731f38157e3cb7bb478583e8e41628cc",
+                                                         "powershell":  "5.1.19041.6456",
+                                                         "preservedInputServices":  128,
+                                                         "preservedInputActiveRevisions":  128,
+                                                         "cloudRunSchemas":  [
+                                                                                 "V1 actual saved LIVE-CLOUD-RUN-SCHEMA.json",
+                                                                                 "V2 fixture"
+                                                                             ],
+                                                         "testedMissingFields":  [
+                                                                                     "V1/V2 serviceAccount",
+                                                                                     "traffic",
+                                                                                     "Cloud Run revision/traffic optional fields",
+                                                                                     "IAM result.access"
+                                                                                 ],
+                                                         "iamUnknownOutcomesPreserved":  true,
+                                                         "productionQueries":  0,
+                                                         "cloudMutations":  0,
+                                                         "initialFailurePreserved":  "qa/production-release-readonly-20261218/callable-appcheck-iam-mock-e2e-20261219/MOCK-E2E-INITIAL-FAIL-PRESERVED.json",
+                                                         "ownerCommand":  "\u0026 \u0027D:\\ELMEZAEN-QA\\release-hotfix\\qa\\production-release-readonly-20261218\\VERIFY-CALLABLE-APPCHECK-EFFECTIVE-IAM.ps1\u0027"
+                                                     }
+}

@@ -1,0 +1,91 @@
+﻿{
+    "schema":  "elmezaen.initial-client-release-evidence.v1",
+    "generatedUtc":  "2026-12-19T17:39:05.3413399Z",
+    "localPreparation":  "PASS",
+    "sourceVerified":  783,
+    "distVerified":  224,
+    "selectedFunctions":  131,
+    "runtimeProductionPasses":  0,
+    "evidence":  [
+                     {
+                         "path":  "qa/final-release-engineering-20261216/FINAL-DEPLOYMENT-ALLOWLIST-131-20261219.json",
+                         "sha256":  "0c930beee82b9eeb5b58068b903931e8020b82cf7c547e26abc8cb284b650b61",
+                         "bytes":  185362
+                     },
+                     {
+                         "path":  "qa/financial-bridge-recovery-20261219/FINAL-BRIDGE-CANDIDATE-SOURCE-MANIFEST-20261219.json",
+                         "sha256":  "0a29eddf8177e89ff29fd2dcfc477c9dd536c941d98db87b77779eb259367622",
+                         "bytes":  197340
+                     },
+                     {
+                         "path":  "qa/financial-bridge-recovery-20261219/FINAL-CANDIDATE-PACKAGE-MANIFEST-20261219.json",
+                         "sha256":  "75ad44441b206d8be6718625d716d0148108ee966036cfbd5a37cd3f3be2dfa4",
+                         "bytes":  308300
+                     },
+                     {
+                         "path":  "qa/financial-bridge-recovery-20261219/minimum-redemption-fix-20261219/targeted-wallet-fix-emulator.log",
+                         "sha256":  "a638d3bc79f78afa448d5e827d0391a3994e7098afe0eeda6fa704bfc6615965",
+                         "bytes":  2108
+                     },
+                     {
+                         "path":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/compatibility-35-deltas.log",
+                         "sha256":  "3802864ba718d3e5a60c342aa47d51833c7777a36bf12b4c9354b20ffa1bd18e",
+                         "bytes":  1549
+                     },
+                     {
+                         "path":  "qa/financial-bridge-recovery-20261219/tmp/client-release-runtime/targeted-legacy-runtime-tests.log",
+                         "sha256":  "3c10275509e87b98e3b41548780480b7fd810a263c47985d954b3ff67359c255",
+                         "bytes":  2776
+                     },
+                     {
+                         "path":  "qa/initial-client-release-20261219/APPCHECK-TEST-EXECUTION-BLOCKER.json",
+                         "sha256":  "efcc869b380095cc492ef564fa75f10d7798e18857bddb958a204996472a84b1",
+                         "bytes":  1168
+                     },
+                     {
+                         "path":  "qa/initial-client-release-20261219/FINAL-131-FUNCTION-SELECTORS.json",
+                         "sha256":  "760dfa72e572ca755e6553578f8ae971b14b2565a9dc3597e963a230fcafa8d0",
+                         "bytes":  17014
+                     },
+                     {
+                         "path":  "qa/initial-client-release-20261219/FINAL-CLIENT-RELEASE-EXECUTION.md",
+                         "sha256":  "143d8d990f432429f538c318f2a0416c2c0ccd0489ed8ad425a944a54df1f681",
+                         "bytes":  5964
+                     },
+                     {
+                         "path":  "qa/initial-client-release-20261219/POST-DEPLOYMENT-SYNTHETIC-ACCEPTANCE.json",
+                         "sha256":  "9f8ac935065ad45aeee0f3c29d0cda1d3f5d7271d5422ac25769b75a483ca395",
+                         "bytes":  3077
+                     },
+                     {
+                         "path":  "qa/initial-client-release-20261219/PREPARE-FINAL-131-RELEASE.ps1",
+                         "sha256":  "533cfec27c7ae2a8c4d21034f0732529562144302c699b924cce4c91c1086130",
+                         "bytes":  14325
+                     },
+                     {
+                         "path":  "qa/initial-client-release-20261219/PRODUCTION-SECURITY-VERIFICATION.md",
+                         "sha256":  "832b7e6d65c509f827b7e90c33bf5762b6f0aab2a3d2fa1bfcf99a53de1b53e8",
+                         "bytes":  3511
+                     },
+                     {
+                         "path":  "qa/initial-client-release-20261219/REPRODUCIBLE-BRIDGE-RECOVERY-INPUTS.json",
+                         "sha256":  "d5f77249e16050c3a1dab8a782c9043f7117c750e12272b7ebec237831e7f5db",
+                         "bytes":  4136
+                     },
+                     {
+                         "path":  "qa/initial-client-release-20261219/RUN-APP-CHECK-PROBE-IN-EDGE-CONSOLE.js",
+                         "sha256":  "56fdf18675a9263b311ba456e4c243b70822adb56587991109aee11648bb608f",
+                         "bytes":  4900
+                     },
+                     {
+                         "path":  "qa/initial-client-release-20261219/SYNTHETIC-APPCHECK-ACCOUNT-SETUP.md",
+                         "sha256":  "68ddb3bf0ef664c4b59bb12b2f740d19274d6059790b028f6ff660acb2df5639",
+                         "bytes":  2456
+                     },
+                     {
+                         "path":  "qa/initial-client-release-20261219/TARGETED-35-COMPATIBILITY-RESULTS.json",
+                         "sha256":  "f5c45f4e678c179c509b4c1a022b66d22d8792e8f87d9e34cbba96dafc66a51b",
+                         "bytes":  29236
+                     }
+                 ]
+}

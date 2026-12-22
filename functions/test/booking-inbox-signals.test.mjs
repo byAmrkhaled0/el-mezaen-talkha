@@ -7,6 +7,14 @@ test('recipients require live active staff, branch access and effective booking 
 test('signal contains no customer, payment or price data and ignores unrelated booking writes',()=>{
  const row=bookingInboxSignal(event());assert.deepEqual(Object.keys(row).sort(),['bookingId','branchId','eventId','revision','source','type']);assert.equal(row.type,'new_booking');assert.equal(row.revision,'1793500000.000000001');assert.equal(bookingInboxSignal(event('talkha',{},event().data.after.data())),null);assert.equal(bookingInboxSignal(event('unknown')),null);
 });
+test('worker notification receipt and assignment acceptance changes reuse the branch-scoped booking signal',()=>{
+ const before=event().data.after.data();
+ const receipt=bookingInboxSignal(event('talkha',{workerNotificationStatus:{worker1:{status:'ACKNOWLEDGED',assignmentRevision:2}}},before));
+ const accepted=bookingInboxSignal(event('talkha',{workerAssignmentAcceptances:{worker1:{assignmentRevision:2,acceptedAt:{seconds:1}}}},before));
+ assert.equal(receipt.type,'booking_changed');assert.equal(accepted.type,'booking_changed');
+ assert.equal(bookingInboxSignal(event('talkha',{workerNotificationStatus:{worker1:{status:'PENDING_DELIVERY',assignmentRevision:2}}},{...before,workerNotificationStatus:{worker1:{status:'PENDING_DELIVERY',assignmentRevision:2}}})),null);
+ assert.deepEqual(Object.keys(accepted).sort(),['bookingId','branchId','eventId','revision','source','type']);
+});
 function fixture(){
  const rows=new Map(['admin','t','m','disabled','worker'].map(id=>['users/'+id,{role:id==='admin'?'admin':id==='worker'?'worker':'cashier',active:true}]));
  const live=[user('admin','admin'),user('t'),user('m','cashier',['mashaya']),user('disabled','cashier',['talkha'],{disabled:true}),user('worker','worker')];const writes=[];

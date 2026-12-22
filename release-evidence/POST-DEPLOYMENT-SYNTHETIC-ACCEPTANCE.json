@@ -1,0 +1,24 @@
+{
+  "schema": "elmezaen.post-deployment-synthetic-acceptance.v1",
+  "status": "PREPARED_NOT_EXECUTED",
+  "project": "el-mezaen-talkha",
+  "frontend": "https://el-mezaen-talkha.vercel.app",
+  "isolationPrerequisites": [
+    "Owner-approved dedicated synthetic branch/account set; no customer records are reused.",
+    "Firebase test-number OTP or another already-supported no-SMS test identity; no real SMS.",
+    "External WhatsApp/notification delivery disabled for the test cohort.",
+    "Predeclare operation IDs and baseline only the dedicated synthetic records.",
+    "Financial write checks require separate explicit owner approval and a verified barrier/recovery state."
+  ],
+  "scenarios": [
+    {"id":"CUST-REG-01","workflow":"Customer registration and profile completion","role":"Customer","writes":"Synthetic Auth/profile only","assertions":["OTP test flow completes","profile owned by test UID","reload preserves profile","no real SMS"]},
+    {"id":"BOOK-01","workflow":"Customer booking and history","role":"Customer","writes":"Synthetic booking only","assertions":["branch/service/worker/slot match","booking visible to authorized admin/worker","cross-branch access denied","cancel/reschedule uses synthetic booking only"]},
+    {"id":"WORK-01","workflow":"Worker account, attendance and assigned work","role":"Worker + Admin","writes":"Synthetic worker/attendance/assignment only","assertions":["role and branch claims enforced","attendance and assignment persist","other-branch record denied"]},
+    {"id":"ADMIN-01","workflow":"Administration and permission boundary","role":"Admin + restricted staff","writes":"Synthetic fixture only","assertions":["authorized read/update works","restricted role denied","denied request creates no mutation"]},
+    {"id":"POS-01","workflow":"POS product/service sale and idempotency","role":"Cashier","writes":"Synthetic sale only; owner approval required","assertions":["server totals match fixture","one invoice/revenue/cash movement","same operation ID retry does not duplicate"]},
+    {"id":"INV-01","workflow":"Inventory sale/adjustment","role":"Admin/Cashier","writes":"Synthetic SKU only; owner approval required","assertions":["stock delta equals synthetic sale/adjustment","audit and branch match","unauthorized branch mutation denied"]},
+    {"id":"FIN-01","workflow":"Cash/ledger reconciliation","role":"Finance/Admin","writes":"Synthetic operation IDs only; owner approval required","assertions":["invoice, revenue, cash, wallet and ledger reconcile","no partial or duplicate effects","pending offline IDs preserved"]}
+  ],
+  "stopConditions": ["revision/build identity mismatch","App Check or authorization mismatch","unexpected real data in fixture","duplicate/partial financial write","balance or stock delta mismatch","external notification attempt","pending operation identity changed"],
+  "evidencePolicy": "Save sanitized statuses, operation IDs, revision/build fingerprints, and before/after counts for the dedicated synthetic records only. Never save tokens, customer data, or full callable payloads."
+}

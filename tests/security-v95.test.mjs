@@ -76,7 +76,12 @@ test("public HTML contexts escape customer text and validate URL contexts", asyn
     const code = await source(path);
     assert.match(code, /replaceAll\('"', "&quot;"\)/);
   }
-  assert.match(await source("src/app.js"), /safeWebUrl\(branch\.mapsUrl\)/);
+  const navigation=await source("src/public-navigation.js");
+  assert.match(navigation,/map:safeWeb\(branch\.mapsUrl\)/);
+  assert.match(navigation,/href="\$\{esc\(href\)\}"/);
+  const {footerBranchModel}=await import("../src/public-navigation.js");
+  assert.equal(footerBranchModel({mapsUrl:"javascript:alert(1)"}).map,"");
+  assert.equal(footerBranchModel({mapsUrl:"https://maps.example.test/talkha"}).map,"https://maps.example.test/talkha");
   assert.match(await source("src/app.js"), /isApprovedVideoEmbed\(src\)/);
   for (const payload of ["<script>alert(1)</script>", "<img src=x onerror=alert(1)>", '\"><svg onload=alert(1)>']) {
     const escaped = payload.replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);

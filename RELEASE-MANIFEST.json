@@ -1,0 +1,40 @@
+﻿{
+    "release":  "ELMEZAEN-FINAL-RELEASE",
+    "sourceArchive":  "ELMEZAEN-CLIENT-RELEASE-R3.zip",
+    "sourceArchiveSha256":  "DAF6CCCEB2C2D8C2AF594BB49668EE0903728526D7F08CD990EE95F9D6E20602",
+    "buildCommand":  "npm run build",
+    "verification":  [
+                         "npm ci --no-audit --no-fund: PASS",
+                         "npm run build: PASS",
+                         "npm run verify:build: PASS",
+                         "node scripts/verify-offline-font-cache.mjs: PASS (6 fonts, 19 HTML entries, Service Worker cache version verified)"
+                     ],
+    "applicationSourceChanged":  false,
+    "buildToolChanged":  "scripts/finalize-font-preloads.mjs",
+    "additionalVerifier":  "scripts/verify-offline-font-cache.mjs",
+    "productionDeploymentPerformed":  false,
+    "builtAtUtc":  "2026-12-22T01:29:42.5836594Z",
+    "gitAndPackageExcludedPaths":  [
+                                       "node_modules/",
+                                       "firebase.*.qa.json",
+                                       "firebase.*.isolated.json",
+                                       "firebase.local-review.json",
+                                       "firebase.phase*.json",
+                                       "scripts/local-review/",
+                                       "scripts/run-final-integrated-emulator-acceptance.ps1",
+                                       "scripts/verify-local-preview.mjs",
+                                       "scripts/prepare-step1-demo.py",
+                                       "qa-tools/",
+                                       "review-fixtures.js",
+                                       "RUN_LOCAL_REVIEW.ps1",
+                                       "vite.local.config.mjs",
+                                       "vite.ux-preview.config.mjs",
+                                       ".vercel/",
+                                       ".firebaserc"
+                                   ],
+    "productionFrontendConfig":  {
+                                     "projectId":  "el-mezaen-talkha",
+                                     "siteUrl":  "https://el-mezaen-talkha.vercel.app",
+                                     "useEmulators":  false
+                                 }
+}

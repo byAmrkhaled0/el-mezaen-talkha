@@ -1,0 +1,14 @@
+{
+    "schema":  "elmezaen.financial-reconciliation-attestation.v1",
+    "generatedAt":  null,
+    "project":  "el-mezaen-talkha",
+    "status":  "TEMPLATE_NOT_APPROVED",
+    "sourceManifestSha256":  "29743ad9734b55574c1f013a1a98ba072319bd104296e89cb6fb8d2f3f46983e",
+    "invoicesRevenueCashReconciled":  null,
+    "walletAndInventoryReconciled":  null,
+    "operationIdsPreserved":  null,
+    "pendingOfflineOperationsPreserved":  null,
+    "duplicateFinancialEffects":  null,
+    "inDoubtOperations":  null,
+    "activeOperationCount":  null
+}

@@ -56,9 +56,9 @@ test("booking confirmation keeps the one createBooking flow and presents the ret
 
 test("offer and package booking buttons enter the existing dialog only after a valid cart add", async () => {
   const app = await read("src/app.js");
-  assert.match(app, /if \(added && \(!\$\("#bookingDialog"\)\.open \|\| \["offer", "package"\]\.includes\(add\.dataset\.kind\)\)\) void openBooking\(add\)/);
+  assert.match(app, /if \(added && \["offer", "package"\]\.includes\(add\.dataset\.kind\)\) void openBooking\(add\)/);
   assert.match(app, /openEntryBooking = addToCart\(entry\.id\)/);
-  assert.match(app, /if \(openEntryBooking && !\$\("#bookingDialog"\)\.open\) openBranchDialog\(true\)/);
+  assert.match(app, /if \(openEntryBooking && !\$\("#bookingDialog"\)\.open\) showBookingDialog\(\)/);
   assert.match(app, /inCheckout && !itemAvailableAtBranch/);
 });
 
@@ -93,8 +93,8 @@ test("homepage and branch entry points keep one booking flow and gate branch con
   for (const id of ["hero-title", "choose-branch", "offersGrid", "serviceGrid", "packageGrid", "teamGrid", "bookingDialog", "catalogStatus"]) assert.match(html, new RegExp(`id="${id}"`));
   assert.match(html, /data-open-booking/);
   assert.match(app, /catalogReady = true;[\s\S]*renderAll\(\)/);
-  assert.deepEqual(bookingBranchGate(false),{opened:0,asked:1});assert.deepEqual(bookingBranchGate(true),{opened:1,asked:0});assert.equal(branchPresentation(false).fullHidden,false);
-  assert.match(app, /const removed = reconcileBranchCart\(state\.cart, state\.catalog, id\)\.removed/);
+  assert.deepEqual(bookingBranchGate(false),{opened:1,asked:0});assert.deepEqual(bookingBranchGate(true),{opened:1,asked:0});assert.equal(branchPresentation(false).fullHidden,false);
+  assert.match(app, /const \{kept, removed\} = reconcileBranchCart\(state\.cart, state\.catalog, id\)/);
   assert.match(app, /const result = await createBooking\(/);
   assert.match(branch, /sessionStorage\.setItem\("mz-entry-item"/);
   assert.match(catalog, /sessionStorage\.setItem\("mz-staff-booking"/);

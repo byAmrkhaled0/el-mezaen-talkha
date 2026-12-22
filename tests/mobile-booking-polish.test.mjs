@@ -14,8 +14,8 @@ test('hero preload and rendered image agree on responsive size, so one appropria
 });
 function slotsFixture(){
  const app=read('src/app.js'),select={disabled:false,innerHTML:''},date={value:'2026-11-06'},notice={hidden:true,children:[],replaceChildren(...children){this.children=children;}};
- const state={branchId:'talkha',staffId:'any',lang:'ar',date:'',time:''},calls=[],pending=[];
- const ctx=vm.createContext({state,availabilityRequestId:0,availabilityLoading:false,$:s=>({'#bookingTime':select,'#bookingDate':date,'#bookingAvailabilityNotice':notice})[s],document:{createElement:tag=>({tag})},renderBookingAvailability:()=>{notice.hidden=true;notice.replaceChildren();},updateSummary(){},needsAppointment:()=>true,availabilityFingerprint:()=>state.branchId+'|'+date.value,cartItems:()=>[{id:'cut',kind:'service',qty:1},{id:'tea',kind:'drink',qty:1}],getAvailableSlots:payload=>{calls.push(payload);return new Promise((resolve,reject)=>pending.push({resolve,reject}));},escapeAttr:String,escapeHtml:String,slotLabel:String,showToast(){},console:{debug(){}}});
+ const state={branchId:'talkha',staffId:'any',lang:'ar',date:'',time:'',cart:[{id:'cut'},{id:'tea'}]},calls=[],pending=[];
+ const ctx=vm.createContext({state,availabilityRequestId:0,availabilityLoading:false,currentBranch:()=>state.branchId ? {id:state.branchId} : null,$:s=>({'#bookingTime':select,'#bookingDate':date,'#bookingAvailabilityNotice':notice})[s],document:{createElement:tag=>({tag})},renderBookingAvailability:()=>{notice.hidden=true;notice.replaceChildren();},updateSummary(){},needsAppointment:()=>true,availabilityFingerprint:()=>state.branchId+'|'+date.value,cartItems:()=>[{id:'cut',kind:'service',qty:1},{id:'tea',kind:'drink',qty:1}],getAvailableSlots:payload=>{calls.push(payload);return new Promise((resolve,reject)=>pending.push({resolve,reject}));},escapeAttr:String,escapeHtml:String,slotLabel:String,showToast(){},console:{debug(){}}});
  vm.runInContext(app.slice(app.indexOf('async function renderTimes()'),app.indexOf('async function applyCouponCode()')),ctx);
  return {ctx,state,select,date,notice,calls,pending};
 }

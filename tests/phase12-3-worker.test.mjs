@@ -140,8 +140,8 @@ test('portal preview works with existing CSP, preserves hidden context, and uses
 
 async function portalFixture(branches, services = {}) {
   const nodes = new Map(); let authCallback;
-  const element = () => ({ textContent: '', value: '', hidden: false, disabled: false, dataset: {}, children: [],
-    setAttribute() {}, removeAttribute(name) { delete this[name]; }, append(...items) { this.children.push(...items); },
+  const element = () => ({ textContent: '', value: '', hidden: false, disabled: false, dataset: {}, children: [], classList:{toggle(){}},
+    setAttribute() {}, removeAttribute(name) { delete this[name]; }, append(...items) { this.children.push(...items); }, prepend(...items){this.children.unshift(...items);}, insertBefore(item){this.children.push(item);}, closest(){return null;},
     replaceChildren(...items) { this.children = items; }, click() {}, scrollIntoView() {} });
   const $ = id => { if (!nodes.has(id)) nodes.set(id, element()); return nodes.get(id); };
   const workspace = { staff: { id: 'staff-a', nameAr: 'عامل تجريبي', branchIds: branches }, activeBranchId: branches[0], authorizedBranchIds: branches,
@@ -158,12 +158,12 @@ async function portalFixture(branches, services = {}) {
     recordWorkerAttendance() {}, updateWorkerTask() {}, markWorkerNotificationRead() {}, enablePush() {},
     watchWorkerPush: async () => () => {}, logout() {},
     location: { search: '', hash: '', replace() {} }, history: { replaceState() {} }, navigator: {},
-    URLSearchParams, setInterval: () => 0, clearInterval() {}, window: { addEventListener() {} },
+    URLSearchParams, setInterval: () => 0, clearInterval() {}, setTimeout: () => 0, clearTimeout() {}, window: { addEventListener() {} },
     FileReader: class { readAsDataURL() { this.result = 'data:image/png;base64,fixture'; this.onload(); } },
     ...services
   });
   await authCallback({ email: 'synthetic@example.invalid', providerData: [] });
-  return { $, workspace };
+  return { $, workspace, authCallback };
 }
 
 test('actual portal DOM fixture hides a single-branch selector and keeps attendance in its recorded branch', async () => {
@@ -198,4 +198,17 @@ test('worker load failure offers explicit reauthentication and hides workspace a
  const f=await portalFixture(['talkha'],{getWorkerWorkspace:async()=>{throw failure;},logout:async()=>{signedOut++;},location:{search:'',hash:'',replace:target=>redirect=target}});
  assert.equal(f.$('#workspace').hidden,true);assert.equal(f.$('.worker-nav').hidden,true);assert.equal(f.$('#workerReauthenticate').hidden,false);assert.equal(f.$('#workerLoadRetry').hidden,false);
  await f.$('#workerReauthenticate').onclick();assert.equal(signedOut,1);assert.equal(redirect,'/login/?mode=worker');
+});
+
+
+test('worker logout and its auth callback share one login redirect', async () => {
+ const redirects = [];
+ let authCallback;
+ const f = await portalFixture(['talkha'],{
+  logout: async () => authCallback(null),
+  location:{search:'',hash:'',replace:target=>redirects.push(target)}
+ });
+ authCallback = f.authCallback;
+ await f.$('#logout').onclick();
+ assert.deepEqual(redirects,['/login/?mode=worker']);
 });
